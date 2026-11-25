@@ -273,26 +273,32 @@ CREATE TABLE Incidencia (
     CONSTRAINT ck_inc_fecha_cierre CHECK (fechaCierre IS NULL OR fechaCierre >= fechaDeteccion),
     CONSTRAINT ck_inc_fecha_verif CHECK
         (fechaVerificacion IS NULL OR fechaVerificacion >= fechaDeteccion),
+    
     -- fechaCierre no es null <=> rifICierra no es null (igual para verificacion)
     CONSTRAINT ck_inc_cierre_par CHECK
         ((fechaCierre IS NULL AND rifICierra IS NULL)
         OR (fechaCierre IS NOT NULL AND rifICierra IS NOT NULL)),
+   
     -- fechaVerificacion no es null <=> rifIVerifica no es null
     CONSTRAINT ck_inc_verif_par CHECK
         ((fechaVerificacion IS NULL AND rifIVerifica IS NULL)
         OR (fechaVerificacion IS NOT NULL AND rifIVerifica IS NOT NULL)),
+    
     -- estadoOperativo = 'resuelto' <=> existe cierre
     CONSTRAINT ck_inc_resuelto_cierre CHECK
         ((estadoOperativo = 'resuelto' AND fechaCierre IS NOT NULL)
         OR (estadoOperativo <> 'resuelto' AND fechaCierre IS NULL)),
+    
     -- Todos los datos relacionados a Hito van todas null o todas no null
     CONSTRAINT ck_inc_hito_completo CHECK
         ((nombreH IS NULL AND nombreP IS NULL AND nombreMH IS NULL AND nombreEH IS NULL)
         OR (nombreH IS NOT NULL AND nombreP IS NOT NULL AND nombreMH IS NOT NULL AND nombreEH IS NOT NULL)),
+    
     -- Afecta un Hito XOR una Via
     CONSTRAINT ck_inc_hito_xor_via CHECK
         ((idV IS NOT NULL AND nombreH IS NULL)
         OR (idV IS NULL AND nombreH IS NOT NULL)),
+    
     -- Prorroga
     CONSTRAINT ck_inc_prorroga_par CHECK 
         ((fechaNuevaProrroga IS NULL AND justificacionProrroga IS NULL)

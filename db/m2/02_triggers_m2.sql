@@ -1,7 +1,7 @@
 -- =====================================================================
 -- RutasVenezuela - MODULO 2: Rutas, Vias, Paradas e Incidencias
 -- Responsable: Amelie Moreno
--- Script 1: TRIGGERS
+-- Script 2: TRIGGERS
 -- =====================================================================
 
 -- INCIDENCIAS
