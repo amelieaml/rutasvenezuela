@@ -170,6 +170,6 @@ CREATE TABLE PuntoAnclaje (
     CONSTRAINT ck_anclaje_longitud 
         CHECK (
             longitud BETWEEN -180 
-            AND 180
+                AND 180
         )
 );
