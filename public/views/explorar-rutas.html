@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explorar rutas · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span> <span>Explorar rutas</span>
+    </div>
+
+    <section class="rv-hero">
+      <div class="rv-hero-row">
+        <div>
+          <h1>Explorar rutas</h1>
+          <p>Filtra recorridos fijos y dinámicos en toda Venezuela, revisa su estado operativo en vivo y planifica tu salida.</p>
+        </div>
+        <div class="rv-hero-actions">
+          <a href="/views/recomendador.html" class="btn btn-accent">Usar recomendador</a>
+          <a href="/views/arma-tu-ruta.html" class="btn btn-ghost-light">Armar ruta propia</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="rv-card mb-3">
+      <div class="rv-form-grid">
+        <div class="rv-field">
+          <label for="f-search">Buscar ruta o destino</label>
+          <input id="f-search" class="rv-input" placeholder="Ej: Circuito, Avila, Caracas..." />
+        </div>
+        <div class="rv-field">
+          <label for="f-estado">Estado</label>
+          <select id="f-estado" class="rv-select"><option value="">Todos</option></select>
+        </div>
+        <div class="rv-field">
+          <label for="f-municipio">Municipio</label>
+          <select id="f-municipio" class="rv-select"><option value="">Todos</option></select>
+        </div>
+        <div class="rv-field">
+          <label for="f-tipo">Tipo</label>
+          <select id="f-tipo" class="rv-select">
+            <option value="">Todos</option>
+            <option value="Fija">Fija</option>
+            <option value="Dinamica">Dinamica</option>
+          </select>
+        </div>
+        <div class="rv-field">
+          <label for="f-dificultad">Dificultad</label>
+          <select id="f-dificultad" class="rv-select">
+            <option value="">Todas</option>
+            <option value="bajo">Baja</option>
+            <option value="medio">Media</option>
+            <option value="alto">Alta</option>
+          </select>
+        </div>
+        <div class="rv-field">
+          <label for="f-duracion">Duracion maxima</label>
+          <select id="f-duracion" class="rv-select">
+            <option value="">Sin limite</option>
+            <option value="60">Hasta 1 hora (60 min)</option>
+            <option value="120">Hasta 2 horas (120 min)</option>
+            <option value="180">Hasta 3 horas (180 min)</option>
+            <option value="360">Hasta 6 horas (360 min)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex-row mt-3" style="justify-content:space-between;">
+        <div class="flex-row">
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.86rem; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="f-operativa" /> Solo rutas operativas
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.86rem; font-weight:600; cursor:pointer; margin-left:12px;">
+            <input type="checkbox" id="f-accesible" /> Aptas para movilidad reducida
+          </label>
+        </div>
+        <div class="flex-row">
+          <button class="btn btn-secondary btn-sm" id="btn-limpiar">Limpiar filtros</button>
+          <button class="btn btn-primary btn-sm" id="btn-filtrar">Aplicar filtros</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="rv-card">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">Resultados (<span id="total-count">0</span>)</h2>
+      </div>
+      <div class="rv-table-wrap">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Municipio y Estado</th>
+              <th>Tipo</th>
+              <th>Dificultad</th>
+              <th>Duracion</th>
+              <th>Mejor hora</th>
+              <th>N° hitos</th>
+              <th>Estado operativo</th>
+              <th>Accesibilidad</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="rutas-tbody">
+            <tr><td colspan="10" class="empty-state">Cargando rutas...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    let allMunicipios = [];
+
+    async function loadCatalogos() {
+      try {
+        const [estados, municipios] = await Promise.all([
+          apiFetch('/api/catalogos/estados'),
+          apiFetch('/api/catalogos/municipios'),
+        ]);
+        allMunicipios = municipios;
+        const estSel = document.getElementById('f-estado');
+        estSel.innerHTML = '<option value="">Todos</option>' +
+          estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join('');
+        populateMunicipios('');
+      } catch (_) {}
+    }
+
+    function populateMunicipios(estado) {
+      const munSel = document.getElementById('f-municipio');
+      const filtered = estado ? allMunicipios.filter((m) => m.nombreE === estado) : allMunicipios;
+      munSel.innerHTML = '<option value="">Todos</option>' +
+        filtered.map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`).join('');
+    }
+
+    async function loadRutas() {
+      const params = new URLSearchParams();
+      const search = document.getElementById('f-search').value.trim();
+      const nombreE = document.getElementById('f-estado').value;
+      const nombreM = document.getElementById('f-municipio').value;
+      const tipo = document.getElementById('f-tipo').value;
+      const dificultad = document.getElementById('f-dificultad').value;
+      const duracionMax = document.getElementById('f-duracion').value;
+
+      if (search) params.set('search', search);
+      if (nombreE) params.set('nombreE', nombreE);
+      if (nombreM) params.set('nombreM', nombreM);
+      if (tipo) params.set('tipo', tipo);
+      if (dificultad) params.set('dificultad', dificultad);
+      if (duracionMax) params.set('duracionMax', duracionMax);
+      if (document.getElementById('f-operativa').checked) params.set('soloOperativas', 'S');
+      if (document.getElementById('f-accesible').checked) params.set('soloAccesibles', 'S');
+
+      const tbody = document.getElementById('rutas-tbody');
+      try {
+        const rutas = await apiFetch('/api/rutas?' + params.toString());
+        document.getElementById('total-count').textContent = rutas.length;
+        if (!rutas.length) {
+          tbody.innerHTML = '<tr><td colspan="10" class="empty-state">No se encontraron rutas con esos filtros.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rutas.map((r) => `
+          <tr>
+            <td>
+              <strong>${escapeHtml(r.nombreR)}</strong>
+              ${r.guias ? `<div style="font-size:0.78rem; color:var(--ink-muted);">Guia: ${escapeHtml(r.guias)}</div>` : ''}
+            </td>
+            <td>${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</td>
+            <td><span class="badge ${r.tipo === 'Fija' ? 'badge-teal' : 'badge-coral'}">${escapeHtml(r.tipo)}</span></td>
+            <td>${badgeDificultad(r.nivelDificultad)}</td>
+            <td>${r.duracion} min</td>
+            <td class="mono">${escapeHtml(r.mejorHoraInicio)}</td>
+            <td>${r.numHitos}</td>
+            <td>
+              ${r.operativa === 'S'
+                ? '<span class="badge badge-emerald">Operativa</span>'
+                : `<span class="badge badge-crimson">Incidencia (${r.incidencias})</span>`}
+            </td>
+            <td>
+              ${r.accesible === 'S'
+                ? '<span class="badge badge-teal">Accesible</span>'
+                : '<span class="badge badge-neutral">Estandar</span>'}
+            </td>
+            <td>
+              <a class="btn btn-primary btn-sm" href="${routeDetailUrl(r)}">Ver ruta</a>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    document.getElementById('f-estado').addEventListener('change', (e) => {
+      populateMunicipios(e.target.value);
+      loadRutas();
+    });
+    document.getElementById('btn-filtrar').addEventListener('click', loadRutas);
+    document.getElementById('btn-limpiar').addEventListener('click', () => {
+      document.getElementById('f-search').value = '';
+      document.getElementById('f-estado').value = '';
+      populateMunicipios('');
+      document.getElementById('f-tipo').value = '';
+      document.getElementById('f-dificultad').value = '';
+      document.getElementById('f-duracion').value = '';
+      document.getElementById('f-operativa').checked = false;
+      document.getElementById('f-accesible').checked = false;
+      loadRutas();
+    });
+
+    (async () => {
+      await renderLayout('explorar');
+      await loadCatalogos();
+      await loadRutas();
+    })();
+  </script>
+</body>
+</html>

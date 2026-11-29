@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detalle de ruta · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span>
+      <a href="/views/explorar-rutas.html">Explorar rutas</a> <span>/</span>
+      <span id="bc-nombre">Detalle de ruta</span>
+    </div>
+
+    <section class="rv-hero" id="ruta-hero">
+      <div class="rv-hero-row">
+        <div>
+          <h1 id="ruta-titulo">Cargando ruta...</h1>
+          <p id="ruta-origen">...</p>
+          <div class="flex-row mt-2" id="ruta-badges"></div>
+        </div>
+        <div class="rv-hero-actions">
+          <button class="btn btn-accent" id="btn-iniciar">Iniciar recorrido</button>
+          <button class="btn btn-ghost-light" id="btn-clonar">Copiar a ruta dinamica</button>
+          <a class="btn btn-ghost-light" id="btn-reportar" href="/views/reportar-incidencia.html">Reportar incidencia</a>
+        </div>
+      </div>
+    </section>
+
+    <div id="alerta-incidencias"></div>
+
+    <div class="rv-grid-split">
+      <div>
+        <section class="rv-card">
+          <div class="rv-card-header">
+            <h2 class="rv-card-title">Itinerario paso a paso</h2>
+            <span class="badge badge-teal" id="hitos-count">0 hitos</span>
+          </div>
+          <div class="rv-timeline" id="itinerario-list"></div>
+        </section>
+
+        <section class="rv-card mt-4">
+          <div class="rv-card-header">
+            <h2 class="rv-card-title">Transbordos y paradas de conexion</h2>
+            <label style="font-size:0.83rem; font-weight:600; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="chk-solo-vias-op" /> Solo vias operativas
+            </label>
+          </div>
+          <div class="rv-table-wrap">
+            <table class="rv-table">
+              <thead>
+                <tr>
+                  <th>Codigo</th>
+                  <th>Parada</th>
+                  <th>Modalidad</th>
+                  <th>Tarifa</th>
+                  <th>Accesibilidad</th>
+                  <th>Tiempo est.</th>
+                  <th>Vias</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="transbordos-tbody"></tbody>
+            </table>
+          </div>
+          <form id="form-add-transbordo" class="rv-inline-group mt-3" style="max-width:460px;">
+            <select id="sel-parada-transbordo" class="rv-select"></select>
+            <button type="submit" class="btn btn-secondary btn-sm">+ Asociar transbordo</button>
+          </form>
+        </section>
+      </div>
+
+      <div>
+        <section class="rv-card">
+          <h2 class="rv-card-title mb-3">Ficha tecnica de la ruta</h2>
+          <div id="ficha-tecnica" style="display:flex; flex-direction:column; gap:10px; font-size:0.9rem;"></div>
+        </section>
+
+        <section class="rv-card mt-4">
+          <h2 class="rv-card-title mb-3">Vias que recorre</h2>
+          <div id="vias-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </section>
+
+        <section class="rv-card mt-4">
+          <h2 class="rv-card-title mb-3">Guias adscritos</h2>
+          <div id="guias-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    const nombreR = qs('nombreR');
+    const nombreM = qs('nombreM');
+    const nombreE = qs('nombreE');
+    let detalleData = null;
+
+    async function loadDetalle() {
+      if (!nombreR || !nombreM || !nombreE) {
+        document.getElementById('ruta-titulo').textContent = 'Selecciona una ruta desde Explorar rutas';
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({ nombreR, nombreM, nombreE });
+        detalleData = await apiFetch('/api/rutas/detalle?' + params.toString());
+        const r = detalleData.ruta;
+
+        document.getElementById('bc-nombre').textContent = r.nombreR;
+        document.getElementById('ruta-titulo').textContent = r.nombreR;
+        document.getElementById('ruta-origen').textContent = `Origen: ${r.nombreM}, ${r.nombreE} · Mejor hora de inicio: ${r.mejorHoraInicio}`;
+        document.getElementById('ruta-badges').innerHTML = `
+          <span class="badge badge-purple">${escapeHtml(r.tipo)}</span>
+          ${badgeDificultad(r.nivelDificultad)}
+          <span class="badge badge-amber">${rvIcon('timer', 13)} ${r.duracion} min</span>
+          ${r.accesible === 'S' ? '<span class="badge badge-emerald">Accesible movilidad reducida</span>' : '<span class="badge badge-neutral">Terreno estándar</span>'}
+        `;
+
+        // Alertas de incidencias
+        const alertaEl = document.getElementById('alerta-incidencias');
+        if (detalleData.incidencias.length) {
+          alertaEl.innerHTML = detalleData.incidencias.map((i) => `
+            <div class="rv-alert ${i.nivelSeveridad === 'critico' ? 'rv-alert-danger' : 'rv-alert-warning'}">
+              <div>
+                <strong>Incidencia #${i.numReporte} (${escapeHtml(i.nivelSeveridad)} · ${escapeHtml(i.estadoOperativo)}):</strong>
+                ${escapeHtml(i.afectado)} — ${escapeHtml(i.descripcion)}
+                <div style="font-size:0.82rem; margin-top:4px;">Resolucion estimada: ${escapeHtml(i.fechaEstimadaResolucion)}</div>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          alertaEl.innerHTML = '';
+        }
+
+        // Itinerario de hitos
+        document.getElementById('hitos-count').textContent = `${detalleData.hitos.length} hitos`;
+        document.getElementById('itinerario-list').innerHTML = detalleData.hitos.map((h) => `
+          <div class="rv-timeline-item">
+            <div class="flex-row">
+              <div class="rv-order-num">${h.orden}</div>
+              <div>
+                <strong>${escapeHtml(h.nombreH)}</strong>
+                <div style="font-size:0.82rem; color:var(--ink-muted);">Parroquia ${escapeHtml(h.nombreP)} · Elev. ${h.elevacion ?? '--'} m s.n.m.</div>
+              </div>
+            </div>
+            <div class="flex-row">
+              ${badgeEstadoOperativo(h.estadoOperativo)}
+              <a class="btn btn-secondary btn-sm" href="${hitoDetailUrl(h)}">Ver hito</a>
+            </div>
+          </div>
+        `).join('');
+
+        // Ficha tecnica
+        document.getElementById('ficha-tecnica').innerHTML = `
+          <div><strong>Duracion estimada:</strong> ${r.duracion} minutos</div>
+          <div><strong>Mejor hora de inicio:</strong> <span class="mono">${escapeHtml(r.mejorHoraInicio)}</span></div>
+          <div><strong>Estado operativo:</strong> ${r.operativa === 'S' ? 'Operativa (sin incidencias activas)' : `Afectada (${r.incidencias} incidencias)`}</div>
+          <div><strong>Accesibilidad:</strong> ${r.accesible === 'S' ? 'Apta para movilidad reducida' : 'Requiere esfuerzo o vias no adaptadas'}</div>
+          ${r.creadorVis ? `<div><strong>Visitante creador:</strong> <span class="mono">${escapeHtml(r.creadorVis)}</span></div>` : ''}
+          ${detalleData.preferencias.length ? `<div><strong>Preferencias:</strong> ${detalleData.preferencias.map((p) => `<span class="badge badge-teal">${escapeHtml(p)}</span>`).join(' ')}</div>` : ''}
+        `;
+
+        // Vias
+        document.getElementById('vias-list').innerHTML = detalleData.vias.map((v) => `
+          <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px;">
+            <div class="flex-row" style="justify-content:space-between;">
+              <strong>${escapeHtml(v.nombre)}</strong>
+              ${badgeEstadoOperativo(v.estadoOperativo)}
+            </div>
+            <div style="font-size:0.82rem; color:var(--ink-muted); margin-top:4px;">
+              ${escapeHtml(v.tipo)} · Terreno: ${escapeHtml(v.condicionTerreno)}
+              ${v.modos ? ` · Modos: ${escapeHtml(v.modos)}` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        // Guias
+        document.getElementById('guias-list').innerHTML = detalleData.guias.length
+          ? detalleData.guias.map((g) => `
+              <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; display:flex; justify-content:space-between;">
+                <span><strong>${escapeHtml(g.codLicencia)}</strong> <span class="mono">(${escapeHtml(g.nroRegistro)})</span></span>
+                <span class="badge badge-gold">Bs. ${Number(g.tarifa).toFixed(2)}</span>
+              </div>
+            `).join('')
+          : '<span style="color:var(--ink-muted); font-size:0.88rem;">Esta ruta no tiene guias adscritos todavia.</span>';
+
+        renderTransbordos();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function renderTransbordos() {
+      if (!detalleData) return;
+      const soloOp = document.getElementById('chk-solo-vias-op').checked;
+      let list = detalleData.transbordos || [];
+      if (soloOp) {
+        list = list.filter((t) => (t.estadoVias || '').includes('operativa') && !(t.estadoVias || '').includes('cierre'));
+      }
+      const tbody = document.getElementById('transbordos-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No hay paradas de transbordo asociadas.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((t) => `
+        <tr>
+          <td class="mono">${escapeHtml(t.codPT)}</td>
+          <td><strong>${escapeHtml(t.nombrePT)}</strong></td>
+          <td>${escapeHtml(t.modalidad)}</td>
+          <td>Bs. ${Number(t.tarifaBasica).toFixed(2)}</td>
+          <td>${escapeHtml(t.nivelDiscapacidad)}</td>
+          <td>${t.tiempoEstimadoMin ?? '--'} min</td>
+          <td style="font-size:0.82rem;">${escapeHtml(t.estadoVias || '--')}</td>
+          <td><button class="btn btn-danger btn-sm" onclick="quitarTransbordo('${escapeHtml(t.codPT)}')">Quitar</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadParadasCatalog() {
+      try {
+        const paradas = await apiFetch('/api/paradas');
+        document.getElementById('sel-parada-transbordo').innerHTML = paradas
+          .map((p) => `<option value="${escapeHtml(p.codPT)}">${escapeHtml(p.codPT)} · ${escapeHtml(p.nombrePT)} (${escapeHtml(p.estadoOperativo)})</option>`)
+          .join('');
+      } catch (_) {}
+    }
+
+    async function quitarTransbordo(codPT) {
+      try {
+        const res = await apiFetch('/api/rutas/transbordos', {
+          method: 'DELETE',
+          body: JSON.stringify({ codPT, nombreR, nombreM, nombreE }),
+        });
+        showToast(res.message, 'success');
+        await loadDetalle();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    document.getElementById('form-add-transbordo').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const codPT = document.getElementById('sel-parada-transbordo').value;
+      try {
+        const res = await apiFetch('/api/rutas/transbordos', {
+          method: 'POST',
+          body: JSON.stringify({ codPT, nombreR, nombreM, nombreE }),
+        });
+        showToast(res.message, 'success');
+        await loadDetalle();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('chk-solo-vias-op').addEventListener('change', renderTransbordos);
+
+    document.getElementById('btn-iniciar').addEventListener('click', async () => {
+      const actor = getActiveActor();
+      const doc = actor.docIdentidadVis || 'V-20111222';
+      try {
+        const res = await apiFetch('/api/recorridos/iniciar', {
+          method: 'POST',
+          body: JSON.stringify({ nombreR, nombreM, nombreE, docIdentidadVis: doc }),
+        });
+        showToast(`${res.message} (ID #${res.idR})`, 'success');
+        setTimeout(() => { window.location.href = '/views/mi-recorrido.html'; }, 800);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('btn-clonar').addEventListener('click', () => {
+      const params = new URLSearchParams({ clonarR: nombreR, clonarM: nombreM, clonarE: nombreE });
+      window.location.href = '/views/arma-tu-ruta.html?' + params.toString();
+    });
+
+    (async () => {
+      await renderLayout('explorar');
+      await Promise.all([loadDetalle(), loadParadasCatalog()]);
+    })();
+  </script>
+</body>
+</html>

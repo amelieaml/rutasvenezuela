@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutasVenezuela · Agencia de Rutas y Experiencias</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <section class="rv-hero">
+      <div class="rv-hero-row">
+        <div>
+          <h1>Descubre Venezuela, cada ruta a tu medida</h1>
+          <p>
+            Explora circuitos históricos y naturales, recibe recomendaciones personalizadas en tiempo real,
+            arma tu propio itinerario y consulta el estado actualizado de vías, paradas e incidencias.
+          </p>
+        </div>
+        <div class="rv-hero-actions">
+          <a href="/views/explorar-rutas.html" class="btn btn-accent">Explorar rutas</a>
+          <a href="/views/recomendador.html" class="btn btn-ghost-light">¿Qué recorrido te conviene?</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="rv-grid-3 mb-3" id="kpi-grid">
+      <div class="rv-stat-card">
+        <div class="rv-stat-value" id="kpi-rutas">--</div>
+        <div class="rv-stat-label">Rutas disponibles (Fijas y Dinámicas)</div>
+      </div>
+      <div class="rv-stat-card">
+        <div class="rv-stat-value" id="kpi-vias-paradas">--</div>
+        <div class="rv-stat-label">Vías y paradas de transporte operativas</div>
+      </div>
+      <div class="rv-stat-card">
+        <div class="rv-stat-value" id="kpi-incidencias">--</div>
+        <div class="rv-stat-label">Novedades e incidencias en seguimiento</div>
+      </div>
+    </section>
+
+    <section class="rv-card">
+      <div class="rv-card-header">
+        <div>
+          <h2 class="rv-card-title">Rutas destacadas disponibles</h2>
+          <p style="color:var(--ink-muted); font-size:0.9rem;">Selección verificada según disponibilidad de vías, accesibilidad y estado del recorrido.</p>
+        </div>
+        <a href="/views/explorar-rutas.html" class="btn btn-secondary btn-sm">Ver catálogo completo</a>
+      </div>
+      <div class="rv-grid-3" id="featured-routes">
+        <div class="empty-state">Cargando rutas disponibles...</div>
+      </div>
+    </section>
+
+    <section class="rv-card mt-4">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">Explora nuestros servicios</h2>
+      </div>
+      <div class="rv-grid-3">
+        <a href="/views/explorar-rutas.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-purple">Viajeros</span>
+          <h3 class="mt-2">Explorar rutas</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Filtra por estado, municipio, dificultad, duración y accesibilidad.</p>
+        </a>
+        <a href="/views/recomendador.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-purple">Asesor de viaje</span>
+          <h3 class="mt-2">Recomendador</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Encuentra el recorrido ideal según tu tiempo disponible y ritmo de viaje.</p>
+        </a>
+        <a href="/views/arma-tu-ruta.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-coral">Personalizado</span>
+          <h3 class="mt-2">Arma tu ruta</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Crea, ordena y administra tus propios circuitos turísticos a la carta.</p>
+        </a>
+        <a href="/views/mi-recorrido.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-emerald">En ruta</span>
+          <h3 class="mt-2">Mi recorrido</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Sigue tu viaje paso a paso con alertas en vivo y consulta tu historial.</p>
+        </a>
+        <a href="/views/reportar-incidencia.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-amber">Asistencia</span>
+          <h3 class="mt-2">Reportar novedad</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Informa problemas en destinos o carreteras para alertar a otros viajeros.</p>
+        </a>
+        <a href="/views/gestion-incidencias.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-crimson">Instituciones</span>
+          <h3 class="mt-2">Centro de incidencias</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Verifica reportes ciudadanos, asigna severidad, prorroga o cierra casos.</p>
+        </a>
+        <a href="/views/admin-rutas-fijas.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-crimson">Instituciones</span>
+          <h3 class="mt-2">Rutas oficiales</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Publica circuitos oficiales, organiza su itinerario y asigna guías certificados.</p>
+        </a>
+        <a href="/views/admin-vias-paradas.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-crimson">Instituciones</span>
+          <h3 class="mt-2">Vías y transporte</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Actualiza el estado operativo de vías, senderos y paradas de conexión.</p>
+        </a>
+        <a href="/views/detalle-hito.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-purple">Destinos</span>
+          <h3 class="mt-2">Guía de hitos</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Descubre qué rutas incluyen cada destino, sus paradas cercanas y novedades.</p>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    async function initHome() {
+      await renderLayout('inicio');
+      try {
+        const [rutas, vias, paradas, incidencias] = await Promise.all([
+          apiFetch('/api/rutas'),
+          apiFetch('/api/vias'),
+          apiFetch('/api/paradas'),
+          apiFetch('/api/incidencias'),
+        ]);
+
+        document.getElementById('kpi-rutas').textContent = rutas.length;
+        const viasOp = vias.filter((v) => v.estadoOperativo === 'operativa').length;
+        const paradasAct = paradas.filter((p) => p.estadoOperativo === 'activa').length;
+        document.getElementById('kpi-vias-paradas').textContent = `${viasOp} vías · ${paradasAct} paradas`;
+        const incAbiertas = incidencias.filter((i) => i.estadoOperativo !== 'resuelto').length;
+        document.getElementById('kpi-incidencias').textContent = incAbiertas;
+
+        const container = document.getElementById('featured-routes');
+        if (!rutas.length) {
+          container.innerHTML = '<div class="empty-state">Aún no hay rutas publicadas. Crea una nueva experiencia desde Arma tu ruta.</div>';
+          return;
+        }
+
+        container.innerHTML = rutas.slice(0, 6).map((r) => `
+          <article class="rv-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+            <div>
+              <div class="flex-row" style="justify-content:space-between;">
+                <span class="badge ${r.tipo === 'Fija' ? 'badge-purple' : 'badge-coral'}">${escapeHtml(r.tipo)}</span>
+                ${r.operativa === 'S' ? '<span class="badge badge-emerald">Operativa</span>' : '<span class="badge badge-crimson">Con alerta</span>'}
+              </div>
+              <h3 class="mt-2" style="color:var(--brand-deep);">${escapeHtml(r.nombreR)}</h3>
+              <p style="color:var(--ink-muted); font-size:0.85rem;">${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</p>
+              <div class="flex-row mt-2" style="font-size:0.83rem; color:var(--ink-muted);">
+                <span class="rv-meta-item">${rvIcon('timer')} ${r.duracion} min</span>
+                <span>•</span>
+                <span class="rv-meta-item">${rvIcon('pin')} ${r.numHitos} hitos</span>
+                <span>•</span>
+                <span class="rv-meta-item">${rvIcon('clock')} ${escapeHtml(r.mejorHoraInicio)}</span>
+              </div>
+              <div class="flex-row mt-2">
+                ${badgeDificultad(r.nivelDificultad)}
+                ${r.accesible === 'S' ? '<span class="badge badge-purple">Accesible</span>' : ''}
+                ${r.incidencias > 0 ? `<span class="badge badge-amber">${r.incidencias} nov.</span>` : ''}
+              </div>
+            </div>
+            <a class="btn btn-primary btn-sm" href="${routeDetailUrl(r)}">Ver ruta e itinerario</a>
+          </article>
+        `).join('');
+      } catch (err) {
+        document.getElementById('featured-routes').innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+      }
+    }
+    initHome();
+  </script>
+</body>
+</html>

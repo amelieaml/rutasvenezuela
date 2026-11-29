@@ -7,7 +7,7 @@
 BEGIN
     FOR t IN (SELECT column_value AS nombre FROM TABLE(sys.odcivarchar2list(
                 'INCIDENCIA', 'RECORRIDO', 'ADSCRIBE',
-                'ESTRANSBORDODE', 'SEDESPLIEGAEN', 'SECONFORMAPOR',
+                'ESTRANSBORDODE', 'SEDESPLEGAEN', 'SECONFORMAPOR',
                 'PREFTRANSPORTE', 'RUTADINAMICA', 'RUTAFIJA', 'RUTA',
                 'ALLEGADAA', 'LOCALIZADAEN', 'EQUIPAMIENTO',
                 'PARADATRANSPORTE', 'MODOS', 'VIA'))) LOOP

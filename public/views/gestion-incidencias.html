@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de incidencias · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span> <span>Administracion</span> <span>/</span> <span>Gestion de incidencias</span>
+    </div>
+
+    <section class="rv-hero">
+      <h1>Gestión de incidencias</h1>
+      <p>Verifica reportes ciudadanos asignando su severidad real, registra prórrogas justificadas o cierra incidencias resueltas.</p>
+    </section>
+
+    <section class="rv-grid-3 mb-3">
+      <div class="rv-stat-card">
+        <div class="rv-stat-value" id="cnt-preliminar">0</div>
+        <div class="rv-stat-label">Preliminares por verificar</div>
+      </div>
+      <div class="rv-stat-card">
+        <div class="rv-stat-value" id="cnt-activo">0</div>
+        <div class="rv-stat-label">Activas / Verificadas</div>
+      </div>
+      <div class="rv-stat-card">
+        <div class="rv-stat-value" id="cnt-resuelto">0</div>
+        <div class="rv-stat-label">Resueltas / Cerradas</div>
+      </div>
+    </section>
+
+    <div class="rv-grid-split">
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <input id="g-search" class="rv-input" style="max-width:260px;" placeholder="Buscar incidencias..." />
+          <select id="g-estado" class="rv-select" style="max-width:190px;">
+            <option value="">Todos los estados</option>
+            <option value="preliminar">Preliminar</option>
+            <option value="activo">Activo</option>
+            <option value="resuelto">Resuelto</option>
+          </select>
+        </div>
+        <div class="rv-table-wrap">
+          <table class="rv-table">
+            <thead>
+              <tr>
+                <th>Codigo</th>
+                <th>Hito o via</th>
+                <th>Reportado por</th>
+                <th>Deteccion</th>
+                <th>Estado</th>
+                <th>Severidad</th>
+              </tr>
+            </thead>
+            <tbody id="inc-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="rv-card" id="inspector-panel">
+        <div class="empty-state">Selecciona una incidencia de la lista para verificar, prorrogar o cerrar.</div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    let allIncidencias = [];
+    let selectedNum = null;
+
+    function getRifInstitucion() {
+      const actor = getActiveActor();
+      return actor.rifI || 'G-20000001-1';
+    }
+
+    async function loadIncidencias() {
+      const search = document.getElementById('g-search').value.trim();
+      const estado = document.getElementById('g-estado').value;
+      const params = new URLSearchParams();
+      if (search) params.set('search', search);
+      if (estado) params.set('estado', estado);
+
+      try {
+        const list = await apiFetch('/api/incidencias?' + params.toString());
+        if (!search && !estado) {
+          document.getElementById('cnt-preliminar').textContent = list.filter((i) => i.estadoOperativo === 'preliminar').length;
+          document.getElementById('cnt-activo').textContent = list.filter((i) => i.estadoOperativo === 'activo').length;
+          document.getElementById('cnt-resuelto').textContent = list.filter((i) => i.estadoOperativo === 'resuelto').length;
+        }
+        allIncidencias = list;
+        const tbody = document.getElementById('inc-tbody');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Sin incidencias.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((i) => `
+          <tr style="cursor:pointer; ${i.numReporte === selectedNum ? 'background:var(--teal-light);' : ''}" onclick="selectInc(${i.numReporte})">
+            <td class="mono">INC-${String(i.numReporte).padStart(3, '0')}</td>
+            <td><strong>${escapeHtml(i.afectado)}</strong></td>
+            <td>${escapeHtml(i.reportadoPor)}</td>
+            <td>${escapeHtml(i.fechaDeteccion)}</td>
+            <td>${badgeEstadoOperativo(i.estadoOperativo)}</td>
+            <td>${badgeSeveridad(i.nivelSeveridad)}</td>
+          </tr>
+        `).join('');
+
+        if (selectedNum) {
+          const found = list.find((x) => x.numReporte === selectedNum);
+          if (found) renderInspector(found);
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    window.selectInc = (numReporte) => {
+      selectedNum = numReporte;
+      const inc = allIncidencias.find((x) => x.numReporte === numReporte);
+      if (inc) renderInspector(inc);
+      loadIncidencias();
+    };
+
+    function renderInspector(inc) {
+      const panel = document.getElementById('inspector-panel');
+      const rif = getRifInstitucion();
+      const canVerify = inc.estadoOperativo === 'preliminar';
+      const canExtendOrClose = inc.estadoOperativo !== 'resuelto';
+
+      panel.innerHTML = `
+        <div class="flex-row" style="justify-content:space-between;">
+          <h2 class="rv-card-title">INC-${String(inc.numReporte).padStart(3, '0')}</h2>
+          ${badgeEstadoOperativo(inc.estadoOperativo)}
+        </div>
+        <div style="font-size:0.88rem; margin-top:12px; display:flex; flex-direction:column; gap:6px;">
+          <div><strong>Afectado:</strong> ${escapeHtml(inc.afectado)} (${escapeHtml(inc.tipoAfectacion)})</div>
+          <div><strong>Reportado por:</strong> ${escapeHtml(inc.reportadoPor)}</div>
+          <div><strong>Deteccion:</strong> ${escapeHtml(inc.fechaDeteccion)} ${escapeHtml(inc.horaDeteccion)}</div>
+          <div><strong>Resolucion estimada:</strong> ${escapeHtml(inc.fechaEstimadaResolucion)}</div>
+          <div><strong>Descripcion:</strong> ${escapeHtml(inc.descripcion)}</div>
+          ${inc.fechaNuevaProrroga ? `<div class="badge badge-amber">Prorrogada hasta ${escapeHtml(inc.fechaNuevaProrroga)}: ${escapeHtml(inc.justificacionProrroga)}</div>` : ''}
+          ${inc.fechaCierre ? `<div class="badge badge-emerald">Cerrada el ${escapeHtml(inc.fechaCierre)} por ${escapeHtml(inc.rifICierra)}</div>` : ''}
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+        ${canVerify ? `
+          <form id="form-verificar" style="display:flex; flex-direction:column; gap:10px;">
+            <strong>Verificar reporte preliminar</strong>
+            <div class="rv-field">
+              <label>Severidad asignada</label>
+              <select id="v-sev" class="rv-select">
+                <option value="bajo" ${inc.nivelSeveridad === 'bajo' ? 'selected' : ''}>Bajo</option>
+                <option value="medio" ${inc.nivelSeveridad === 'medio' ? 'selected' : ''}>Medio</option>
+                <option value="critico" ${inc.nivelSeveridad === 'critico' ? 'selected' : ''}>Critico</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Verificar incidencia (RIF ${escapeHtml(rif)})</button>
+          </form>
+          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+        ` : ''}
+
+        ${canExtendOrClose ? `
+          <form id="form-prorrogar" style="display:flex; flex-direction:column; gap:10px;">
+            <strong>Registrar prorroga</strong>
+            <div class="rv-field">
+              <label>Nueva fecha estimada</label>
+              <input type="date" id="p-fecha" class="rv-input" required />
+            </div>
+            <div class="rv-field">
+              <label>Justificacion *</label>
+              <input id="p-just" class="rv-input" required placeholder="Motivo de la prorroga..." />
+            </div>
+            <button type="submit" class="btn btn-secondary btn-sm">Guardar prorroga</button>
+          </form>
+          <div class="mt-3">
+            <button class="btn btn-accent btn-sm" style="width:100%;" id="btn-cerrar-inc">Cerrar incidencia como resuelta</button>
+          </div>
+        ` : '<div class="empty-state" style="padding:12px;">Incidencia cerrada definitivamente.</div>'}
+      `;
+
+      const fVer = document.getElementById('form-verificar');
+      if (fVer) {
+        fVer.onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            const res = await apiFetch(`/api/incidencias/${inc.numReporte}/verificar`, {
+              method: 'PATCH',
+              body: JSON.stringify({ rifIVerifica: rif, nivelSeveridad: document.getElementById('v-sev').value }),
+            });
+            showToast(res.message, 'success');
+            await loadIncidencias();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        };
+      }
+
+      const fPror = document.getElementById('form-prorrogar');
+      if (fPror) {
+        fPror.onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            const res = await apiFetch(`/api/incidencias/${inc.numReporte}/prorrogar`, {
+              method: 'PATCH',
+              body: JSON.stringify({
+                fechaNuevaProrroga: document.getElementById('p-fecha').value,
+                justificacionProrroga: document.getElementById('p-just').value.trim(),
+              }),
+            });
+            showToast(res.message, 'success');
+            await loadIncidencias();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        };
+      }
+
+      const bCer = document.getElementById('btn-cerrar-inc');
+      if (bCer) {
+        bCer.onclick = async () => {
+          try {
+            const res = await apiFetch(`/api/incidencias/${inc.numReporte}/cerrar`, {
+              method: 'PATCH',
+              body: JSON.stringify({ rifICierra: rif }),
+            });
+            showToast(res.message, 'success');
+            await loadIncidencias();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        };
+      }
+    }
+
+    document.getElementById('g-search').addEventListener('input', loadIncidencias);
+    document.getElementById('g-estado').addEventListener('change', loadIncidencias);
+
+    (async () => {
+      await renderLayout('gestion-inc');
+      await loadIncidencias();
+    })();
+  </script>
+</body>
+</html>
