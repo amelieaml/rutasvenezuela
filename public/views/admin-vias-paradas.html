@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vías y paradas de transporte · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span> <span>Administración</span> <span>/</span> <span>Vías y paradas</span>
+    </div>
+
+    <section class="rv-hero">
+      <h1>Vías y paradas de transporte</h1>
+      <p>Administra la infraestructura vial y las paradas de conexión para garantizar traslados seguros en todas las rutas activas.</p>
+    </section>
+
+    <div class="rv-tabs">
+      <button class="rv-tab active" id="tab-vias">Vías</button>
+      <button class="rv-tab" id="tab-paradas">Paradas de transporte</button>
+    </div>
+
+    <!-- PANEL VIAS -->
+    <div id="panel-vias" class="rv-grid-split">
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Vías registradas</h2>
+          <input id="v-search" class="rv-input" style="max-width:230px;" placeholder="Buscar vías..." />
+        </div>
+        <div class="rv-table-wrap">
+          <table class="rv-table">
+            <thead>
+              <tr>
+                <th style="width:78px;">Código</th>
+                <th>Nombre y tipo</th>
+                <th>Terreno</th>
+                <th>Modos</th>
+                <th>Estado</th>
+                <th style="width:148px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="vias-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="rv-card">
+        <h2 class="rv-card-title mb-3" id="v-form-title">Nueva vía</h2>
+        <form id="form-via" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="rv-field">
+            <label for="v-nombre">Nombre *</label>
+            <input id="v-nombre" class="rv-input" required placeholder="Ej: Av. Bolívar" />
+          </div>
+          <div class="rv-cols-2" id="v-create-fields">
+            <div class="rv-field">
+              <label for="v-tipo">Tipo *</label>
+              <input id="v-tipo" class="rv-input" value="avenida urbana" required />
+            </div>
+            <div class="rv-field">
+              <label for="v-modo">Modo inicial</label>
+              <input id="v-modo" class="rv-input" value="autobus" />
+            </div>
+          </div>
+          <div class="rv-field">
+            <label for="v-terreno">Condición del terreno *</label>
+            <input id="v-terreno" class="rv-input" value="pavimentada plana" required />
+          </div>
+          <div class="rv-cols-3" id="v-coords">
+            <div class="rv-field">
+              <label for="v-lat">Latitud *</label>
+              <input type="number" step="0.000001" id="v-lat" class="rv-input" value="10.506100" required />
+            </div>
+            <div class="rv-field">
+              <label for="v-lon">Longitud *</label>
+              <input type="number" step="0.000001" id="v-lon" class="rv-input" value="-66.914600" required />
+            </div>
+            <div class="rv-field">
+              <label for="v-elev">Elevación</label>
+              <input type="number" step="0.01" id="v-elev" class="rv-input" value="900" />
+            </div>
+          </div>
+          <div class="rv-field" id="v-estado-wrap" style="display:none;">
+            <label for="v-estado">Estado operativo *</label>
+            <select id="v-estado" class="rv-select">
+              <option value="operativa">operativa</option>
+              <option value="cierre parcial">cierre parcial</option>
+              <option value="cierre total por mantenimiento">cierre total por mantenimiento</option>
+            </select>
+          </div>
+          <div class="flex-row mt-2" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary" id="btn-v-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-v-guardar">Guardar vía</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+
+    <!-- PANEL PARADAS -->
+    <div id="panel-paradas" class="rv-grid-split" style="display:none;">
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Paradas de transporte</h2>
+          <input id="p-search" class="rv-input" style="max-width:230px;" placeholder="Buscar paradas..." />
+        </div>
+        <div class="rv-table-wrap">
+          <table class="rv-table">
+            <thead>
+              <tr>
+                <th style="width:92px;">Código</th>
+                <th>Nombre y vía</th>
+                <th>Modalidad</th>
+                <th>Tarifa</th>
+                <th>Horario</th>
+                <th>Estado</th>
+                <th style="width:148px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="paradas-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="rv-card">
+        <h2 class="rv-card-title mb-3" id="p-form-title">Nueva parada</h2>
+        <form id="form-parada" style="display:flex; flex-direction:column; gap:11px;">
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="p-cod">Código *</label>
+              <input id="p-cod" class="rv-input" required placeholder="PT-003" />
+            </div>
+            <div class="rv-field">
+              <label for="p-nombre">Nombre *</label>
+              <input id="p-nombre" class="rv-input" required placeholder="Parada Plaza Venezuela" />
+            </div>
+          </div>
+          <div class="rv-cols-2" id="p-create-fields">
+            <div class="rv-field">
+              <label for="p-modalidad">Modalidad *</label>
+              <select id="p-modalidad" class="rv-select">
+                <option value="metro">metro</option>
+                <option value="autobus">autobus</option>
+                <option value="teleferico">teleferico</option>
+                <option value="ferrocarril">ferrocarril</option>
+                <option value="peatonal">peatonal</option>
+              </select>
+            </div>
+            <div class="rv-field">
+              <label for="p-disc">Nivel discapacidad *</label>
+              <select id="p-disc" class="rv-select">
+                <option value="alta">alta</option>
+                <option value="media">media</option>
+                <option value="baja">baja</option>
+                <option value="ninguna">ninguna</option>
+              </select>
+            </div>
+          </div>
+          <div class="rv-field" id="p-via-wrap">
+            <label for="p-via">Vía donde se ubica *</label>
+            <select id="p-via" class="rv-select"></select>
+          </div>
+          <div class="rv-cols-3">
+            <div class="rv-field">
+              <label for="p-tarifa">Tarifa *</label>
+              <input type="number" step="0.01" id="p-tarifa" class="rv-input" value="10" required />
+            </div>
+            <div class="rv-field">
+              <label for="p-freq">Frec. (min) *</label>
+              <input type="number" id="p-freq" class="rv-input" value="10" min="1" required />
+            </div>
+            <div class="rv-field">
+              <label for="p-aforo">Aforo *</label>
+              <input type="number" id="p-aforo" class="rv-input" value="80" min="1" required />
+            </div>
+          </div>
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="p-apertura">Apertura (HH:MM) *</label>
+              <input id="p-apertura" class="rv-input" value="06:00" required />
+            </div>
+            <div class="rv-field">
+              <label for="p-cierre">Cierre (HH:MM) *</label>
+              <input id="p-cierre" class="rv-input" value="22:00" required />
+            </div>
+          </div>
+          <div class="rv-cols-2" id="p-coords">
+            <div class="rv-field">
+              <label for="p-lat">Latitud *</label>
+              <input type="number" step="0.000001" id="p-lat" class="rv-input" value="10.498000" required />
+            </div>
+            <div class="rv-field">
+              <label for="p-lon">Longitud *</label>
+              <input type="number" step="0.000001" id="p-lon" class="rv-input" value="-66.889000" required />
+            </div>
+          </div>
+          <div class="rv-field" id="p-equip-wrap">
+            <label for="p-equip">Equipamiento</label>
+            <input id="p-equip" class="rv-input" value="rampa y señalética" />
+          </div>
+          <div class="rv-field" id="p-estado-wrap" style="display:none;">
+            <label for="p-estado">Estado operativo *</label>
+            <select id="p-estado" class="rv-select">
+              <option value="activa">activa</option>
+              <option value="en mantenimiento">en mantenimiento</option>
+              <option value="fuera de servicio">fuera de servicio</option>
+            </select>
+          </div>
+          <div class="flex-row mt-2" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary" id="btn-p-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-p-guardar">Guardar parada</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    let editViaId = null;
+    let editParadaCod = null;
+
+    document.getElementById('tab-vias').onclick = () => {
+      document.getElementById('tab-vias').classList.add('active');
+      document.getElementById('tab-paradas').classList.remove('active');
+      document.getElementById('panel-vias').style.display = '';
+      document.getElementById('panel-paradas').style.display = 'none';
+    };
+
+    document.getElementById('tab-paradas').onclick = () => {
+      document.getElementById('tab-paradas').classList.add('active');
+      document.getElementById('tab-vias').classList.remove('active');
+      document.getElementById('panel-paradas').style.display = '';
+      document.getElementById('panel-vias').style.display = 'none';
+    };
+
+    async function loadVias() {
+      const q = document.getElementById('v-search').value.trim();
+      const vias = await apiFetch('/api/vias' + (q ? `?search=${encodeURIComponent(q)}` : ''));
+      document.getElementById('p-via').innerHTML = vias.map((v) => `<option value="${v.idV}">${escapeHtml(v.nombre)}</option>`).join('');
+      const tbody = document.getElementById('vias-tbody');
+      if (!vias.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No hay vías registradas.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = vias.map((v) => `
+        <tr>
+          <td class="mono">VIA-${v.idV}</td>
+          <td><strong>${escapeHtml(v.nombre)}</strong><div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(v.tipo)}</div></td>
+          <td>${escapeHtml(v.condicionTerreno)}</td>
+          <td>${escapeHtml(v.modos || '--')}</td>
+          <td>${badgeEstadoOperativo(v.estadoOperativo)}</td>
+          <td>
+            <div class="rv-actions-cell">
+              <button class="btn btn-secondary btn-sm" onclick='editVia(${JSON.stringify(v)})'>Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="delVia(${v.idV})">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.editVia = (v) => {
+      editViaId = v.idV;
+      document.getElementById('v-form-title').textContent = `Editando VIA-${v.idV}`;
+      document.getElementById('v-nombre').value = v.nombre;
+      document.getElementById('v-nombre').readOnly = true;
+      document.getElementById('v-terreno').value = v.condicionTerreno;
+      document.getElementById('v-estado').value = v.estadoOperativo;
+      document.getElementById('v-create-fields').style.display = 'none';
+      document.getElementById('v-coords').style.display = 'none';
+      document.getElementById('v-estado-wrap').style.display = 'flex';
+      document.getElementById('btn-v-guardar').textContent = 'Actualizar vía';
+    };
+
+    function resetVia() {
+      editViaId = null;
+      document.getElementById('v-form-title').textContent = 'Nueva vía';
+      document.getElementById('v-nombre').readOnly = false;
+      document.getElementById('v-create-fields').style.display = '';
+      document.getElementById('v-coords').style.display = '';
+      document.getElementById('v-estado-wrap').style.display = 'none';
+      document.getElementById('btn-v-guardar').textContent = 'Guardar vía';
+      document.getElementById('form-via').reset();
+    }
+
+    window.delVia = async (idV) => {
+      try {
+        const res = await apiFetch(`/api/vias/${idV}`, { method: 'DELETE' });
+        showToast(res.message, 'success');
+        await loadVias();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    document.getElementById('btn-v-cancelar').onclick = resetVia;
+    document.getElementById('v-search').oninput = loadVias;
+    document.getElementById('form-via').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        if (editViaId) {
+          const res = await apiFetch(`/api/vias/${editViaId}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              estadoOperativo: document.getElementById('v-estado').value,
+              condicionTerreno: document.getElementById('v-terreno').value.trim(),
+            }),
+          });
+          showToast(res.message, 'success');
+          resetVia();
+        } else {
+          const res = await apiFetch('/api/vias', {
+            method: 'POST',
+            body: JSON.stringify({
+              nombre: document.getElementById('v-nombre').value.trim(),
+              tipo: document.getElementById('v-tipo').value.trim(),
+              condicionTerreno: document.getElementById('v-terreno').value.trim(),
+              modoInicial: document.getElementById('v-modo').value.trim(),
+              latitud: Number(document.getElementById('v-lat').value),
+              longitud: Number(document.getElementById('v-lon').value),
+              elevacion: document.getElementById('v-elev').value,
+            }),
+          });
+          showToast(`${res.message} (ID ${res.idV})`, 'success');
+          resetVia();
+        }
+        await loadVias();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    async function loadParadas() {
+      const q = document.getElementById('p-search').value.trim();
+      const list = await apiFetch('/api/paradas' + (q ? `?search=${encodeURIComponent(q)}` : ''));
+      const tbody = document.getElementById('paradas-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay paradas registradas.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((p) => `
+        <tr>
+          <td class="mono">${escapeHtml(p.codPT)}</td>
+          <td><strong>${escapeHtml(p.nombrePT)}</strong><div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(p.vias || '')}</div></td>
+          <td>${escapeHtml(p.modalidad)}</td>
+          <td>Bs. ${Number(p.tarifaBasica).toFixed(2)}</td>
+          <td class="mono">${escapeHtml(p.apertura)}-${escapeHtml(p.cierre)}</td>
+          <td>${badgeEstadoOperativo(p.estadoOperativo)}</td>
+          <td>
+            <div class="rv-actions-cell">
+              <button class="btn btn-secondary btn-sm" onclick='editParada(${JSON.stringify(p)})'>Editar</button>
+              <button class="btn btn-danger btn-sm" onclick='delParada(${JSON.stringify(p.codPT)})'>Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.editParada = (p) => {
+      editParadaCod = p.codPT;
+      document.getElementById('p-form-title').textContent = `Editando ${p.codPT}`;
+      document.getElementById('p-cod').value = p.codPT;
+      document.getElementById('p-cod').readOnly = true;
+      document.getElementById('p-nombre').value = p.nombrePT;
+      document.getElementById('p-nombre').readOnly = true;
+      document.getElementById('p-tarifa').value = p.tarifaBasica;
+      document.getElementById('p-freq').value = p.frecuencia;
+      document.getElementById('p-apertura').value = p.apertura;
+      document.getElementById('p-cierre').value = p.cierre;
+      document.getElementById('p-estado').value = p.estadoOperativo;
+      document.getElementById('p-create-fields').style.display = 'none';
+      document.getElementById('p-via-wrap').style.display = 'none';
+      document.getElementById('p-coords').style.display = 'none';
+      document.getElementById('p-equip-wrap').style.display = 'none';
+      document.getElementById('p-estado-wrap').style.display = 'flex';
+      document.getElementById('btn-p-guardar').textContent = 'Actualizar parada';
+    };
+
+    function resetParada() {
+      editParadaCod = null;
+      document.getElementById('p-form-title').textContent = 'Nueva parada';
+      document.getElementById('p-cod').readOnly = false;
+      document.getElementById('p-nombre').readOnly = false;
+      document.getElementById('p-create-fields').style.display = '';
+      document.getElementById('p-via-wrap').style.display = '';
+      document.getElementById('p-coords').style.display = '';
+      document.getElementById('p-equip-wrap').style.display = '';
+      document.getElementById('p-estado-wrap').style.display = 'none';
+      document.getElementById('btn-p-guardar').textContent = 'Guardar parada';
+      document.getElementById('form-parada').reset();
+    }
+
+    window.delParada = async (codPT) => {
+      try {
+        const res = await apiFetch(`/api/paradas/${encodeURIComponent(codPT)}`, { method: 'DELETE' });
+        showToast(res.message, 'success');
+        await loadParadas();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    document.getElementById('btn-p-cancelar').onclick = resetParada;
+    document.getElementById('p-search').oninput = loadParadas;
+    document.getElementById('form-parada').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        if (editParadaCod) {
+          const res = await apiFetch(`/api/paradas/${encodeURIComponent(editParadaCod)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              estadoOperativo: document.getElementById('p-estado').value,
+              tarifaBasica: Number(document.getElementById('p-tarifa').value),
+              frecuencia: Number(document.getElementById('p-freq').value),
+              apertura: document.getElementById('p-apertura').value.trim(),
+              cierre: document.getElementById('p-cierre').value.trim(),
+            }),
+          });
+          showToast(res.message, 'success');
+          resetParada();
+        } else {
+          const res = await apiFetch('/api/paradas', {
+            method: 'POST',
+            body: JSON.stringify({
+              codPT: document.getElementById('p-cod').value.trim(),
+              nombrePT: document.getElementById('p-nombre').value.trim(),
+              modalidad: document.getElementById('p-modalidad').value,
+              tarifaBasica: Number(document.getElementById('p-tarifa').value),
+              nivelDiscapacidad: document.getElementById('p-disc').value,
+              longitud: Number(document.getElementById('p-lon').value),
+              latitud: Number(document.getElementById('p-lat').value),
+              frecuencia: Number(document.getElementById('p-freq').value),
+              capacidadAforo: Number(document.getElementById('p-aforo').value),
+              apertura: document.getElementById('p-apertura').value.trim(),
+              cierre: document.getElementById('p-cierre').value.trim(),
+              idV: Number(document.getElementById('p-via').value),
+              equipamiento: document.getElementById('p-equip').value.trim(),
+            }),
+          });
+          showToast(res.message, 'success');
+          resetParada();
+        }
+        await loadParadas();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    (async () => {
+      await renderLayout('admin-vias');
+      try {
+        await Promise.all([loadVias(), loadParadas()]);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    })();
+  </script>
+</body>
+</html>

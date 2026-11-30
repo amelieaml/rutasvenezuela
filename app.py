@@ -1,0 +1,42 @@
+import os
+from dotenv import load_dotenv
+from flask import Flask, jsonify, request, send_from_directory
+from backend.db import OracleDatabaseError, OracleUnavailableError, db
+from backend.routes import ALL_BLUEPRINTS
+
+load_dotenv()
+
+app = Flask(__name__, static_folder="public", static_url_path="")
+
+for bp in ALL_BLUEPRINTS:
+    app.register_blueprint(bp)
+
+
+@app.get("/api/health")
+def health():
+    force_retry = request.args.get("retry") == "1"
+    return jsonify(db.get_status(force_retry=force_retry))
+
+
+@app.get("/")
+def index():
+    return send_from_directory("public", "index.html")
+
+
+@app.errorhandler(OracleDatabaseError)
+def handle_oracle_db_error(err: OracleDatabaseError):
+    payload = {"statusCode": err.status_code, "message": err.message}
+    if err.ora_code:
+        payload["oraCode"] = err.ora_code
+    return jsonify(payload), err.status_code
+
+
+@app.errorhandler(OracleUnavailableError)
+def handle_oracle_unavailable(err: OracleUnavailableError):
+    return jsonify({"statusCode": 503, "message": err.message}), 503
+
+
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", "3000"))
+    print(f"\nRutasVenezuela (Modulo 2 - Flask) corriendo en: http://localhost:{port}\n")
+    app.run(host="127.0.0.1", port=port, debug=True)

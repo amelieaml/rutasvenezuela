@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recomendador de rutas · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span> <span>¿Que recorrido te conviene?</span>
+    </div>
+
+    <section class="rv-hero">
+      <h1>¿Qué recorrido te conviene?</h1>
+      <p>Indícanos tu tiempo disponible, preferencias de movilidad y ritmo de viaje para sugerirte las experiencias ideales.</p>
+    </section>
+
+    <div class="rv-grid-sidebar">
+      <aside class="rv-card">
+        <h2 class="rv-card-title mb-3">Tus preferencias</h2>
+        <form id="form-rec" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="rv-field">
+            <label for="rec-tiempo">Tiempo disponible: <span id="rec-tiempo-lbl" class="badge badge-teal">180 min</span></label>
+            <input type="range" id="rec-tiempo" min="30" max="360" step="15" value="180" />
+            <small>Duración máxima permitida del recorrido</small>
+          </div>
+
+          <div class="rv-field">
+            <label for="rec-dificultad">Dificultad preferida</label>
+            <select id="rec-dificultad" class="rv-select">
+              <option value="">Cualquiera</option>
+              <option value="bajo" selected>Baja</option>
+              <option value="medio">Media</option>
+              <option value="alto">Alta</option>
+            </select>
+          </div>
+
+          <div class="rv-field">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="rec-accesible" />
+              <span>Solo rutas accesibles (movilidad reducida)</span>
+            </label>
+            <small>Verifica terrenos adaptados en vías y paradas</small>
+          </div>
+
+          <div class="rv-field">
+            <label for="rec-modo">Modalidad de transporte</label>
+            <select id="rec-modo" class="rv-select">
+              <option value="">Todas</option>
+              <option value="autobus">Autobus</option>
+              <option value="peatonal">Peatonal / Caminata</option>
+              <option value="metro">Metro</option>
+            </select>
+          </div>
+
+          <div class="rv-field">
+            <label for="rec-estado">Estado</label>
+            <select id="rec-estado" class="rv-select"><option value="">Todos</option></select>
+          </div>
+
+          <div class="rv-field">
+            <label for="rec-municipio">Municipio</label>
+            <select id="rec-municipio" class="rv-select"><option value="">Todos</option></select>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Recomendar recorridos</button>
+        </form>
+      </aside>
+
+      <section>
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Recorridos sugeridos (<span id="rec-count">0</span>)</h2>
+        </div>
+        <div id="rec-list" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="rv-card empty-state">Calculando recomendaciones...</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    let allMun = [];
+
+    document.getElementById('rec-tiempo').addEventListener('input', (e) => {
+      document.getElementById('rec-tiempo-lbl').textContent = `${e.target.value} min`;
+    });
+
+    async function loadZonas() {
+      try {
+        const [estados, municipios] = await Promise.all([
+          apiFetch('/api/catalogos/estados'),
+          apiFetch('/api/catalogos/municipios'),
+        ]);
+        allMun = municipios;
+        document.getElementById('rec-estado').innerHTML = '<option value="">Todos</option>' +
+          estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join('');
+        document.getElementById('rec-municipio').innerHTML = '<option value="">Todos</option>' +
+          municipios.map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`).join('');
+      } catch (_) {}
+    }
+
+    async function recomendar() {
+      const params = new URLSearchParams({
+        tiempoMax: document.getElementById('rec-tiempo').value,
+        soloAccesible: document.getElementById('rec-accesible').checked ? 'S' : 'N',
+      });
+      const dif = document.getElementById('rec-dificultad').value;
+      const modo = document.getElementById('rec-modo').value;
+      const est = document.getElementById('rec-estado').value;
+      const mun = document.getElementById('rec-municipio').value;
+      if (dif) params.set('dificultad', dif);
+      if (modo) params.set('modo', modo);
+      if (est) params.set('nombreE', est);
+      if (mun) params.set('nombreM', mun);
+
+      const box = document.getElementById('rec-list');
+      try {
+        const items = await apiFetch('/api/rutas/recomendador?' + params.toString());
+        document.getElementById('rec-count').textContent = items.length;
+        if (!items.length) {
+          box.innerHTML = '<div class="rv-card empty-state">Ninguna ruta cumple con ese tiempo o criterio de accesibilidad. Prueba ampliar el tiempo disponible.</div>';
+          return;
+        }
+        box.innerHTML = items.map((r) => `
+          <article class="rv-card">
+            <div class="flex-row" style="justify-content:space-between;">
+              <div>
+                <h3 style="color:var(--teal-deep); font-size:1.3rem;">${escapeHtml(r.nombreR)}</h3>
+                <div style="font-size:0.86rem; color:var(--ink-muted);">${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</div>
+              </div>
+              <span class="badge ${r.puntaje >= 90 ? 'badge-emerald' : r.puntaje >= 70 ? 'badge-teal' : 'badge-amber'}" style="font-size:0.9rem; padding:6px 14px;">
+                Afinidad: ${r.puntaje} / 100
+              </span>
+            </div>
+            <div class="flex-row mt-2" style="font-size:0.88rem; color:var(--ink-muted);">
+              <span class="rv-meta-item">${rvIcon('timer')} ${r.duracion} min</span>
+              <span>•</span>
+              <span class="rv-meta-item">${rvIcon('pin')} ${r.numHitos} hitos</span>
+              <span>•</span>
+              <span class="rv-meta-item">${rvIcon('clock')} Inicio ideal ${escapeHtml(r.mejorHoraInicio)}</span>
+            </div>
+            <div class="flex-row mt-2">
+              <span class="badge ${r.tipo === 'Fija' ? 'badge-teal' : 'badge-coral'}">${escapeHtml(r.tipo)}</span>
+              ${badgeDificultad(r.nivelDificultad)}
+              ${r.operativa === 'S' ? '<span class="badge badge-emerald">Operativa</span>' : `<span class="badge badge-crimson">${r.incidencias} inc. activa</span>`}
+              ${r.accesible === 'S' ? '<span class="badge badge-teal">Accesible</span>' : ''}
+            </div>
+            <div class="flex-row mt-3">
+              <a class="btn btn-primary btn-sm" href="${routeDetailUrl(r)}">Ver ruta</a>
+              <a class="btn btn-secondary btn-sm" href="/views/arma-tu-ruta.html?clonarR=${encodeURIComponent(r.nombreR)}&clonarM=${encodeURIComponent(r.nombreM)}&clonarE=${encodeURIComponent(r.nombreE)}">Guardar como ruta dinamica</a>
+            </div>
+          </article>
+        `).join('');
+      } catch (err) {
+        box.innerHTML = `<div class="rv-card empty-state">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    document.getElementById('form-rec').addEventListener('submit', (e) => {
+      e.preventDefault();
+      recomendar();
+    });
+
+    (async () => {
+      await renderLayout('recomendador');
+      await loadZonas();
+      await recomendar();
+    })();
+  </script>
+</body>
+</html>
