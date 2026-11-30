@@ -160,8 +160,8 @@ BEGIN
     FROM SeConformaPor
     WHERE nombreH = :OLD.nombreH
         AND nombreP = :OLD.nombreP
-        AND nombreM = :OLD.nombreM
-        AND nombreE = :OLD.nombreE;
+        AND nombreMH = :OLD.nombreM
+        AND nombreEH = :OLD.nombreE;
     IF v_en_rutas > 0 THEN
         RAISE_APPLICATION_ERROR(
             -20104,
