@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Explorar hitos · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
+
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Exploración</span> <span>/</span> <span>Explorar hitos</span>
+         </div>
+
+         <div class="rv-grid-sidebar">
+            <!-- PANEL LATERAL IZQUIERDO DE FILTROS (P-04) -->
+            <aside
+               class="rv-card"
+               style="display: flex; flex-direction: column; gap: 14px"
+            >
+               <h2 class="rv-card-title">Filtros</h2>
+
+               <div class="rv-field">
+                  <label for="f-estado">Estado</label>
+                  <select id="f-estado" class="rv-select">
+                     <option value="">Seleccionar estado</option>
+                  </select>
+               </div>
+
+               <div class="rv-field">
+                  <label for="f-municipio">Municipio</label>
+                  <select id="f-municipio" class="rv-select">
+                     <option value="">Seleccionar municipio</option>
+                  </select>
+               </div>
+
+               <div class="rv-field">
+                  <label for="f-parroquia">Parroquia</label>
+                  <select id="f-parroquia" class="rv-select">
+                     <option value="">Seleccionar parroquia</option>
+                  </select>
+               </div>
+
+               <div class="rv-field">
+                  <label>Categorías</label>
+                  <div
+                     id="f-categorias-list"
+                     style="
+                        display: flex;
+                        flex-direction: column;
+                        gap: 7px;
+                        margin-top: 4px;
+                     "
+                  ></div>
+               </div>
+
+               <div class="rv-field">
+                  <label>Estado operativo</label>
+                  <div
+                     style="
+                        display: flex;
+                        flex-direction: column;
+                        gap: 7px;
+                        margin-top: 4px;
+                     "
+                  >
+                     <label
+                        style="
+                           display: flex;
+                           align-items: center;
+                           gap: 8px;
+                           font-weight: 500;
+                           cursor: pointer;
+                        "
+                     >
+                        <input
+                           type="checkbox"
+                           class="f-est-op"
+                           value="disponible"
+                        />
+                        Disponible
+                     </label>
+                     <label
+                        style="
+                           display: flex;
+                           align-items: center;
+                           gap: 8px;
+                           font-weight: 500;
+                           cursor: pointer;
+                        "
+                     >
+                        <input
+                           type="checkbox"
+                           class="f-est-op"
+                           value="en restauracion"
+                        />
+                        En restauración
+                     </label>
+                     <label
+                        style="
+                           display: flex;
+                           align-items: center;
+                           gap: 8px;
+                           font-weight: 500;
+                           cursor: pointer;
+                        "
+                     >
+                        <input
+                           type="checkbox"
+                           class="f-est-op"
+                           value="clausurado temporalmente"
+                        />
+                        Clausurado temporalmente
+                     </label>
+                     <label
+                        style="
+                           display: flex;
+                           align-items: center;
+                           gap: 8px;
+                           font-weight: 500;
+                           cursor: pointer;
+                        "
+                     >
+                        <input
+                           type="checkbox"
+                           class="f-est-op"
+                           value="cerrado permanentemente"
+                        />
+                        Cerrado permanentemente
+                     </label>
+                  </div>
+               </div>
+
+               <div
+                  style="
+                     border-top: 1px solid var(--border);
+                     padding-top: 12px;
+                     display: flex;
+                     flex-direction: column;
+                     gap: 10px;
+                  "
+               >
+                  <label
+                     style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        font-size: 0.84rem;
+                        font-weight: 600;
+                        cursor: pointer;
+                     "
+                  >
+                     <span>Solo disponibles hoy</span>
+                     <input type="checkbox" id="f-disp-hoy" />
+                  </label>
+                  <label
+                     style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        font-size: 0.84rem;
+                        font-weight: 600;
+                        cursor: pointer;
+                     "
+                  >
+                     <span>Solo libre acceso</span>
+                     <input type="checkbox" id="f-libre" />
+                  </label>
+               </div>
+
+               <button
+                  type="button"
+                  class="btn btn-secondary"
+                  id="btn-limpiar-filtros"
+                  style="width: 100%"
+               >
+                  Limpiar filtros
+               </button>
+            </aside>
+
+            <!-- TABLA PRINCIPAL DERECHA (P-04) -->
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <h1 class="rv-card-title" style="font-size: 1.55rem">
+                     Explorar hitos
+                  </h1>
+                  <div class="rv-inline-group" style="max-width: 420px">
+                     <input
+                        id="f-search"
+                        class="rv-input"
+                        placeholder="Buscar por nombre de hito..."
+                     />
+                     <button
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        id="btn-aplicar"
+                     >
+                        Filtrar
+                     </button>
+                  </div>
+               </div>
+
+               <div class="rv-table-wrap">
+                  <table class="rv-table">
+                     <thead>
+                        <tr>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortHitos('nombreH')"
+                           >
+                              Nombre ⇅
+                           </th>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortHitos('categorias')"
+                           >
+                              Categorías ⇅
+                           </th>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortHitos('estadoOperativo')"
+                           >
+                              Estado operativo ⇅
+                           </th>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortHitos('nombreP')"
+                           >
+                              Parroquia ⇅
+                           </th>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortHitos('nombreM')"
+                           >
+                              Municipio ⇅
+                           </th>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortHitos('nombreE')"
+                           >
+                              Estado ⇅
+                           </th>
+                           <th>Horario</th>
+                           <th
+                              style="cursor: pointer; text-align: center"
+                              onclick="sortHitos('disponibleAhora')"
+                           >
+                              ¿Disponible hoy? ⇅
+                           </th>
+                           <th>Acciones</th>
+                        </tr>
+                     </thead>
+                     <tbody id="hitos-tbody">
+                        <tr>
+                           <td colspan="9" class="empty-state">
+                              Cargando hitos patrimoniales...
+                           </td>
+                        </tr>
+                     </tbody>
+                  </table>
+               </div>
+
+               <div
+                  class="flex-row mt-3"
+                  style="
+                     justify-content: space-between;
+                     border-top: 1px solid var(--border);
+                     padding-top: 14px;
+                  "
+               >
+                  <span
+                     id="pag-info"
+                     style="font-size: 0.84rem; color: var(--ink-muted)"
+                     >Mostrando 0 de 0</span
+                  >
+                  <div class="flex-row">
+                     <label style="font-size: 0.82rem; color: var(--ink-muted)"
+                        >Filas</label
+                     >
+                     <select
+                        id="pag-size"
+                        class="rv-select"
+                        style="width: 74px; padding: 5px 8px"
+                     >
+                        <option value="5" selected>5</option>
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                     </select>
+                     <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="btn-prev"
+                     >
+                        Anterior
+                     </button>
+                     <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="btn-next"
+                     >
+                        Siguiente
+                     </button>
+                  </div>
+               </div>
+            </section>
+         </div>
+      </main>
+
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let allHitos = [];
+         let filteredHitos = [];
+         let arbol = { estados: [], municipios: [], parroquias: [] };
+         let sortCol = "nombreH";
+         let sortAsc = true;
+         let currentPage = 1;
+
+         function badgeHitoEstado(estado) {
+            const e = (estado || "").toLowerCase();
+            if (e === "disponible")
+               return `<span class="badge badge-emerald">${escapeHtml(estado)}</span>`;
+            if (e === "en restauracion")
+               return `<span class="badge badge-amber">${escapeHtml(estado)}</span>`;
+            if (e === "clausurado temporalmente")
+               return `<span class="badge badge-coral">${escapeHtml(estado)}</span>`;
+            return `<span class="badge badge-crimson">${escapeHtml(estado)}</span>`;
+         }
+
+         function renderCategoriasBadges(cats) {
+            if (!cats)
+               return '<span class="badge badge-neutral">General</span>';
+            return cats
+               .split(",")
+               .map(
+                  (c) =>
+                     `<span class="badge badge-purple" style="margin:2px 2px 2px 0;">${escapeHtml(c.trim())}</span>`,
+               )
+               .join("");
+         }
+
+         async function initFiltros() {
+            const [arb, cats] = await Promise.all([
+               apiFetch("/api/territorio/arbol"),
+               apiFetch("/api/territorio/categorias"),
+            ]);
+            arbol = arb;
+
+            const selE = document.getElementById("f-estado");
+            selE.innerHTML =
+               '<option value="">Seleccionar estado</option>' +
+               arbol.estados
+                  .map(
+                     (e) =>
+                        `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`,
+                  )
+                  .join("");
+
+            const catBox = document.getElementById("f-categorias-list");
+            catBox.innerHTML = cats
+               .map(
+                  (c) => `
+        <label style="display:flex; align-items:center; gap:8px; font-weight:500; cursor:pointer; font-size:0.86rem;">
+          <input type="checkbox" class="f-cat-cb" value="${escapeHtml(c.nombreC)}" /> ${escapeHtml(c.nombreC)}
+        </label>
+      `,
+               )
+               .join("");
+
+            document
+               .querySelectorAll(".f-cat-cb, .f-est-op")
+               .forEach((el) =>
+                  el.addEventListener("change", applyClientFilters),
+               );
+         }
+
+         function updateMunicipiosSelect() {
+            const e = document.getElementById("f-estado").value;
+            const muns = e
+               ? arbol.municipios.filter((m) => m.nombreE === e)
+               : arbol.municipios;
+            document.getElementById("f-municipio").innerHTML =
+               '<option value="">Seleccionar municipio</option>' +
+               muns
+                  .map(
+                     (m) =>
+                        `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`,
+                  )
+                  .join("");
+            updateParroquiasSelect();
+         }
+
+         function updateParroquiasSelect() {
+            const e = document.getElementById("f-estado").value;
+            const m = document.getElementById("f-municipio").value;
+            const parrs = arbol.parroquias.filter(
+               (p) => (!e || p.nombreE === e) && (!m || p.nombreM === m),
+            );
+            document.getElementById("f-parroquia").innerHTML =
+               '<option value="">Seleccionar parroquia</option>' +
+               parrs
+                  .map(
+                     (p) =>
+                        `<option value="${escapeHtml(p.nombreP)}">${escapeHtml(p.nombreP)}</option>`,
+                  )
+                  .join("");
+         }
+
+         function applyClientFilters() {
+            const e = document.getElementById("f-estado").value;
+            const m = document.getElementById("f-municipio").value;
+            const p = document.getElementById("f-parroquia").value;
+            const q = document
+               .getElementById("f-search")
+               .value.trim()
+               .toLowerCase();
+            const dispHoy = document.getElementById("f-disp-hoy").checked;
+            const libre = document.getElementById("f-libre").checked;
+            const selCats = Array.from(
+               document.querySelectorAll(".f-cat-cb:checked"),
+            ).map((c) => c.value.toLowerCase());
+            const selEsts = Array.from(
+               document.querySelectorAll(".f-est-op:checked"),
+            ).map((c) => c.value.toLowerCase());
+
+            filteredHitos = allHitos.filter((h) => {
+               if (e && h.nombreE !== e) return false;
+               if (m && h.nombreM !== m) return false;
+               if (p && h.nombreP !== p) return false;
+               if (dispHoy && h.disponibleAhora !== "S") return false;
+               if (libre && h.libreAcceso !== "S") return false;
+               if (
+                  selEsts.length &&
+                  !selEsts.includes((h.estadoOperativo || "").toLowerCase())
+               )
+                  return false;
+               if (selCats.length) {
+                  const hCats = (h.categorias || "").toLowerCase();
+                  if (!selCats.some((c) => hCats.includes(c))) return false;
+               }
+               if (q) {
+                  const blob =
+                     `${h.nombreH} ${h.nombreP} ${h.nombreM} ${h.nombreE} ${h.categorias || ""}`.toLowerCase();
+                  if (!blob.includes(q)) return false;
+               }
+               return true;
+            });
+
+            filteredHitos.sort((a, b) => {
+               const va = String(a[sortCol] ?? "").toLowerCase();
+               const vb = String(b[sortCol] ?? "").toLowerCase();
+               return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+            });
+
+            currentPage = 1;
+            renderTable();
+         }
+
+         window.sortHitos = (col) => {
+            if (sortCol === col) sortAsc = !sortAsc;
+            else {
+               sortCol = col;
+               sortAsc = true;
+            }
+            applyClientFilters();
+         };
+
+         function renderTable() {
+            const pageSize = Number(document.getElementById("pag-size").value);
+            const total = filteredHitos.length;
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const start = (currentPage - 1) * pageSize;
+            const slice = filteredHitos.slice(start, start + pageSize);
+
+            document.getElementById("pag-info").textContent = total
+               ? `Mostrando ${start + 1}-${Math.min(start + pageSize, total)} de ${total}`
+               : "Mostrando 0 de 0";
+            document.getElementById("btn-prev").disabled = currentPage <= 1;
+            document.getElementById("btn-next").disabled =
+               currentPage >= totalPages;
+
+            const tbody = document.getElementById("hitos-tbody");
+            if (!slice.length) {
+               tbody.innerHTML =
+                  '<tr><td colspan="9" class="empty-state">No se encontraron hitos con los filtros aplicados.</td></tr>';
+               return;
+            }
+
+            tbody.innerHTML = slice
+               .map(
+                  (h) => `
+        <tr>
+          <td><strong>${escapeHtml(h.nombreH)}</strong></td>
+          <td>${renderCategoriasBadges(h.categorias)}</td>
+          <td>${badgeHitoEstado(h.estadoOperativo)}</td>
+          <td>${escapeHtml(h.nombreP)}</td>
+          <td>${escapeHtml(h.nombreM)}</td>
+          <td>${escapeHtml(h.nombreE)}</td>
+          <td style="font-size:0.8rem;">${h.libreAcceso === "S" ? '<span class="badge badge-neutral">Libre acceso</span>' : escapeHtml(h.horarioResumen || "Con horario")}</td>
+          <td style="text-align:center; font-weight:700; color:${h.disponibleAhora === "S" ? "var(--emerald)" : "var(--crimson)"};">
+            ${h.disponibleAhora === "S" ? "✓" : "✕"}
+          </td>
+          <td><a class="btn btn-primary btn-sm" href="${hitoDetailUrl(h)}">Ver ficha</a></td>
+        </tr>
+      `,
+               )
+               .join("");
+         }
+
+         document.getElementById("f-estado").onchange = () => {
+            updateMunicipiosSelect();
+            applyClientFilters();
+         };
+         document.getElementById("f-municipio").onchange = () => {
+            updateParroquiasSelect();
+            applyClientFilters();
+         };
+         document.getElementById("f-parroquia").onchange = applyClientFilters;
+         document.getElementById("f-disp-hoy").onchange = applyClientFilters;
+         document.getElementById("f-libre").onchange = applyClientFilters;
+         document.getElementById("f-search").oninput = applyClientFilters;
+         document.getElementById("btn-aplicar").onclick = applyClientFilters;
+         document.getElementById("pag-size").onchange = () => {
+            currentPage = 1;
+            renderTable();
+         };
+         document.getElementById("btn-prev").onclick = () => {
+            if (currentPage > 1) {
+               currentPage--;
+               renderTable();
+            }
+         };
+         document.getElementById("btn-next").onclick = () => {
+            currentPage++;
+            renderTable();
+         };
+
+         document.getElementById("btn-limpiar-filtros").onclick = () => {
+            document.getElementById("f-estado").value = "";
+            updateMunicipiosSelect();
+            document.getElementById("f-search").value = "";
+            document.getElementById("f-disp-hoy").checked = false;
+            document.getElementById("f-libre").checked = false;
+            document.querySelectorAll(".f-cat-cb, .f-est-op").forEach((c) => {
+               c.checked = false;
+            });
+            applyClientFilters();
+         };
+
+         (async () => {
+            await renderLayout("explorar-hitos");
+            try {
+               await initFiltros();
+               allHitos = await apiFetch("/api/hitos");
+               applyClientFilters();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         })();
+      </script>
+   </body>
+</html>

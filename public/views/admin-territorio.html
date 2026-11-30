@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Territorio y categorías · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
+
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Administración</span> <span>/</span>
+            <span>Territorio y categorías</span>
+         </div>
+
+         <h1 class="mb-3" style="font-size: 1.85rem; color: var(--brand-deep)">
+            Territorio y categorías
+         </h1>
+
+         <div class="rv-grid-2">
+            <!-- COLUMNA IZQUIERDA: DELIMITACIÓN TERRITORIAL (P-22) -->
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <div>
+                     <h2 class="rv-card-title">Delimitación territorial</h2>
+                     <p style="font-size: 0.84rem; color: var(--ink-muted)">
+                        Estructura jerárquica de unidades administrativas
+                     </p>
+                  </div>
+                  <button
+                     type="button"
+                     class="btn btn-primary btn-sm"
+                     id="btn-toggle-ter"
+                  >
+                     + Agregar unidad
+                  </button>
+               </div>
+
+               <form
+                  id="form-territorio"
+                  style="
+                     display: none;
+                     background: var(--bg-sand);
+                     padding: 14px;
+                     border-radius: var(--radius-sm);
+                     margin-bottom: 16px;
+                  "
+               >
+                  <div class="rv-cols-3">
+                     <div class="rv-field">
+                        <label for="t-estado">Estado *</label>
+                        <input
+                           id="t-estado"
+                           class="rv-input"
+                           required
+                           placeholder="Ej. Miranda"
+                        />
+                     </div>
+                     <div class="rv-field">
+                        <label for="t-municipio">Municipio *</label>
+                        <input
+                           id="t-municipio"
+                           class="rv-input"
+                           required
+                           placeholder="Ej. Zamora"
+                        />
+                     </div>
+                     <div class="rv-field">
+                        <label for="t-parroquia">Parroquia *</label>
+                        <input
+                           id="t-parroquia"
+                           class="rv-input"
+                           required
+                           placeholder="Ej. Guatire"
+                        />
+                     </div>
+                  </div>
+                  <div class="flex-row mt-2" style="justify-content: flex-end">
+                     <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="btn-cancel-ter"
+                     >
+                        Cancelar
+                     </button>
+                     <button type="submit" class="btn btn-primary btn-sm">
+                        Guardar jerarquía
+                     </button>
+                  </div>
+               </form>
+
+               <div
+                  id="arbol-territorio"
+                  style="display: flex; flex-direction: column; gap: 14px"
+               >
+                  <div class="empty-state">
+                     Cargando estructura territorial...
+                  </div>
+               </div>
+            </section>
+
+            <!-- COLUMNA DERECHA: CATEGORÍAS DE HITOS (P-22) -->
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <div>
+                     <h2 class="rv-card-title">Categorías de hitos</h2>
+                     <p style="font-size: 0.84rem; color: var(--ink-muted)">
+                        Listado de categorías utilizadas en la plataforma
+                     </p>
+                  </div>
+                  <button
+                     type="button"
+                     class="btn btn-primary btn-sm"
+                     id="btn-toggle-cat"
+                  >
+                     + Nueva categoría
+                  </button>
+               </div>
+
+               <form
+                  id="form-categoria"
+                  style="
+                     display: none;
+                     background: var(--bg-sand);
+                     padding: 14px;
+                     border-radius: var(--radius-sm);
+                     margin-bottom: 16px;
+                  "
+               >
+                  <div class="rv-inline-group">
+                     <input
+                        id="c-nombre"
+                        class="rv-input"
+                        required
+                        placeholder="Nombre de la categoría (Ej. Arqueológico)"
+                     />
+                     <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="btn-cancel-cat"
+                     >
+                        Cancelar
+                     </button>
+                     <button type="submit" class="btn btn-primary btn-sm">
+                        Guardar
+                     </button>
+                  </div>
+               </form>
+
+               <div class="rv-table-wrap">
+                  <table class="rv-table">
+                     <thead>
+                        <tr>
+                           <th style="width: 110px">Código</th>
+                           <th style="cursor: pointer" onclick="sortCats()">
+                              Nombre ⇅
+                           </th>
+                           <th style="width: 110px">Acciones</th>
+                        </tr>
+                     </thead>
+                     <tbody id="cat-tbody">
+                        <tr>
+                           <td colspan="3" class="empty-state">
+                              Cargando categorías...
+                           </td>
+                        </tr>
+                     </tbody>
+                  </table>
+               </div>
+
+               <div
+                  class="flex-row mt-3"
+                  style="
+                     justify-content: space-between;
+                     border-top: 1px solid var(--border);
+                     padding-top: 12px;
+                  "
+               >
+                  <span
+                     id="c-pag-info"
+                     style="font-size: 0.83rem; color: var(--ink-muted)"
+                     >Mostrando 0 de 0</span
+                  >
+                  <div class="flex-row">
+                     <label style="font-size: 0.82rem; color: var(--ink-muted)"
+                        >Filas</label
+                     >
+                     <select
+                        id="c-pag-size"
+                        class="rv-select"
+                        style="width: 74px; padding: 5px 8px"
+                     >
+                        <option value="10" selected>10</option>
+                        <option value="5">5</option>
+                     </select>
+                     <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="c-prev"
+                     >
+                        Anterior
+                     </button>
+                     <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="c-next"
+                     >
+                        Siguiente
+                     </button>
+                  </div>
+               </div>
+            </section>
+         </div>
+      </main>
+
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let categories = [];
+         let catAsc = true;
+         let catPage = 1;
+
+         async function loadArbol() {
+            const data = await apiFetch("/api/territorio/arbol");
+            const box = document.getElementById("arbol-territorio");
+            if (!data.estados.length) {
+               box.innerHTML =
+                  '<div class="empty-state">Aún no hay estados registrados.</div>';
+               return;
+            }
+
+            box.innerHTML = data.estados
+               .map((e) => {
+                  const muns = data.municipios.filter(
+                     (m) => m.nombreE === e.nombreE,
+                  );
+                  return `
+          <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px;">
+            <div class="flex-row" style="justify-content:space-between;">
+              <strong style="color:var(--brand-deep); font-size:1rem;">${escapeHtml(e.nombreE)}</strong>
+              <button type="button" class="btn btn-secondary btn-sm" onclick='editUnidad("estado", ${JSON.stringify(e)})'>Editar</button>
+            </div>
+            <div style="margin-top:8px; padding-left:16px; display:flex; flex-direction:column; gap:8px;">
+              ${muns
+                 .map((m) => {
+                    const parrs = data.parroquias.filter(
+                       (p) =>
+                          p.nombreE === e.nombreE && p.nombreM === m.nombreM,
+                    );
+                    return `
+                  <div>
+                    <div class="flex-row" style="justify-content:space-between;">
+                      <span style="font-weight:600; font-size:0.9rem;">Municipio ${escapeHtml(m.nombreM)}</span>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick='editUnidad("municipio", ${JSON.stringify(m)})'>Editar</button>
+                    </div>
+                    <div style="margin-top:4px; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+                      ${parrs
+                         .map(
+                            (p) => `
+                        <div class="flex-row" style="justify-content:space-between; font-size:0.85rem; color:var(--ink-muted);">
+                          <span>Parroquia ${escapeHtml(p.nombreP)}</span>
+                          <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px;" onclick='editUnidad("parroquia", ${JSON.stringify(p)})'>Editar</button>
+                        </div>
+                      `,
+                         )
+                         .join("")}
+                    </div>
+                  </div>
+                `;
+                 })
+                 .join("")}
+            </div>
+          </div>
+        `;
+               })
+               .join("");
+         }
+
+         window.editUnidad = async (nivel, obj) => {
+            const actual =
+               nivel === "estado"
+                  ? obj.nombreE
+                  : nivel === "municipio"
+                    ? obj.nombreM
+                    : obj.nombreP;
+            const nuevo = prompt(
+               `Nuevo nombre para ${nivel} (${actual}):`,
+               actual,
+            );
+            if (!nuevo || nuevo.trim() === actual) return;
+            try {
+               const res = await apiFetch(`/api/territorio/${nivel}`, {
+                  method: "PATCH",
+                  body: JSON.stringify({ ...obj, actual, nuevo: nuevo.trim() }),
+               });
+               showToast(res.message, "success");
+               await loadArbol();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         async function loadCategories() {
+            categories = await apiFetch("/api/territorio/categorias");
+            renderCategories();
+         }
+
+         window.sortCats = () => {
+            catAsc = !catAsc;
+            categories.sort((a, b) =>
+               catAsc
+                  ? a.nombreC.localeCompare(b.nombreC)
+                  : b.nombreC.localeCompare(a.nombreC),
+            );
+            renderCategories();
+         };
+
+         function renderCategories() {
+            const size = Number(document.getElementById("c-pag-size").value);
+            const total = categories.length;
+            const pages = Math.max(1, Math.ceil(total / size));
+            if (catPage > pages) catPage = pages;
+            const start = (catPage - 1) * size;
+            const slice = categories.slice(start, start + size);
+
+            document.getElementById("c-pag-info").textContent = total
+               ? `Mostrando ${start + 1}-${Math.min(start + size, total)} de ${total}`
+               : "Mostrando 0 de 0";
+            document.getElementById("c-prev").disabled = catPage <= 1;
+            document.getElementById("c-next").disabled = catPage >= pages;
+
+            const tbody = document.getElementById("cat-tbody");
+            if (!slice.length) {
+               tbody.innerHTML =
+                  '<tr><td colspan="3" class="empty-state">No hay categorías registradas.</td></tr>';
+               return;
+            }
+
+            tbody.innerHTML = slice
+               .map(
+                  (c, idx) => `
+        <tr>
+          <td class="mono">CAT-${String(start + idx + 1).padStart(3, "0")}</td>
+          <td><strong>${escapeHtml(c.nombreC)}</strong></td>
+          <td>
+            <button type="button" class="btn btn-secondary btn-sm" onclick='editCat(${JSON.stringify(c.nombreC)})'>Editar</button>
+          </td>
+        </tr>
+      `,
+               )
+               .join("");
+         }
+
+         window.editCat = async (actual) => {
+            const nuevo = prompt(`Renombrar categoría (${actual}):`, actual);
+            if (!nuevo || nuevo.trim() === actual) return;
+            try {
+               const res = await apiFetch("/api/territorio/categorias", {
+                  method: "PATCH",
+                  body: JSON.stringify({ actual, nuevo: nuevo.trim() }),
+               });
+               showToast(res.message, "success");
+               await loadCategories();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         document.getElementById("btn-toggle-ter").onclick = () => {
+            const f = document.getElementById("form-territorio");
+            f.style.display = f.style.display === "none" ? "block" : "none";
+         };
+         document.getElementById("btn-cancel-ter").onclick = () => {
+            document.getElementById("form-territorio").style.display = "none";
+         };
+         document.getElementById("form-territorio").onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+               const res = await apiFetch("/api/territorio", {
+                  method: "POST",
+                  body: JSON.stringify({
+                     nombreE: document.getElementById("t-estado").value.trim(),
+                     nombreM: document
+                        .getElementById("t-municipio")
+                        .value.trim(),
+                     nombreP: document
+                        .getElementById("t-parroquia")
+                        .value.trim(),
+                  }),
+               });
+               showToast(res.message, "success");
+               document.getElementById("form-territorio").reset();
+               document.getElementById("form-territorio").style.display =
+                  "none";
+               await loadArbol();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         document.getElementById("btn-toggle-cat").onclick = () => {
+            const f = document.getElementById("form-categoria");
+            f.style.display = f.style.display === "none" ? "block" : "none";
+         };
+         document.getElementById("btn-cancel-cat").onclick = () => {
+            document.getElementById("form-categoria").style.display = "none";
+         };
+         document.getElementById("form-categoria").onsubmit = async (e) => {
+            e.preventDefault();
+            try {
+               const res = await apiFetch("/api/territorio/categorias", {
+                  method: "POST",
+                  body: JSON.stringify({
+                     nombreC: document.getElementById("c-nombre").value.trim(),
+                  }),
+               });
+               showToast(res.message, "success");
+               document.getElementById("form-categoria").reset();
+               document.getElementById("form-categoria").style.display = "none";
+               await loadCategories();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         document.getElementById("c-pag-size").onchange = () => {
+            catPage = 1;
+            renderCategories();
+         };
+         document.getElementById("c-prev").onclick = () => {
+            if (catPage > 1) {
+               catPage--;
+               renderCategories();
+            }
+         };
+         document.getElementById("c-next").onclick = () => {
+            catPage++;
+            renderCategories();
+         };
+
+         (async () => {
+            await renderLayout("admin-territorio");
+            try {
+               await Promise.all([loadArbol(), loadCategories()]);
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         })();
+      </script>
+   </body>
+</html>

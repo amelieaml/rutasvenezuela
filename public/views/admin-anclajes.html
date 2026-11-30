@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anclajes de realidad aumentada · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span> <span>Administración</span> <span>/</span> <span>Anclajes RA</span>
+    </div>
+
+    <div class="flex-row mb-3" style="justify-content:space-between;">
+      <h1 style="font-size:1.85rem; color:var(--brand-deep);">Anclajes de realidad aumentada</h1>
+      <button type="button" class="btn btn-primary" id="btn-nuevo-anc">+ Nuevo anclaje</button>
+    </div>
+
+    <div class="rv-grid-split">
+      <!-- TABLA IZQUIERDA (P-21) -->
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <input id="a-search" class="rv-input" style="max-width:340px;" placeholder="Buscar anclaje, código o hito..." />
+          <span class="badge badge-purple" id="a-total-badge">0 anclajes</span>
+        </div>
+
+        <div class="rv-table-wrap">
+          <table class="rv-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th style="cursor:pointer;" onclick="sortAnc('nombreH')">Hito ⇅</th>
+                <th>Latitud</th>
+                <th>Longitud</th>
+                <th style="cursor:pointer;" onclick="sortAnc('radio')">Radio de activación ⇅</th>
+                <th>Modelo 3D</th>
+                <th style="width:155px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="anc-tbody">
+              <tr><td colspan="7" class="empty-state">Cargando anclajes RA...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex-row mt-3" style="justify-content:space-between; border-top:1px solid var(--border); padding-top:12px;">
+          <span id="a-pag-info" style="font-size:0.83rem; color:var(--ink-muted);">Mostrando 0 de 0</span>
+          <div class="flex-row">
+            <label style="font-size:0.82rem; color:var(--ink-muted);">Filas</label>
+            <select id="a-pag-size" class="rv-select" style="width:74px; padding:5px 8px;">
+              <option value="10" selected>10</option>
+              <option value="5">5</option>
+              <option value="20">20</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm" id="a-prev">Anterior</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="a-next">Siguiente</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL DERECHO: NUEVO / EDITAR ANCLAJE (P-21) -->
+      <aside class="rv-card">
+        <h2 class="rv-card-title mb-3" id="a-form-title">Nuevo anclaje</h2>
+        <form id="form-anclaje" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="rv-field">
+            <label for="a-hito">Hito *</label>
+            <select id="a-hito" class="rv-select" required></select>
+            <small>Seleccione el hito al que se asocia este anclaje.</small>
+          </div>
+
+          <div class="rv-cols-2" id="a-coords-row">
+            <div class="rv-field">
+              <label for="a-lat">Latitud *</label>
+              <input type="number" step="0.000001" id="a-lat" class="rv-input" placeholder="Ej. 10.5061" required />
+              <small>Coordenada decimal</small>
+            </div>
+            <div class="rv-field">
+              <label for="a-lon">Longitud *</label>
+              <input type="number" step="0.000001" id="a-lon" class="rv-input" placeholder="Ej. -66.9146" required />
+              <small>Coordenada decimal</small>
+            </div>
+          </div>
+
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="a-radio">Radio de activación (m) *</label>
+              <input type="number" step="0.1" id="a-radio" class="rv-input" value="50" min="1" required />
+              <small>Rango en metros</small>
+            </div>
+            <div class="rv-field" id="a-alt-wrap">
+              <label for="a-alt">Altitud (m) *</label>
+              <input type="number" step="0.1" id="a-alt" class="rv-input" value="2.5" required />
+            </div>
+          </div>
+
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="a-escala">Escala *</label>
+              <input type="number" step="0.1" id="a-escala" class="rv-input" value="1.0" min="0.1" required />
+            </div>
+            <div class="rv-field">
+              <label for="a-azimut">Azimut (°) *</label>
+              <input type="number" step="1" id="a-azimut" class="rv-input" value="90" required />
+            </div>
+          </div>
+
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="a-inclinacion">Inclinación (°) *</label>
+              <input type="number" step="1" id="a-inclinacion" class="rv-input" value="0" required />
+            </div>
+            <div class="rv-field">
+              <label for="a-rotacion">Rotación (°) *</label>
+              <input type="number" step="1" id="a-rotacion" class="rv-input" value="0" required />
+            </div>
+          </div>
+
+          <div class="rv-field">
+            <label for="a-recurso">Modelo 3D (.glb / .gltf) *</label>
+            <input id="a-recurso" class="rv-input" placeholder="Ej. estatua_bolivar.glb" required />
+            <small>Código o nombre del archivo 3D en formato GLB o GLTF.</small>
+          </div>
+
+          <div class="flex-row mt-2" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary" id="btn-a-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-a-guardar">Guardar</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    let allAnc = [];
+    let filteredAnc = [];
+    let hitosCatalog = [];
+    let editAncId = null;
+    let sortCol = 'idAnclaje';
+    let sortAsc = true;
+    let page = 1;
+
+    async function loadHitosOptions() {
+      hitosCatalog = await apiFetch('/api/hitos');
+      const sel = document.getElementById('a-hito');
+      sel.innerHTML = hitosCatalog
+        .map((h, i) => `<option value="${i}">${escapeHtml(h.nombreH)} (${escapeHtml(h.nombreM)})</option>`)
+        .join('');
+      syncHitoCoords();
+    }
+
+    function syncHitoCoords() {
+      if (editAncId) return;
+      const idx = Number(document.getElementById('a-hito').value);
+      const h = hitosCatalog[idx];
+      if (h) {
+        document.getElementById('a-lat').value = h.latitud;
+        document.getElementById('a-lon').value = h.longitud;
+      }
+    }
+
+    async function loadAnclajes() {
+      allAnc = await apiFetch('/api/anclajes');
+      applyFilter();
+    }
+
+    function applyFilter() {
+      const q = document.getElementById('a-search').value.trim().toLowerCase();
+      filteredAnc = allAnc.filter((a) => {
+        if (!q) return true;
+        return `anc-${a.idAnclaje} ${a.nombreH} ${a.codRecurso3D}`.toLowerCase().includes(q);
+      });
+
+      filteredAnc.sort((a, b) => {
+        if (sortCol === 'radio' || sortCol === 'idAnclaje') {
+          return sortAsc ? a[sortCol] - b[sortCol] : b[sortCol] - a[sortCol];
+        }
+        return sortAsc
+          ? String(a.nombreH).localeCompare(String(b.nombreH))
+          : String(b.nombreH).localeCompare(String(a.nombreH));
+      });
+
+      document.getElementById('a-total-badge').textContent = `${filteredAnc.length} anclajes`;
+      page = 1;
+      renderTable();
+    }
+
+    window.sortAnc = (col) => {
+      if (sortCol === col) sortAsc = !sortAsc;
+      else { sortCol = col; sortAsc = true; }
+      applyFilter();
+    };
+
+    function renderTable() {
+      const size = Number(document.getElementById('a-pag-size').value);
+      const total = filteredAnc.length;
+      const pages = Math.max(1, Math.ceil(total / size));
+      if (page > pages) page = pages;
+      const start = (page - 1) * size;
+      const slice = filteredAnc.slice(start, start + size);
+
+      document.getElementById('a-pag-info').textContent = total
+        ? `Mostrando ${start + 1}-${Math.min(start + size, total)} de ${total}`
+        : 'Mostrando 0 de 0';
+      document.getElementById('a-prev').disabled = page <= 1;
+      document.getElementById('a-next').disabled = page >= pages;
+
+      const tbody = document.getElementById('anc-tbody');
+      if (!slice.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay puntos de anclaje registrados.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = slice.map((a) => `
+        <tr>
+          <td class="mono">ANC-${String(a.idAnclaje).padStart(3, '0')}</td>
+          <td><strong>${escapeHtml(a.nombreH)}</strong></td>
+          <td class="mono">${a.latitud}</td>
+          <td class="mono">${a.longitud}</td>
+          <td>${a.radio} m</td>
+          <td class="mono">${escapeHtml(a.codRecurso3D)}</td>
+          <td>
+            <div class="rv-actions-cell">
+              <button type="button" class="btn btn-secondary btn-sm" onclick='editAnc(${JSON.stringify(a)})'>Editar</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="delAnc(${a.idAnclaje})">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.editAnc = (a) => {
+      editAncId = a.idAnclaje;
+      document.getElementById('a-form-title').textContent = `Editando ANC-${String(a.idAnclaje).padStart(3, '0')}`;
+      const idx = hitosCatalog.findIndex((h) => h.nombreH === a.nombreH && h.nombreM === a.nombreM);
+      if (idx >= 0) document.getElementById('a-hito').value = String(idx);
+      document.getElementById('a-hito').disabled = true;
+      document.getElementById('a-lat').value = a.latitud;
+      document.getElementById('a-lon').value = a.longitud;
+      document.getElementById('a-lat').readOnly = true;
+      document.getElementById('a-lon').readOnly = true;
+      document.getElementById('a-alt').value = a.altitud;
+      document.getElementById('a-alt').readOnly = true;
+      document.getElementById('a-radio').value = a.radio;
+      document.getElementById('a-escala').value = a.escalaVisualizacion;
+      document.getElementById('a-azimut').value = a.azimut;
+      document.getElementById('a-inclinacion').value = a.inclinacion;
+      document.getElementById('a-rotacion').value = a.rotacion;
+      document.getElementById('a-recurso').value = a.codRecurso3D;
+      document.getElementById('btn-a-guardar').textContent = 'Actualizar';
+    };
+
+    function resetAncForm() {
+      editAncId = null;
+      document.getElementById('a-form-title').textContent = 'Nuevo anclaje';
+      document.getElementById('a-hito').disabled = false;
+      document.getElementById('a-lat').readOnly = false;
+      document.getElementById('a-lon').readOnly = false;
+      document.getElementById('a-alt').readOnly = false;
+      document.getElementById('btn-a-guardar').textContent = 'Guardar';
+      document.getElementById('form-anclaje').reset();
+      syncHitoCoords();
+    }
+
+    window.delAnc = async (id) => {
+      try {
+        const res = await apiFetch(`/api/anclajes/${id}`, { method: 'DELETE' });
+        showToast(res.message, 'success');
+        await loadAnclajes();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    document.getElementById('a-hito').onchange = syncHitoCoords;
+    document.getElementById('btn-nuevo-anc').onclick = resetAncForm;
+    document.getElementById('btn-a-cancelar').onclick = resetAncForm;
+    document.getElementById('a-search').oninput = applyFilter;
+    document.getElementById('a-pag-size').onchange = () => { page = 1; renderTable(); };
+    document.getElementById('a-prev').onclick = () => { if (page > 1) { page--; renderTable(); } };
+    document.getElementById('a-next').onclick = () => { page++; renderTable(); };
+
+    document.getElementById('form-anclaje').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        if (editAncId) {
+          const res = await apiFetch(`/api/anclajes/${editAncId}`, {
+            method: 'PUT',
+            body: JSON.stringify({
+              escalaVisualizacion: Number(document.getElementById('a-escala').value),
+              rotacion: Number(document.getElementById('a-rotacion').value),
+              azimut: Number(document.getElementById('a-azimut').value),
+              inclinacion: Number(document.getElementById('a-inclinacion').value),
+              radio: Number(document.getElementById('a-radio').value),
+              codRecurso3D: document.getElementById('a-recurso').value.trim(),
+            }),
+          });
+          showToast(res.message, 'success');
+        } else {
+          const h = hitosCatalog[Number(document.getElementById('a-hito').value)];
+          const res = await apiFetch('/api/anclajes', {
+            method: 'POST',
+            body: JSON.stringify({
+              nombreH: h.nombreH,
+              nombreP: h.nombreP,
+              nombreM: h.nombreM,
+              nombreE: h.nombreE,
+              latitud: Number(document.getElementById('a-lat').value),
+              longitud: Number(document.getElementById('a-lon').value),
+              altitud: Number(document.getElementById('a-alt').value),
+              radio: Number(document.getElementById('a-radio').value),
+              escalaVisualizacion: Number(document.getElementById('a-escala').value),
+              azimut: Number(document.getElementById('a-azimut').value),
+              inclinacion: Number(document.getElementById('a-inclinacion').value),
+              rotacion: Number(document.getElementById('a-rotacion').value),
+              codRecurso3D: document.getElementById('a-recurso').value.trim(),
+            }),
+          });
+          showToast(res.message, 'success');
+        }
+        resetAncForm();
+        await loadAnclajes();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    (async () => {
+      await renderLayout('admin-anclajes');
+      try {
+        await loadHitosOptions();
+        await loadAnclajes();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    })();
+  </script>
+</body>
+</html>

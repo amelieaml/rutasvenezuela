@@ -1,0 +1,404 @@
+from flask import Blueprint, jsonify, request
+from backend.db import db
+
+bp = Blueprint("hitos", __name__, url_prefix="/api/hitos")
+
+
+@bp.get("")
+def listar_hitos():
+    nombre_e = request.args.get("nombreE")
+    nombre_m = request.args.get("nombreM")
+    nombre_p = request.args.get("nombreP")
+    categoria = request.args.get("categoria")
+    estado = request.args.get("estado")
+    disponible_hoy = request.args.get("disponibleHoy")
+    libre_acceso = request.args.get("libreAcceso")
+    search = request.args.get("search")
+
+    conds = []
+    binds = {}
+    if nombre_e:
+        conds.append("v.nombreE = :nombreE")
+        binds["nombreE"] = nombre_e
+    if nombre_m:
+        conds.append("v.nombreM = :nombreM")
+        binds["nombreM"] = nombre_m
+    if nombre_p:
+        conds.append("v.nombreP = :nombreP")
+        binds["nombreP"] = nombre_p
+    if categoria:
+        conds.append("LOWER(NVL(v.categorias, '')) LIKE :cat")
+        binds["cat"] = f"%{categoria.lower()}%"
+    if estado:
+        conds.append("v.estadoOperativo = :estado")
+        binds["estado"] = estado
+    if disponible_hoy == "S":
+        conds.append("v.disponible_ahora = 'S'")
+    if libre_acceso == "S":
+        conds.append("v.libreAcceso = 'S'")
+    if search:
+        conds.append(
+            "(LOWER(v.nombreH) LIKE :q OR LOWER(v.nombreP) LIKE :q "
+            "OR LOWER(v.nombreM) LIKE :q OR LOWER(v.nombreE) LIKE :q)"
+        )
+        binds["q"] = f"%{search.lower()}%"
+
+    where = f"WHERE {' AND '.join(conds)}" if conds else ""
+    rows = db.query(
+        f"""
+        SELECT v.nombreH AS "nombreH",
+               v.nombreP AS "nombreP",
+               v.nombreM AS "nombreM",
+               v.nombreE AS "nombreE",
+               v.estadoOperativo AS "estadoOperativo",
+               v.libreAcceso AS "libreAcceso",
+               v.disponible_ahora AS "disponibleAhora",
+               v.latitud AS "latitud",
+               v.longitud AS "longitud",
+               v.elevacion AS "elevacion",
+               v.categorias AS "categorias",
+               v.total_anclajes_ra AS "totalAnclajesRa",
+               v.total_rutas AS "totalRutas",
+               LISTAGG(ho.dia || ' ' || ho.horaApertura || '-' || ho.horaCierre, ' | ')
+                 WITHIN GROUP (ORDER BY ho.dia) AS "horarioResumen"
+        FROM vw_ficha_hitos v
+        LEFT JOIN Horario ho
+          ON ho.nombreH = v.nombreH AND ho.nombreP = v.nombreP
+         AND ho.nombreM = v.nombreM AND ho.nombreE = v.nombreE
+        {where}
+        GROUP BY v.nombreH, v.nombreP, v.nombreM, v.nombreE,
+                 v.estadoOperativo, v.libreAcceso, v.disponible_ahora,
+                 v.latitud, v.longitud, v.elevacion,
+                 v.categorias, v.total_anclajes_ra, v.total_rutas
+        ORDER BY v.nombreE, v.nombreM, v.nombreH
+        """,
+        binds,
+    )
+    return jsonify(rows)
+
+
+@bp.get("/ficha")
+def get_ficha_hito():
+    key = {
+        "nombreH": request.args.get("nombreH", ""),
+        "nombreP": request.args.get("nombreP", ""),
+        "nombreM": request.args.get("nombreM", ""),
+        "nombreE": request.args.get("nombreE", ""),
+    }
+
+    rows = db.query(
+        """
+        SELECT nombreH AS "nombreH",
+               nombreP AS "nombreP",
+               nombreM AS "nombreM",
+               nombreE AS "nombreE",
+               estadoOperativo AS "estadoOperativo",
+               libreAcceso AS "libreAcceso",
+               disponible_ahora AS "disponibleAhora",
+               latitud AS "latitud",
+               longitud AS "longitud",
+               elevacion AS "elevacion",
+               categorias AS "categorias",
+               total_anclajes_ra AS "totalAnclajesRa",
+               total_rutas AS "totalRutas"
+        FROM vw_ficha_hitos
+        WHERE nombreH = :nombreH AND nombreP = :nombreP
+          AND nombreM = :nombreM AND nombreE = :nombreE
+        """,
+        key,
+    )
+    if not rows:
+        return jsonify({"statusCode": 404, "message": "Hito no encontrado."}), 404
+
+    horarios = db.query(
+        """
+        SELECT dia AS "dia",
+               horaApertura AS "horaApertura",
+               horaCierre AS "horaCierre"
+        FROM Horario
+        WHERE nombreH = :nombreH AND nombreP = :nombreP
+          AND nombreM = :nombreM AND nombreE = :nombreE
+        ORDER BY CASE dia
+            WHEN 'Lunes' THEN 1 WHEN 'Martes' THEN 2 WHEN 'Miercoles' THEN 3
+            WHEN 'Jueves' THEN 4 WHEN 'Viernes' THEN 5 WHEN 'Sabado' THEN 6 ELSE 7
+        END
+        """,
+        key,
+    )
+
+    anclajes = db.query(
+        """
+        SELECT idAnclaje AS "idAnclaje",
+               escalaVisualizacion AS "escalaVisualizacion",
+               rotacion AS "rotacion",
+               azimut AS "azimut",
+               latitud AS "latitud",
+               longitud AS "longitud",
+               altitud AS "altitud",
+               inclinacion AS "inclinacion",
+               radio AS "radio",
+               codRecurso3D AS "codRecurso3D"
+        FROM PuntoAnclaje
+        WHERE nombreH = :nombreH AND nombreP = :nombreP
+          AND nombreM = :nombreM AND nombreE = :nombreE
+        ORDER BY idAnclaje
+        """,
+        key,
+    )
+
+    rutas = db.query(
+        """
+        SELECT r.nombreR AS "nombreR",
+               r.nombreM AS "nombreM",
+               r.nombreE AS "nombreE",
+               r.duracion AS "duracion",
+               r.nivelDificultad AS "nivelDificultad",
+               scp.orden AS "orden",
+               COUNT(scp2.nombreH) AS "totalHitos",
+               CASE WHEN rf.nombreR IS NOT NULL THEN 'Fija' ELSE 'Dinamica' END AS "tipo"
+        FROM SeConformaPor scp
+        JOIN Ruta r
+          ON r.nombreR = scp.nombreR AND r.nombreM = scp.nombreM AND r.nombreE = scp.nombreE
+        LEFT JOIN SeConformaPor scp2
+          ON scp2.nombreR = r.nombreR AND scp2.nombreM = r.nombreM AND scp2.nombreE = r.nombreE
+        LEFT JOIN RutaFija rf
+          ON rf.nombreR = r.nombreR AND rf.nombreM = r.nombreM AND rf.nombreE = r.nombreE
+        WHERE scp.nombreH = :nombreH AND scp.nombreP = :nombreP
+          AND scp.nombreMH = :nombreM AND scp.nombreEH = :nombreE
+        GROUP BY r.nombreR, r.nombreM, r.nombreE, r.duracion, r.nivelDificultad, scp.orden, rf.nombreR
+        ORDER BY r.nombreR
+        """,
+        key,
+    )
+
+    paradas = db.query(
+        """
+        SELECT p.codPT AS "codPT",
+               p.nombrePT AS "nombrePT",
+               p.modalidad AS "modalidad",
+               p.tarifaBasica AS "tarifaBasica",
+               p.nivelDiscapacidad AS "nivelDiscapacidad",
+               p.estadoOperativo AS "estadoOperativo",
+               fn_tiempo_llegada_parada(p.codPT, 1) AS "tiempoEstimadoMin"
+        FROM AllegadaA a
+        JOIN ParadaTransporte p ON p.codPT = a.codPT
+        WHERE a.nombreH = :nombreH AND a.nombreP = :nombreP
+          AND a.nombreMH = :nombreM AND a.nombreEH = :nombreE
+        ORDER BY p.nombrePT
+        """,
+        key,
+    )
+
+    incidencias = db.query(
+        """
+        SELECT numReporte AS "numReporte",
+               descripcion AS "descripcion",
+               TO_CHAR(fechaDeteccion, 'YYYY-MM-DD') AS "fechaDeteccion",
+               TO_CHAR(fechaEstimadaResolucion, 'YYYY-MM-DD') AS "fechaEstimadaResolucion",
+               nivelSeveridad AS "nivelSeveridad",
+               estadoOperativo AS "estadoOperativo"
+        FROM Incidencia
+        WHERE nombreH = :nombreH AND nombreP = :nombreP
+          AND nombreMH = :nombreM AND nombreEH = :nombreE
+          AND estadoOperativo IN ('preliminar', 'activo')
+        ORDER BY numReporte DESC
+        """,
+        key,
+    )
+
+    return jsonify(
+        {
+            "hito": rows[0],
+            "horarios": horarios,
+            "anclajes": anclajes,
+            "rutas": rutas,
+            "paradas": paradas,
+            "incidencias": incidencias,
+        }
+    )
+
+
+@bp.post("")
+def registrar_hito():
+    body = request.get_json(force=True) or {}
+    elev = body.get("elevacion")
+    elev_val = float(elev) if elev not in (None, "") else None
+    categorias = body.get("categorias") or []
+    if isinstance(categorias, str):
+        categorias = [c.strip() for c in categorias.split(",") if c.strip()]
+    cat_inicial = categorias[0] if categorias else (body.get("categoria") or "").strip()
+
+    nombre_h = (body.get("nombreH") or "").strip()
+    nombre_p = (body.get("nombreP") or "").strip()
+    nombre_m = (body.get("nombreM") or "").strip()
+    nombre_e = (body.get("nombreE") or "").strip()
+
+    db.execute(
+        """
+        BEGIN
+          sp_registrar_hito(
+            p_nombreH         => :nombreH,
+            p_nombreP         => :nombreP,
+            p_nombreM         => :nombreM,
+            p_nombreE         => :nombreE,
+            p_estadoOperativo => :estadoOperativo,
+            p_libreAcceso     => :libreAcceso,
+            p_latitud         => :latitud,
+            p_longitud        => :longitud,
+            p_elevacion       => :elevacion,
+            p_nombreC         => :nombreC
+          );
+        END;
+        """,
+        {
+            "nombreH": nombre_h,
+            "nombreP": nombre_p,
+            "nombreM": nombre_m,
+            "nombreE": nombre_e,
+            "estadoOperativo": body.get("estadoOperativo") or "disponible",
+            "libreAcceso": body.get("libreAcceso") or "S",
+            "latitud": float(body.get("latitud")),
+            "longitud": float(body.get("longitud")),
+            "elevacion": elev_val,
+            "nombreC": cat_inicial,
+        },
+    )
+
+    for extra_cat in categorias[1:]:
+        db.execute(
+            """
+            BEGIN
+              INSERT INTO Pertenece (nombreH, nombreP, nombreM, nombreE, nombreC)
+              VALUES (:nombreH, :nombreP, :nombreM, :nombreE, :nombreC);
+              COMMIT;
+            EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL;
+            END;
+            """,
+            {
+                "nombreH": nombre_h,
+                "nombreP": nombre_p,
+                "nombreM": nombre_m,
+                "nombreE": nombre_e,
+                "nombreC": extra_cat,
+            },
+        )
+
+    for h in body.get("horarios") or []:
+        if h.get("dia") and h.get("horaApertura") and h.get("horaCierre"):
+            db.execute(
+                """
+                INSERT INTO Horario (dia, horaApertura, horaCierre, nombreH, nombreP, nombreM, nombreE)
+                VALUES (:dia, :horaApertura, :horaCierre, :nombreH, :nombreP, :nombreM, :nombreE)
+                """,
+                {
+                    "dia": h["dia"],
+                    "horaApertura": h["horaApertura"],
+                    "horaCierre": h["horaCierre"],
+                    "nombreH": nombre_h,
+                    "nombreP": nombre_p,
+                    "nombreM": nombre_m,
+                    "nombreE": nombre_e,
+                },
+            )
+
+    return jsonify({"message": "Hito registrado correctamente."})
+
+
+@bp.put("")
+def actualizar_hito():
+    body = request.get_json(force=True) or {}
+    elev = body.get("elevacion")
+    elev_val = float(elev) if elev not in (None, "") else None
+    lat = body.get("latitud")
+    lon = body.get("longitud")
+
+    key = {
+        "nombreH": (body.get("nombreH") or "").strip(),
+        "nombreP": (body.get("nombreP") or "").strip(),
+        "nombreM": (body.get("nombreM") or "").strip(),
+        "nombreE": (body.get("nombreE") or "").strip(),
+    }
+
+    db.execute(
+        """
+        BEGIN
+          sp_actualizar_hito(
+            p_nombreH         => :nombreH,
+            p_nombreP         => :nombreP,
+            p_nombreM         => :nombreM,
+            p_nombreE         => :nombreE,
+            p_estadoOperativo => :estadoOperativo,
+            p_libreAcceso     => :libreAcceso,
+            p_latitud         => :latitud,
+            p_longitud        => :longitud,
+            p_elevacion       => :elevacion
+          );
+        END;
+        """,
+        {
+            **key,
+            "estadoOperativo": body.get("estadoOperativo") or None,
+            "libreAcceso": body.get("libreAcceso") or None,
+            "latitud": float(lat) if lat not in (None, "") else None,
+            "longitud": float(lon) if lon not in (None, "") else None,
+            "elevacion": elev_val,
+        },
+    )
+
+    if "categorias" in body and isinstance(body["categorias"], list) and body["categorias"]:
+        db.execute(
+            "DELETE FROM Pertenece WHERE nombreH = :nombreH AND nombreP = :nombreP "
+            "AND nombreM = :nombreM AND nombreE = :nombreE",
+            key,
+        )
+        for cat in body["categorias"]:
+            db.execute(
+                "INSERT INTO Pertenece (nombreH, nombreP, nombreM, nombreE, nombreC) "
+                "VALUES (:nombreH, :nombreP, :nombreM, :nombreE, :nombreC)",
+                {**key, "nombreC": cat},
+            )
+
+    if "horarios" in body and isinstance(body["horarios"], list):
+        db.execute(
+            "DELETE FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
+            "AND nombreM = :nombreM AND nombreE = :nombreE",
+            key,
+        )
+        for h in body["horarios"]:
+            if h.get("dia") and h.get("horaApertura") and h.get("horaCierre"):
+                db.execute(
+                    "INSERT INTO Horario (dia, horaApertura, horaCierre, nombreH, nombreP, nombreM, nombreE) "
+                    "VALUES (:dia, :horaApertura, :horaCierre, :nombreH, :nombreP, :nombreM, :nombreE)",
+                    {
+                        **key,
+                        "dia": h["dia"],
+                        "horaApertura": h["horaApertura"],
+                        "horaCierre": h["horaCierre"],
+                    },
+                )
+
+    return jsonify({"message": "Hito actualizado correctamente."})
+
+
+@bp.delete("")
+def eliminar_o_baja_hito():
+    key = {
+        "nombreH": request.args.get("nombreH", ""),
+        "nombreP": request.args.get("nombreP", ""),
+        "nombreM": request.args.get("nombreM", ""),
+        "nombreE": request.args.get("nombreE", ""),
+    }
+    db.execute(
+        """
+        BEGIN
+          sp_eliminar_o_baja_hito(
+            p_nombreH => :nombreH,
+            p_nombreP => :nombreP,
+            p_nombreM => :nombreM,
+            p_nombreE => :nombreE
+          );
+        END;
+        """,
+        key,
+    )
+    return jsonify({"message": "Operación de baja/eliminación ejecutada según política de rutas."})

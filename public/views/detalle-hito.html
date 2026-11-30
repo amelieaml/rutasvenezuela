@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Detalle de hito · RutasVenezuela</title>
+  <title>Ficha de hito · RutasVenezuela</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="stylesheet" href="/assets/css/styles.css" />
 </head>
@@ -13,8 +13,8 @@
   <main class="rv-container">
     <div class="rv-breadcrumb">
       <a href="/index.html">Inicio</a> <span>/</span>
-      <a href="/views/explorar-rutas.html">Explorar</a> <span>/</span>
-      <span id="bc-hito">Detalle de hito</span>
+      <a href="/views/explorar-hitos.html">Hitos</a> <span>/</span>
+      <span id="bc-hito">Ficha de hito</span>
     </div>
 
     <section class="rv-card mb-3">
@@ -22,11 +22,12 @@
         <label for="sel-hito-nav">Explorar otro hito registrado</label>
         <div class="rv-inline-group">
           <select id="sel-hito-nav" class="rv-select"></select>
-          <button class="btn btn-primary btn-sm" id="btn-ir-hito">Cargar hito</button>
+          <button class="btn btn-primary btn-sm" id="btn-ir-hito">Cargar ficha</button>
         </div>
       </div>
     </section>
 
+    <!-- ENCABEZADO HERO (P-05) -->
     <section class="rv-hero">
       <div class="rv-hero-row">
         <div>
@@ -43,47 +44,78 @@
 
     <div id="hito-incidencias"></div>
 
-    <div class="rv-grid-geo-paradas">
-      <section class="rv-card">
-        <h2 class="rv-card-title mb-3">Coordenadas y elevación</h2>
-        <div id="hito-geo" class="rv-cols-2" style="gap:14px;"></div>
-      </section>
-
-      <section class="rv-card">
-        <h2 class="rv-card-title mb-3">Paradas de transporte cercanas</h2>
-        <div class="rv-table-wrap">
-          <table class="rv-table">
-            <thead>
-              <tr>
-                <th>Codigo</th>
-                <th>Nombre</th>
-                <th>Modalidad</th>
-                <th>Tarifa</th>
-                <th>Accesibilidad</th>
-                <th>Llegada est.</th>
-              </tr>
-            </thead>
-            <tbody id="hito-paradas"></tbody>
-          </table>
+    <!-- BLOQUE INFORMACIÓN: HORARIO + COORDENADAS Y ELEVACIÓN (P-05) -->
+    <section class="rv-card mb-3">
+      <h2 class="rv-card-title mb-3">Información</h2>
+      <div class="rv-grid-2">
+        <div>
+          <h3 style="font-size:0.95rem; color:var(--ink-muted); margin-bottom:10px;">Horario</h3>
+          <div class="rv-table-wrap">
+            <table class="rv-table">
+              <thead>
+                <tr>
+                  <th>Día</th>
+                  <th>Horario</th>
+                </tr>
+              </thead>
+              <tbody id="hito-horarios"></tbody>
+            </table>
+          </div>
         </div>
-      </section>
-    </div>
+        <div>
+          <h3 style="font-size:0.95rem; color:var(--ink-muted); margin-bottom:10px;">Coordenadas y elevación</h3>
+          <div id="hito-geo" class="rv-cols-2" style="gap:14px;"></div>
+        </div>
+      </div>
+    </section>
 
-    <section class="rv-card mt-4">
-      <h2 class="rv-card-title mb-3">Rutas que incluyen este hito</h2>
+    <!-- BLOQUE REALIDAD AUMENTADA (P-05) -->
+    <section class="rv-card mb-3">
+      <div class="flex-row" style="justify-content:space-between;">
+        <div>
+          <h2 class="rv-card-title">Realidad aumentada</h2>
+          <p id="hito-ra-texto" style="color:var(--ink-muted); font-size:0.9rem; margin-top:4px;">Verificando anclajes de realidad aumentada...</p>
+        </div>
+        <a class="btn btn-primary" id="btn-ver-visor-ra" href="/views/visor-ra.html">Ver en el visor</a>
+      </div>
+    </section>
+
+    <!-- RUTAS QUE LO INCLUYEN (P-05) -->
+    <section class="rv-card mb-3">
+      <h2 class="rv-card-title mb-3">Rutas que lo incluyen</h2>
       <div class="rv-table-wrap">
         <table class="rv-table">
           <thead>
             <tr>
               <th>Ruta</th>
               <th>Tipo</th>
-              <th>Posicion</th>
-              <th>Duracion</th>
+              <th>Posición</th>
+              <th>Duración</th>
               <th>Dificultad</th>
-              <th>Accion</th>
+              <th>Acciones</th>
             </tr>
           </thead>
           <tbody id="hito-rutas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PARADAS DE TRANSPORTE CERCANAS (P-05) -->
+    <section class="rv-card mb-3">
+      <h2 class="rv-card-title mb-3">Paradas de transporte cercanas</h2>
+      <div class="rv-table-wrap">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nombre</th>
+              <th>Modalidad</th>
+              <th>Tarifa (Bs.)</th>
+              <th>Accesibilidad</th>
+              <th>Llegada est.</th>
+            </tr>
+          </thead>
+          <tbody id="hito-paradas"></tbody>
         </table>
       </div>
     </section>
@@ -94,7 +126,7 @@
     let catalogHitos = [];
 
     async function loadHitosSelector() {
-      catalogHitos = await apiFetch('/api/catalogos/hitos');
+      catalogHitos = await apiFetch('/api/hitos');
       const sel = document.getElementById('sel-hito-nav');
       sel.innerHTML = catalogHitos.map((h, idx) =>
         `<option value="${idx}">${escapeHtml(h.nombreH)} — ${escapeHtml(h.nombreP)}, ${escapeHtml(h.nombreM)}</option>`,
@@ -109,31 +141,61 @@
           nombreM: hitoObj.nombreM,
           nombreE: hitoObj.nombreE,
         });
-        const data = await apiFetch('/api/catalogos/hitos/detalle?' + params.toString());
+        const data = await apiFetch('/api/hitos/ficha?' + params.toString());
         const h = data.hito;
 
         document.getElementById('bc-hito').textContent = h.nombreH;
         document.getElementById('hito-titulo').textContent = h.nombreH;
         document.getElementById('hito-ubicacion').textContent = `Parroquia ${h.nombreP}, Municipio ${h.nombreM}, ${h.nombreE}`;
+
+        const catBadges = (h.categorias || 'General')
+          .split(',')
+          .map((c) => `<span class="badge badge-purple">${escapeHtml(c.trim())}</span>`)
+          .join('');
+
         document.getElementById('hito-badges').innerHTML = `
           ${badgeEstadoOperativo(h.estadoOperativo)}
+          ${catBadges}
           <span class="badge ${h.libreAcceso === 'S' ? 'badge-emerald' : 'badge-amber'}">
-            ${h.libreAcceso === 'S' ? 'Libre acceso' : 'Acceso controlado'}
+            ${h.libreAcceso === 'S' ? 'Libre acceso' : 'Acceso con horario'}
           </span>
         `;
+
+        document.getElementById('hito-horarios').innerHTML = data.horarios.length
+          ? data.horarios.map((ho) => `
+              <tr>
+                <td><strong>${escapeHtml(ho.dia)}</strong></td>
+                <td class="mono">${escapeHtml(ho.horaApertura)} - ${escapeHtml(ho.horaCierre)}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="2">${h.libreAcceso === 'S' ? 'Disponible las 24 horas (Libre acceso).' : 'Sin franjas horarias configuradas.'}</td></tr>`;
 
         document.getElementById('hito-geo').innerHTML = `
           <div><small style="color:var(--ink-muted);">Latitud</small><div class="mono"><strong>${h.latitud}</strong></div></div>
           <div><small style="color:var(--ink-muted);">Longitud</small><div class="mono"><strong>${h.longitud}</strong></div></div>
-          <div><small style="color:var(--ink-muted);">Elevacion</small><div><strong>${h.elevacion ?? '--'} m s.n.m.</strong></div></div>
+          <div><small style="color:var(--ink-muted);">Elevación</small><div><strong>${h.elevacion ?? '--'} m s.n.m.</strong></div></div>
+          <div><small style="color:var(--ink-muted);">Disponibilidad actual</small><div><strong>${h.disponibleAhora === 'S' ? 'Abierto ahora' : 'Cerrado / No disponible'}</strong></div></div>
         `;
+
+        const numAnclajes = (data.anclajes || []).length;
+        document.getElementById('hito-ra-texto').textContent = numAnclajes > 0
+          ? `Este hito tiene ${numAnclajes} anclaje(s) de realidad aumentada (${data.anclajes.map((a) => a.codRecurso3D).join(', ')}).`
+          : 'Este hito aún no posee puntos de anclaje 3D configurados.';
+
+        const visorParams = new URLSearchParams({
+          lat: h.latitud,
+          lon: h.longitud,
+          elev: h.elevacion || 0,
+          nombreH: h.nombreH,
+        });
+        document.getElementById('btn-ver-visor-ra').href = `/views/visor-ra.html?${visorParams.toString()}`;
 
         document.getElementById('hito-incidencias').innerHTML = data.incidencias.length
           ? data.incidencias.map((i) => `
               <div class="rv-alert ${i.nivelSeveridad === 'critico' ? 'rv-alert-danger' : 'rv-alert-warning'}">
                 <div>
                   <strong>Incidencia #${i.numReporte} (${escapeHtml(i.nivelSeveridad)} · ${escapeHtml(i.estadoOperativo)}):</strong>
-                  ${escapeHtml(i.descripcion)} (Resolucion estimada: ${escapeHtml(i.fechaEstimadaResolucion)})
+                  ${escapeHtml(i.descripcion)} (Resolución estimada: ${escapeHtml(i.fechaEstimadaResolucion)})
                 </div>
               </div>
             `).join('')
@@ -156,14 +218,14 @@
           ? data.rutas.map((r) => `
               <tr>
                 <td><strong>${escapeHtml(r.nombreR)}</strong><div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</div></td>
-                <td><span class="badge ${r.tipo === 'Fija' ? 'badge-teal' : 'badge-coral'}">${escapeHtml(r.tipo)}</span></td>
+                <td><span class="badge ${r.tipo === 'Fija' ? 'badge-purple' : 'badge-coral'}">${escapeHtml(r.tipo)}</span></td>
                 <td>Parada ${r.orden} de ${r.totalHitos}</td>
                 <td>${r.duracion} min</td>
                 <td>${badgeDificultad(r.nivelDificultad)}</td>
                 <td><a class="btn btn-primary btn-sm" href="${routeDetailUrl(r)}">Ver ruta</a></td>
               </tr>
             `).join('')
-          : '<tr><td colspan="6" class="empty-state">Ninguna ruta pasa por este hito aun.</td></tr>';
+          : '<tr><td colspan="6" class="empty-state">Ninguna ruta pasa por este hito aún.</td></tr>';
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -175,7 +237,7 @@
     });
 
     (async () => {
-      await renderLayout('explorar');
+      await renderLayout('explorar-hitos');
       try {
         await loadHitosSelector();
         const qH = qs('nombreH');

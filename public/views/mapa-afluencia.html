@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Mapa de afluencia · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+      <link
+         rel="stylesheet"
+         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      />
+      <style>
+         #venezuela-map {
+            height: 430px;
+            width: 100%;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            z-index: 1;
+         }
+         .legend-dot {
+            display: inline-block;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            margin-right: 6px;
+         }
+      </style>
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
+
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Reportes</span> <span>/</span> <span>Mapa de afluencia</span>
+         </div>
+
+         <div class="flex-row mb-3" style="justify-content: space-between">
+            <h1 style="font-size: 1.85rem; color: var(--brand-deep)">
+               Mapa de afluencia
+            </h1>
+            <div class="flex-row">
+               <label
+                  for="m-estado"
+                  style="font-size: 0.83rem; font-weight: 700"
+                  >Estado</label
+               >
+               <select id="m-estado" class="rv-select" style="width: 210px">
+                  <option value="">Todos</option>
+               </select>
+               <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  id="btn-aplicar-mapa"
+               >
+                  Aplicar
+               </button>
+            </div>
+         </div>
+
+         <div class="rv-grid-split">
+            <!-- PANEL IZQUIERDO: MAPA INTERACTIVO + LEYENDA (P-26) -->
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <h2 class="rv-card-title">Mapa</h2>
+                  <span class="badge badge-purple" id="m-total-markers"
+                     >0 hitos geolocalizados</span
+                  >
+               </div>
+
+               <div id="venezuela-map"></div>
+
+               <div
+                  class="flex-row mt-3"
+                  style="gap: 20px; font-size: 0.84rem; font-weight: 600"
+               >
+                  <span
+                     ><i class="legend-dot" style="background: #c23838"></i
+                     >Afluencia alta</span
+                  >
+                  <span
+                     ><i class="legend-dot" style="background: #d99b26"></i
+                     >Afluencia media</span
+                  >
+                  <span
+                     ><i class="legend-dot" style="background: #177b57"></i
+                     >Afluencia baja</span
+                  >
+               </div>
+            </section>
+
+            <!-- PANEL DERECHO: HITOS CON MAYOR AFLUENCIA (P-26) -->
+            <section class="rv-card">
+               <h2 class="rv-card-title mb-3">Hitos con mayor afluencia</h2>
+
+               <div class="rv-table-wrap">
+                  <table class="rv-table">
+                     <thead>
+                        <tr>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortMapa('nombreH')"
+                           >
+                              Hito ⇅
+                           </th>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortMapa('totalVisitas')"
+                           >
+                              Recorridos ⇅
+                           </th>
+                           <th
+                              style="cursor: pointer"
+                              onclick="sortMapa('incidenciasActivas')"
+                           >
+                              Incidencias activas ⇅
+                           </th>
+                        </tr>
+                     </thead>
+                     <tbody id="mapa-tbody">
+                        <tr>
+                           <td colspan="3" class="empty-state">
+                              Cargando datos de afluencia...
+                           </td>
+                        </tr>
+                     </tbody>
+                  </table>
+               </div>
+
+               <div
+                  class="flex-row mt-3"
+                  style="
+                     justify-content: space-between;
+                     border-top: 1px solid var(--border);
+                     padding-top: 12px;
+                  "
+               >
+                  <span
+                     id="m-pag-info"
+                     style="font-size: 0.82rem; color: var(--ink-muted)"
+                     >Mostrando 0 de 0</span
+                  >
+                  <div class="flex-row">
+                     <label style="font-size: 0.8rem; color: var(--ink-muted)"
+                        >Filas</label
+                     >
+                     <select
+                        id="m-pag-size"
+                        class="rv-select"
+                        style="width: 68px; padding: 4px 6px"
+                     >
+                        <option value="5" selected>5</option>
+                        <option value="10">10</option>
+                     </select>
+                     <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="m-prev"
+                     >
+                        Anterior
+                     </button>
+                     <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        id="m-next"
+                     >
+                        Siguiente
+                     </button>
+                  </div>
+               </div>
+            </section>
+         </div>
+      </main>
+
+      <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let map;
+         let markersLayer;
+         let rowsData = [];
+         let sortCol = "totalVisitas";
+         let sortAsc = false;
+         let page = 1;
+
+         function initMap() {
+            map = L.map("venezuela-map").setView([8.2, -66.2], 6);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+               attribution: "&copy; OpenStreetMap contributors",
+            }).addTo(map);
+            markersLayer = L.layerGroup().addTo(map);
+         }
+
+         function getAfluenciaColor(visitas, maxVisitas) {
+            if (maxVisitas <= 0 || visitas === 0) return "#177b57";
+            const ratio = visitas / maxVisitas;
+            if (ratio >= 0.66) return "#c23838";
+            if (ratio >= 0.33) return "#d99b26";
+            return "#177b57";
+         }
+
+         async function loadEstadosFilter() {
+            const estados = await apiFetch("/api/catalogos/estados");
+            const sel = document.getElementById("m-estado");
+            sel.innerHTML =
+               '<option value="">Todos</option>' +
+               estados
+                  .map(
+                     (e) =>
+                        `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`,
+                  )
+                  .join("");
+         }
+
+         async function loadMapaData() {
+            const estado = document.getElementById("m-estado").value;
+            const url =
+               "/api/reportes-m1/mapa-afluencia" +
+               (estado ? `?estado=${encodeURIComponent(estado)}` : "");
+            rowsData = await apiFetch(url);
+            renderMarkers();
+            sortAndRenderTable();
+         }
+
+         function renderMarkers() {
+            markersLayer.clearLayers();
+            const maxVisitas = rowsData.reduce(
+               (m, r) => Math.max(m, Number(r.totalVisitas || 0)),
+               0,
+            );
+            document.getElementById("m-total-markers").textContent =
+               `${rowsData.length} hitos geolocalizados`;
+
+            const bounds = [];
+            rowsData.forEach((h) => {
+               const lat = Number(h.latitud);
+               const lon = Number(h.longitud);
+               if (Number.isNaN(lat) || Number.isNaN(lon)) return;
+               bounds.push([lat, lon]);
+
+               const color = getAfluenciaColor(
+                  Number(h.totalVisitas || 0),
+                  maxVisitas,
+               );
+               const marker = L.circleMarker([lat, lon], {
+                  radius: 9,
+                  fillColor: color,
+                  color: "#ffffff",
+                  weight: 2,
+                  opacity: 1,
+                  fillOpacity: 0.9,
+               });
+
+               marker.bindPopup(`
+          <strong>${escapeHtml(h.nombreH)}</strong><br/>
+          <small>${escapeHtml(h.nombreM)}, ${escapeHtml(h.nombreE)}</small><br/>
+          <span>Recorridos: <b>${h.totalVisitas}</b> · Incidencias activas: <b>${h.incidenciasActivas}</b></span><br/>
+          <a href="${hitoDetailUrl(h)}">Ver ficha del hito</a>
+        `);
+               marker.addTo(markersLayer);
+            });
+
+            if (bounds.length) {
+               map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
+            }
+         }
+
+         window.sortMapa = (col) => {
+            if (sortCol === col) sortAsc = !sortAsc;
+            else {
+               sortCol = col;
+               sortAsc = col === "nombreH";
+            }
+            sortAndRenderTable();
+         };
+
+         function sortAndRenderTable() {
+            rowsData.sort((a, b) => {
+               if (sortCol === "nombreH") {
+                  return sortAsc
+                     ? String(a.nombreH).localeCompare(String(b.nombreH))
+                     : String(b.nombreH).localeCompare(String(a.nombreH));
+               }
+               return sortAsc
+                  ? Number(a[sortCol]) - Number(b[sortCol])
+                  : Number(b[sortCol]) - Number(a[sortCol]);
+            });
+
+            const size = Number(document.getElementById("m-pag-size").value);
+            const total = rowsData.length;
+            const pages = Math.max(1, Math.ceil(total / size));
+            if (page > pages) page = pages;
+            const start = (page - 1) * size;
+            const slice = rowsData.slice(start, start + size);
+
+            document.getElementById("m-pag-info").textContent = total
+               ? `Mostrando ${start + 1}-${Math.min(start + size, total)} de ${total}`
+               : "Mostrando 0 de 0";
+            document.getElementById("m-prev").disabled = page <= 1;
+            document.getElementById("m-next").disabled = page >= pages;
+
+            const tbody = document.getElementById("mapa-tbody");
+            if (!slice.length) {
+               tbody.innerHTML =
+                  '<tr><td colspan="3" class="empty-state">No hay hitos registrados para este filtro.</td></tr>';
+               return;
+            }
+
+            tbody.innerHTML = slice
+               .map(
+                  (h) => `
+        <tr>
+          <td>
+            <a href="${hitoDetailUrl(h)}" style="color:var(--brand-deep); font-weight:700; text-decoration:none;">
+              ${escapeHtml(h.nombreH)}
+            </a>
+            <div style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(h.nombreE)}</div>
+          </td>
+          <td class="mono"><strong>${h.totalVisitas}</strong></td>
+          <td class="mono">${h.incidenciasActivas}</td>
+        </tr>
+      `,
+               )
+               .join("");
+         }
+
+         document.getElementById("btn-aplicar-mapa").onclick = () => {
+            page = 1;
+            loadMapaData();
+         };
+         document.getElementById("m-pag-size").onchange = () => {
+            page = 1;
+            sortAndRenderTable();
+         };
+         document.getElementById("m-prev").onclick = () => {
+            if (page > 1) {
+               page--;
+               sortAndRenderTable();
+            }
+         };
+         document.getElementById("m-next").onclick = () => {
+            page++;
+            sortAndRenderTable();
+         };
+
+         (async () => {
+            await renderLayout("mapa-afluencia");
+            initMap();
+            try {
+               await loadEstadosFilter();
+               await loadMapaData();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         })();
+      </script>
+   </body>
+</html>

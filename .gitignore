@@ -1,0 +1,8 @@
+@"
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.vscode/
+.DS_Store
+"@ | Out-File -Encoding utf8 .gitignore
