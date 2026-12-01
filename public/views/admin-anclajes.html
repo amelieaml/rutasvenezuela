@@ -121,8 +121,9 @@
 
           <div class="rv-field">
             <label for="a-recurso">Modelo 3D (.glb / .gltf) *</label>
-            <input id="a-recurso" class="rv-input" placeholder="Ej. estatua_bolivar.glb" required />
-            <small>Código o nombre del archivo 3D en formato GLB o GLTF.</small>
+            <input id="a-recurso-file" type="file" accept=".glb,.gltf" class="rv-input" />
+            <input id="a-recurso" class="rv-input mt-2" placeholder="Ej. estatua_bolivar.glb" required />
+            <small>Suba un archivo GLB/GLTF o indique el identificador del recurso 3D.</small>
           </div>
 
           <div class="flex-row mt-2" style="justify-content:flex-end;">
@@ -215,7 +216,7 @@
         return;
       }
 
-      tbody.innerHTML = slice.map((a) => `
+      tbody.innerHTML = slice.map((a, idx) => `
         <tr>
           <td class="mono">ANC-${String(a.idAnclaje).padStart(3, '0')}</td>
           <td><strong>${escapeHtml(a.nombreH)}</strong></td>
@@ -225,13 +226,18 @@
           <td class="mono">${escapeHtml(a.codRecurso3D)}</td>
           <td>
             <div class="rv-actions-cell">
-              <button type="button" class="btn btn-secondary btn-sm" onclick='editAnc(${JSON.stringify(a)})'>Editar</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="editAncByIdx(${start + idx})">Editar</button>
               <button type="button" class="btn btn-danger btn-sm" onclick="delAnc(${a.idAnclaje})">Eliminar</button>
             </div>
           </td>
         </tr>
       `).join('');
     }
+
+    window.editAncByIdx = (idx) => {
+      const a = filteredAnc[idx];
+      if (a) editAnc(a);
+    };
 
     window.editAnc = (a) => {
       editAncId = a.idAnclaje;
@@ -267,6 +273,7 @@
     }
 
     window.delAnc = async (id) => {
+      if (!confirm(`¿Eliminar el anclaje ANC-${String(id).padStart(3, '0')}? Esta acción no se puede deshacer.`)) return;
       try {
         const res = await apiFetch(`/api/anclajes/${id}`, { method: 'DELETE' });
         showToast(res.message, 'success');
@@ -279,6 +286,17 @@
     document.getElementById('a-hito').onchange = syncHitoCoords;
     document.getElementById('btn-nuevo-anc').onclick = resetAncForm;
     document.getElementById('btn-a-cancelar').onclick = resetAncForm;
+    document.getElementById('a-recurso-file').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const name = f.name.toLowerCase();
+      if (!name.endsWith('.glb') && !name.endsWith('.gltf')) {
+        showToast('El modelo 3D debe ser .glb o .gltf.', 'error');
+        e.target.value = '';
+        return;
+      }
+      document.getElementById('a-recurso').value = f.name;
+    });
     document.getElementById('a-search').oninput = applyFilter;
     document.getElementById('a-pag-size').onchange = () => { page = 1; renderTable(); };
     document.getElementById('a-prev').onclick = () => { if (page > 1) { page--; renderTable(); } };
@@ -331,6 +349,7 @@
 
     (async () => {
       await renderLayout('admin-anclajes');
+      if (!guardPage(['Institucion'])) return;
       try {
         await loadHitosOptions();
         await loadAnclajes();

@@ -126,6 +126,20 @@
     let guiasCatalog = [];
     let rfHitos = [];
     let editKey = null;
+    let municipiosCatalog = [];
+    let rutasFijasList = [];
+
+    function syncRfMuns() {
+      const e = document.getElementById('rf-estado').value;
+      const muns = municipiosCatalog.filter((m) => m.nombreE === e);
+      const prev = document.getElementById('rf-municipio').value;
+      document.getElementById('rf-municipio').innerHTML = muns
+        .map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`)
+        .join('');
+      if (prev && muns.some((m) => m.nombreM === prev)) {
+        document.getElementById('rf-municipio').value = prev;
+      }
+    }
 
     function renderRfHitos() {
       const box = document.getElementById('rf-hitos-list');
@@ -223,12 +237,13 @@
       const params = new URLSearchParams({ tipo: 'Fija' });
       if (search) params.set('search', search);
       const list = await apiFetch('/api/rutas?' + params.toString());
+      rutasFijasList = list;
       const tbody = document.getElementById('rf-tbody');
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No hay rutas fijas registradas.</td></tr>';
         return;
       }
-      tbody.innerHTML = list.map((r) => `
+      tbody.innerHTML = list.map((r, idx) => `
         <tr>
           <td><strong>${escapeHtml(r.nombreR)}</strong></td>
           <td>${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</td>
@@ -238,12 +253,17 @@
           <td>
             <div class="rv-actions-cell">
               <a class="btn btn-secondary btn-sm" href="${routeDetailUrl(r)}">Ver</a>
-              <button class="btn btn-primary btn-sm" onclick='editarRutaFija(${JSON.stringify(r.nombreR)}, ${JSON.stringify(r.nombreM)}, ${JSON.stringify(r.nombreE)})'>Editar</button>
+              <button class="btn btn-primary btn-sm" onclick="editarRutaFijaByIdx(${idx})">Editar</button>
             </div>
           </td>
         </tr>
       `).join('');
     }
+
+    window.editarRutaFijaByIdx = (idx) => {
+      const r = rutasFijasList[idx];
+      if (r) editarRutaFija(r.nombreR, r.nombreM, r.nombreE);
+    };
 
     window.editarRutaFija = async (nombreR, nombreM, nombreE) => {
       try {
@@ -253,6 +273,7 @@
         document.getElementById('rf-nombre').value = det.ruta.nombreR;
         document.getElementById('rf-nombre').readOnly = true;
         document.getElementById('rf-estado').value = det.ruta.nombreE;
+        syncRfMuns();
         document.getElementById('rf-municipio').value = det.ruta.nombreM;
         document.getElementById('rf-duracion').value = det.ruta.duracion;
         document.getElementById('rf-hora').value = det.ruta.mejorHoraInicio;
@@ -276,11 +297,13 @@
       document.getElementById('btn-adscribir-guia').style.display = 'none';
       document.getElementById('btn-rf-guardar').textContent = 'Guardar ruta fija';
       document.getElementById('form-rf').reset();
+      syncRfMuns();
       renderRfHitos();
     }
 
     document.getElementById('btn-nueva-fija').addEventListener('click', resetFormRf);
     document.getElementById('btn-rf-cancelar').addEventListener('click', resetFormRf);
+    document.getElementById('rf-estado').addEventListener('change', syncRfMuns);
     document.getElementById('rf-search').addEventListener('input', loadRutasFijas);
 
     document.getElementById('btn-adscribir-guia').addEventListener('click', async () => {
@@ -347,8 +370,9 @@
         ]);
         hitosCatalog = hitos;
         guiasCatalog = guias;
+        municipiosCatalog = municipios;
         document.getElementById('rf-estado').innerHTML = estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join('');
-        document.getElementById('rf-municipio').innerHTML = municipios.map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`).join('');
+        syncRfMuns();
         document.getElementById('rf-via').innerHTML = vias.map((v) => `<option value="${v.idV}">${escapeHtml(v.nombre)}</option>`).join('');
         document.getElementById('rf-add-hito-sel').innerHTML = hitos.map((h, i) => `<option value="${i}">${escapeHtml(h.nombreH)} (${escapeHtml(h.nombreP)})</option>`).join('');
         document.getElementById('rf-guia').innerHTML = '<option value="">Sin guia</option>' + guias.map((g, i) => `<option value="${i}">${escapeHtml(g.codLicencia)} (${escapeHtml(g.nroRegistro)})</option>`).join('');

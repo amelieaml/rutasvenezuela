@@ -160,6 +160,7 @@
                         >Mostrando 0</span
                      >
                      <div class="flex-row">
+                        <select id="rp01-size" class="rv-select" style="width: 72px; padding: 5px 8px" aria-label="Filas por página"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
                         <button
                            type="button"
                            class="btn btn-secondary btn-sm"
@@ -231,9 +232,7 @@
             <div class="rv-grid-3 mb-3">
                <div class="rv-stat-card">
                   <div class="rv-stat-value" id="rp02-kpi-rest">0</div>
-                  <div class="rv-stat-label">
-                     Hitos en restauración / clausurados
-                  </div>
+                  <div class="rv-stat-label">Hitos en restauración</div>
                </div>
                <div class="rv-stat-card">
                   <div class="rv-stat-value" id="rp02-kpi-inc">0</div>
@@ -296,6 +295,7 @@
                         >Mostrando 0</span
                      >
                      <div class="flex-row">
+                        <select id="rp02-size" class="rv-select" style="width: 72px; padding: 5px 8px" aria-label="Filas por página"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
                         <button
                            type="button"
                            class="btn btn-secondary btn-sm"
@@ -423,6 +423,7 @@
                         >Mostrando 0</span
                      >
                      <div class="flex-row">
+                        <select id="rp03-size" class="rv-select" style="width: 72px; padding: 5px 8px" aria-label="Filas por página"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
                         <button
                            type="button"
                            class="btn btn-secondary btn-sm"
@@ -481,6 +482,11 @@
                .join("");
          }
 
+         function pageSizeOf(key) {
+            const el = document.getElementById(`${key}-size`);
+            return Number(el && el.value) || 5;
+         }
+
          window.sortRp = (key, col) => {
             const s = state[key];
             if (s.sortCol === col) s.asc = !s.asc;
@@ -503,7 +509,7 @@
 
          window.changePage = (key, delta) => {
             const s = state[key];
-            const pages = Math.max(1, Math.ceil(s.rows.length / 5));
+            const pages = Math.max(1, Math.ceil(s.rows.length / pageSizeOf(key)));
             const next = s.page + delta;
             if (next >= 1 && next <= pages) {
                s.page = next;
@@ -514,10 +520,11 @@
          function renderRpTable(key) {
             const s = state[key];
             const total = s.rows.length;
-            const start = (s.page - 1) * 5;
-            const slice = s.rows.slice(start, start + 5);
+            const size = pageSizeOf(key);
+            const start = (s.page - 1) * size;
+            const slice = s.rows.slice(start, start + size);
             document.getElementById(`${key}-pag-info`).textContent = total
-               ? `Mostrando ${start + 1}-${Math.min(start + 5, total)} de ${total}`
+               ? `Mostrando ${start + 1}-${Math.min(start + size, total)} de ${total}`
                : "Mostrando 0 de 0";
 
             const tbody = document.getElementById(`${key}-tbody`);
@@ -607,9 +614,6 @@
             );
             document.getElementById("rp01-kpi-total").textContent =
                totalVisitas.toLocaleString("es-VE");
-            document.getElementById("rp01-kpi-top").textContent = rows[0]
-               ? rows[0].hito
-               : "--";
 
             const byMes = {};
             rows.forEach((r) => {
@@ -631,6 +635,8 @@
                .map(([label, val]) => ({ label, val }))
                .sort((a, b) => b.val - a.val);
             renderBars("rp01-chart", chartItems);
+            document.getElementById("rp01-kpi-top").textContent =
+               chartItems[0] && chartItems[0].val > 0 ? chartItems[0].label : "--";
             renderRpTable("rp01");
          }
 
@@ -648,18 +654,20 @@
             state.rp02.page = 1;
 
             const enRest = rows.filter(
-               (r) => r.estadoOperativo !== "disponible",
+               (r) => r.estadoOperativo === "en restauracion",
             ).length;
             const incAct = rows.reduce(
                (acc, r) => acc + Number(r.incidenciasActivas || 0),
                0,
             );
-            const promDias = rows.length
+            // Promedio solo sobre los hitos que han estado sin servicio
+            const afectados = rows.filter((r) => Number(r.diasSinServicio || 0) > 0);
+            const promDias = afectados.length
                ? (
-                    rows.reduce(
+                    afectados.reduce(
                        (acc, r) => acc + Number(r.diasSinServicio || 0),
                        0,
-                    ) / rows.length
+                    ) / afectados.length
                  ).toFixed(1)
                : 0;
 
@@ -720,27 +728,56 @@
             renderRpTable("rp03");
          }
 
+         const CSV_HEADERS = {
+            hito: "Hito",
+            estado: "Estado",
+            municipio: "Municipio",
+            parroquia: "Parroquia",
+            mes: "Mes",
+            totalVisitas: "Visitantes",
+            visitantesUnicos: "Visitantes únicos",
+            estadoOperativo: "Estado operativo",
+            incidenciasActivas: "Incidencias activas",
+            totalIncidencias: "Incidencias totales",
+            diasSinServicio: "Días sin servicio",
+            ultimaIncidencia: "Última incidencia",
+            categorias: "Categorías",
+            libreAcceso: "Libre acceso",
+            latitud: "Latitud",
+            longitud: "Longitud",
+            elevacion: "Elevación",
+            anclajesRa: "Anclajes RA",
+         };
+
          window.exportCsv = (key) => {
             const rows = state[key].rows;
             if (!rows.length) {
                showToast("No hay filas para exportar.", "info");
                return;
             }
-            const headers = Object.keys(rows[0]);
+            const cols = Object.keys(rows[0]);
+            const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
             const csv = [
-               headers.join(","),
-               ...rows.map((r) =>
-                  headers
-                     .map((h) => `"${String(r[h] ?? "").replace(/"/g, '""')}"`)
-                     .join(","),
-               ),
-            ].join("\n");
-            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+               cols.map((c) => esc(CSV_HEADERS[c] || c)).join(","),
+               ...rows.map((r) => cols.map((c) => esc(r[c])).join(",")),
+            ].join("\r\n");
+            const blob = new Blob(["\uFEFF" + csv], {
+               type: "text/csv;charset=utf-8;",
+            });
+            const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = `${key}_rutas_venezuela.csv`;
+            link.href = url;
+            link.download = `${key.toUpperCase()}_RutasVenezuela.csv`;
             link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
          };
+
+         ["rp01", "rp02", "rp03"].forEach((key) => {
+            document.getElementById(`${key}-size`).onchange = () => {
+               state[key].page = 1;
+               renderRpTable(key);
+            };
+         });
 
          document.getElementById("rp01-estado").onchange = loadRp01;
          document.getElementById("rp01-mes").onchange = loadRp01;
@@ -751,6 +788,7 @@
 
          (async () => {
             await renderLayout("reportes-m1");
+            if (!guardPage(["Institucion"])) return;
             try {
                const [arb, cats, allHitos] = await Promise.all([
                   apiFetch("/api/territorio/arbol"),
@@ -770,12 +808,15 @@
                document.getElementById("rp01-estado").innerHTML = estOpts;
                document.getElementById("rp03-estado").innerHTML = estOpts;
 
+               const munsUnicos = [
+                  ...new Set(arb.municipios.map((m) => m.nombreM)),
+               ].sort();
                document.getElementById("rp02-municipio").innerHTML =
                   '<option value="">Municipio: Todos</option>' +
-                  arb.municipios
+                  munsUnicos
                      .map(
                         (m) =>
-                           `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`,
+                           `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`,
                      )
                      .join("");
 

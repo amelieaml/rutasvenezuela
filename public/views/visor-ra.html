@@ -133,9 +133,10 @@
                         type="number"
                         id="ra-radio"
                         class="rv-input"
-                        value="500000"
+                        value="200"
                         min="1"
                      />
+                     <small style="color:var(--ink-muted); font-size:0.76rem;">Radio de activación en metros</small>
                   </div>
                   <button
                      type="button"
@@ -150,12 +151,19 @@
                   class="flex-row mt-3 mb-3"
                   style="justify-content: space-between"
                >
-                  <input
-                     id="ra-filter-res"
-                     class="rv-input"
-                     style="max-width: 280px"
-                     placeholder="Buscar en resultados..."
-                  />
+                  <div class="rv-inline-group" style="max-width:360px; position:relative;">
+                    <input
+                       id="ra-filter-res"
+                       class="rv-input"
+                       placeholder="Buscar en resultados..."
+                    />
+                    <button type="button" class="btn btn-secondary btn-sm" id="ra-btn-filtros" aria-expanded="false">Filtros</button>
+                    <div id="ra-filtros-panel" class="rv-card" style="display:none; position:absolute; top:100%; right:0; margin-top:6px; z-index:5; padding:12px 14px; min-width:260px;">
+                      <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+                        <input type="checkbox" id="ra-solo-activos" /> Solo dentro del radio de activación
+                      </label>
+                    </div>
+                  </div>
                   <span id="ra-count-badge" class="badge badge-purple"
                      >0 anclajes en rango</span
                   >
@@ -429,7 +437,9 @@
                .getElementById("ra-filter-res")
                .value.trim()
                .toLowerCase();
+            const soloActivos = !!(document.getElementById("ra-solo-activos") || {}).checked;
             raFiltered = raResults.filter((a) => {
+               if (soloActivos && Number(a.distanciaM) > Number(a.radio)) return false;
                if (!q) return true;
                return `${a.nombreH} ${a.codRecurso3D} ${a.nombreM}`
                   .toLowerCase()
@@ -485,7 +495,7 @@
 
             tbody.innerHTML = slice
                .map(
-                  (a) => `
+                  (a, idx) => `
         <tr>
           <td><strong>${escapeHtml(a.nombreH)}</strong><div style="font-size:0.76rem; color:var(--ink-muted);">${escapeHtml(a.nombreM)}, ${escapeHtml(a.nombreE)}</div></td>
           <td class="mono"><strong>${Number(a.distanciaM).toLocaleString("es-VE")} m</strong></td>
@@ -494,7 +504,7 @@
           <td>
             <div class="rv-actions-cell">
               <a class="btn btn-secondary btn-sm" href="${hitoDetailUrl(a)}">Ver ficha</a>
-              <button type="button" class="btn btn-primary btn-sm" onclick='cargarEnVisor(${JSON.stringify(a)})'>Cargar en el visor</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="cargarEnVisorByIdx(${start + idx})">Cargar en el visor</button>
             </div>
           </td>
         </tr>
@@ -502,6 +512,11 @@
                )
                .join("");
          }
+
+         window.cargarEnVisorByIdx = (idx) => {
+            const a = raFiltered[idx];
+            if (a) cargarEnVisor(a);
+         };
 
          window.cargarEnVisor = (a) => {
             selectedAnclaje = a;
@@ -523,14 +538,17 @@
 
             const dentro = Number(a.distanciaM) <= Number(a.radio);
             const badge = document.getElementById("visor-rango-badge");
+            const distancia = Number(a.distanciaM);
+            const radio = Number(a.radio);
             badge.className = dentro
                ? "badge badge-emerald"
                : "badge badge-amber";
+            const fueraPor = Math.max(0, Math.round(distancia - radio));
             badge.textContent = dentro
                ? "✓ Dentro del radio de activación"
-               : `Fuera del radio (${a.radio} m)`;
+               : `Fuera del radio a ${fueraPor.toLocaleString("es-VE")} m`;
             document.getElementById("visor-dist-text").textContent =
-               `Distancia 3D: ${Number(a.distanciaM).toLocaleString("es-VE")} m`;
+               `Distancia 3D: ${distancia.toLocaleString("es-VE")} m`;
 
             document.getElementById("param-altitud").textContent =
                `${a.altitud} m`;
@@ -599,6 +617,13 @@
          document.getElementById("btn-buscar-cercanos").onclick =
             buscarCercanos;
          document.getElementById("ra-filter-res").oninput = applyRaFilter;
+         document.getElementById("ra-btn-filtros").onclick = () => {
+            const p = document.getElementById("ra-filtros-panel");
+            const open = p.style.display === "none";
+            p.style.display = open ? "block" : "none";
+            document.getElementById("ra-btn-filtros").setAttribute("aria-expanded", String(open));
+         };
+         document.getElementById("ra-solo-activos").onchange = applyRaFilter;
          document.getElementById("ra-pag-size").onchange = () => {
             page = 1;
             renderRaTable();
@@ -616,6 +641,7 @@
 
          (async () => {
             await renderLayout("visor-ra");
+            if (!guardPage(["Visitante", "Guia", "Institucion"])) return;
             if (qs("lat")) document.getElementById("ra-lat").value = qs("lat");
             if (qs("lon")) document.getElementById("ra-lon").value = qs("lon");
             if (qs("elev"))

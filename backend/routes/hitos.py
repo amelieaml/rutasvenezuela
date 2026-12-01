@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 from backend.db import db
+from backend.validation import InvalidPayload, parse_float
 
 bp = Blueprint("hitos", __name__, url_prefix="/api/hitos")
 
@@ -59,8 +60,15 @@ def listar_hitos():
                v.categorias AS "categorias",
                v.total_anclajes_ra AS "totalAnclajesRa",
                v.total_rutas AS "totalRutas",
-               LISTAGG(ho.dia || ' ' || ho.horaApertura || '-' || ho.horaCierre, ' | ')
-                 WITHIN GROUP (ORDER BY ho.dia) AS "horarioResumen"
+               LISTAGG(
+                 CASE WHEN ho.dia IS NOT NULL
+                      THEN ho.dia || ' ' || ho.horaApertura || '-' || ho.horaCierre
+                 END,
+                 ' | '
+               ) WITHIN GROUP (ORDER BY CASE ho.dia
+                   WHEN 'Lunes' THEN 1 WHEN 'Martes' THEN 2 WHEN 'Miercoles' THEN 3
+                   WHEN 'Jueves' THEN 4 WHEN 'Viernes' THEN 5 WHEN 'Sabado' THEN 6 ELSE 7
+               END) AS "horarioResumen"
         FROM vw_ficha_hitos v
         LEFT JOIN Horario ho
           ON ho.nombreH = v.nombreH AND ho.nombreP = v.nombreP
@@ -214,6 +222,8 @@ def get_ficha_hito():
             "rutas": rutas,
             "paradas": paradas,
             "incidencias": incidencias,
+            # Pendiente: consultar Evento + esSedeDe cuando M3 defina sus tablas/columnas.
+            "eventos": [],
         }
     )
 
@@ -221,85 +231,92 @@ def get_ficha_hito():
 @bp.post("")
 def registrar_hito():
     body = request.get_json(force=True) or {}
-    elev = body.get("elevacion")
-    elev_val = float(elev) if elev not in (None, "") else None
+    elev_val = parse_float(body.get("elevacion"), "elevacion")
+    lat_val = parse_float(body.get("latitud"), "latitud", required=True)
+    lon_val = parse_float(body.get("longitud"), "longitud", required=True)
     categorias = body.get("categorias") or []
     if isinstance(categorias, str):
         categorias = [c.strip() for c in categorias.split(",") if c.strip()]
     cat_inicial = categorias[0] if categorias else (body.get("categoria") or "").strip()
+    if not cat_inicial:
+        raise InvalidPayload("Debe indicar al menos una categoria.")
 
     nombre_h = (body.get("nombreH") or "").strip()
     nombre_p = (body.get("nombreP") or "").strip()
     nombre_m = (body.get("nombreM") or "").strip()
     nombre_e = (body.get("nombreE") or "").strip()
 
-    db.execute(
-        """
-        BEGIN
-          sp_registrar_hito(
-            p_nombreH         => :nombreH,
-            p_nombreP         => :nombreP,
-            p_nombreM         => :nombreM,
-            p_nombreE         => :nombreE,
-            p_estadoOperativo => :estadoOperativo,
-            p_libreAcceso     => :libreAcceso,
-            p_latitud         => :latitud,
-            p_longitud        => :longitud,
-            p_elevacion       => :elevacion,
-            p_nombreC         => :nombreC
-          );
-        END;
-        """,
-        {
-            "nombreH": nombre_h,
-            "nombreP": nombre_p,
-            "nombreM": nombre_m,
-            "nombreE": nombre_e,
-            "estadoOperativo": body.get("estadoOperativo") or "disponible",
-            "libreAcceso": body.get("libreAcceso") or "S",
-            "latitud": float(body.get("latitud")),
-            "longitud": float(body.get("longitud")),
-            "elevacion": elev_val,
-            "nombreC": cat_inicial,
-        },
-    )
-
-    for extra_cat in categorias[1:]:
-        db.execute(
-            """
-            BEGIN
-              INSERT INTO Pertenece (nombreH, nombreP, nombreM, nombreE, nombreC)
-              VALUES (:nombreH, :nombreP, :nombreM, :nombreE, :nombreC);
-              COMMIT;
-            EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL;
-            END;
-            """,
-            {
-                "nombreH": nombre_h,
-                "nombreP": nombre_p,
-                "nombreM": nombre_m,
-                "nombreE": nombre_e,
-                "nombreC": extra_cat,
-            },
-        )
-
-    for h in body.get("horarios") or []:
-        if h.get("dia") and h.get("horaApertura") and h.get("horaCierre"):
-            db.execute(
+    # Una sola transaccion: hito + categorias extra + horarios se confirman juntos.
+    with db.transaction() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
                 """
-                INSERT INTO Horario (dia, horaApertura, horaCierre, nombreH, nombreP, nombreM, nombreE)
-                VALUES (:dia, :horaApertura, :horaCierre, :nombreH, :nombreP, :nombreM, :nombreE)
+                BEGIN
+                  sp_registrar_hito(
+                    p_nombreH         => :nombreH,
+                    p_nombreP         => :nombreP,
+                    p_nombreM         => :nombreM,
+                    p_nombreE         => :nombreE,
+                    p_estadoOperativo => :estadoOperativo,
+                    p_libreAcceso     => :libreAcceso,
+                    p_latitud         => :latitud,
+                    p_longitud        => :longitud,
+                    p_elevacion       => :elevacion,
+                    p_nombreC         => :nombreC
+                  );
+                END;
                 """,
                 {
-                    "dia": h["dia"],
-                    "horaApertura": h["horaApertura"],
-                    "horaCierre": h["horaCierre"],
                     "nombreH": nombre_h,
                     "nombreP": nombre_p,
                     "nombreM": nombre_m,
                     "nombreE": nombre_e,
+                    "estadoOperativo": body.get("estadoOperativo") or "disponible",
+                    "libreAcceso": body.get("libreAcceso") or "S",
+                    "latitud": lat_val,
+                    "longitud": lon_val,
+                    "elevacion": elev_val,
+                    "nombreC": cat_inicial,
                 },
             )
+
+            for extra_cat in categorias[1:]:
+                cur.execute(
+                    """
+                    BEGIN
+                      INSERT INTO Pertenece (nombreH, nombreP, nombreM, nombreE, nombreC)
+                      VALUES (:nombreH, :nombreP, :nombreM, :nombreE, :nombreC);
+                    EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL;
+                    END;
+                    """,
+                    {
+                        "nombreH": nombre_h,
+                        "nombreP": nombre_p,
+                        "nombreM": nombre_m,
+                        "nombreE": nombre_e,
+                        "nombreC": extra_cat,
+                    },
+                )
+
+            for h in body.get("horarios") or []:
+                if not isinstance(h, dict):
+                    raise InvalidPayload("Cada horario debe ser un objeto con dia, horaApertura y horaCierre.")
+                if h.get("dia") and h.get("horaApertura") and h.get("horaCierre"):
+                    cur.execute(
+                        """
+                        INSERT INTO Horario (dia, horaApertura, horaCierre, nombreH, nombreP, nombreM, nombreE)
+                        VALUES (:dia, :horaApertura, :horaCierre, :nombreH, :nombreP, :nombreM, :nombreE)
+                        """,
+                        {
+                            "dia": h["dia"],
+                            "horaApertura": h["horaApertura"],
+                            "horaCierre": h["horaCierre"],
+                            "nombreH": nombre_h,
+                            "nombreP": nombre_p,
+                            "nombreM": nombre_m,
+                            "nombreE": nombre_e,
+                        },
+                    )
 
     return jsonify({"message": "Hito registrado correctamente."})
 
@@ -307,10 +324,9 @@ def registrar_hito():
 @bp.put("")
 def actualizar_hito():
     body = request.get_json(force=True) or {}
-    elev = body.get("elevacion")
-    elev_val = float(elev) if elev not in (None, "") else None
-    lat = body.get("latitud")
-    lon = body.get("longitud")
+    elev_val = parse_float(body.get("elevacion"), "elevacion")
+    lat_val = parse_float(body.get("latitud"), "latitud")
+    lon_val = parse_float(body.get("longitud"), "longitud")
 
     key = {
         "nombreH": (body.get("nombreH") or "").strip(),
@@ -319,63 +335,82 @@ def actualizar_hito():
         "nombreE": (body.get("nombreE") or "").strip(),
     }
 
-    db.execute(
-        """
-        BEGIN
-          sp_actualizar_hito(
-            p_nombreH         => :nombreH,
-            p_nombreP         => :nombreP,
-            p_nombreM         => :nombreM,
-            p_nombreE         => :nombreE,
-            p_estadoOperativo => :estadoOperativo,
-            p_libreAcceso     => :libreAcceso,
-            p_latitud         => :latitud,
-            p_longitud        => :longitud,
-            p_elevacion       => :elevacion
-          );
-        END;
-        """,
-        {
-            **key,
-            "estadoOperativo": body.get("estadoOperativo") or None,
-            "libreAcceso": body.get("libreAcceso") or None,
-            "latitud": float(lat) if lat not in (None, "") else None,
-            "longitud": float(lon) if lon not in (None, "") else None,
-            "elevacion": elev_val,
-        },
-    )
-
-    if "categorias" in body and isinstance(body["categorias"], list) and body["categorias"]:
-        db.execute(
-            "DELETE FROM Pertenece WHERE nombreH = :nombreH AND nombreP = :nombreP "
-            "AND nombreM = :nombreM AND nombreE = :nombreE",
-            key,
-        )
-        for cat in body["categorias"]:
-            db.execute(
-                "INSERT INTO Pertenece (nombreH, nombreP, nombreM, nombreE, nombreC) "
-                "VALUES (:nombreH, :nombreP, :nombreM, :nombreE, :nombreC)",
-                {**key, "nombreC": cat},
+    # Una sola transaccion: actualizacion + categorias + horarios.
+    with db.transaction() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                BEGIN
+                  sp_actualizar_hito(
+                    p_nombreH         => :nombreH,
+                    p_nombreP         => :nombreP,
+                    p_nombreM         => :nombreM,
+                    p_nombreE         => :nombreE,
+                    p_estadoOperativo => :estadoOperativo,
+                    p_libreAcceso     => :libreAcceso,
+                    p_latitud         => :latitud,
+                    p_longitud        => :longitud,
+                    p_elevacion       => :elevacion
+                  );
+                END;
+                """,
+                {
+                    **key,
+                    "estadoOperativo": body.get("estadoOperativo") or None,
+                    "libreAcceso": body.get("libreAcceso") or None,
+                    "latitud": lat_val,
+                    "longitud": lon_val,
+                    "elevacion": elev_val,
+                },
             )
 
-    if "horarios" in body and isinstance(body["horarios"], list):
-        db.execute(
-            "DELETE FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
-            "AND nombreM = :nombreM AND nombreE = :nombreE",
-            key,
-        )
-        for h in body["horarios"]:
-            if h.get("dia") and h.get("horaApertura") and h.get("horaCierre"):
-                db.execute(
-                    "INSERT INTO Horario (dia, horaApertura, horaCierre, nombreH, nombreP, nombreM, nombreE) "
-                    "VALUES (:dia, :horaApertura, :horaCierre, :nombreH, :nombreP, :nombreM, :nombreE)",
-                    {
-                        **key,
-                        "dia": h["dia"],
-                        "horaApertura": h["horaApertura"],
-                        "horaCierre": h["horaCierre"],
-                    },
+            if "categorias" in body and isinstance(body["categorias"], list) and body["categorias"]:
+                nuevas = [c.strip() for c in body["categorias"] if isinstance(c, str) and c.strip()]
+                nuevas = list(dict.fromkeys(nuevas))
+                if not nuevas:
+                    raise InvalidPayload("Debe indicar al menos una categoria valida.")
+                cur.execute(
+                    "SELECT nombreC FROM Pertenece WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                    "AND nombreM = :nombreM AND nombreE = :nombreE",
+                    key,
                 )
+                actuales = {row[0] for row in cur.fetchall()}
+                # Insertar las nuevas antes de borrar evita que
+                # trg_pertenece_min_categoria vea el hito con 0 categorias.
+                for cat in nuevas:
+                    if cat not in actuales:
+                        cur.execute(
+                            "INSERT INTO Pertenece (nombreH, nombreP, nombreM, nombreE, nombreC) "
+                            "VALUES (:nombreH, :nombreP, :nombreM, :nombreE, :nombreC)",
+                            {**key, "nombreC": cat},
+                        )
+                for cat in actuales.difference(nuevas):
+                    cur.execute(
+                        "DELETE FROM Pertenece WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                        "AND nombreM = :nombreM AND nombreE = :nombreE AND nombreC = :nombreC",
+                        {**key, "nombreC": cat},
+                    )
+
+            if "horarios" in body and isinstance(body["horarios"], list):
+                cur.execute(
+                    "DELETE FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                    "AND nombreM = :nombreM AND nombreE = :nombreE",
+                    key,
+                )
+                for h in body["horarios"]:
+                    if not isinstance(h, dict):
+                        raise InvalidPayload("Cada horario debe ser un objeto con dia, horaApertura y horaCierre.")
+                    if h.get("dia") and h.get("horaApertura") and h.get("horaCierre"):
+                        cur.execute(
+                            "INSERT INTO Horario (dia, horaApertura, horaCierre, nombreH, nombreP, nombreM, nombreE) "
+                            "VALUES (:dia, :horaApertura, :horaCierre, :nombreH, :nombreP, :nombreM, :nombreE)",
+                            {
+                                **key,
+                                "dia": h["dia"],
+                                "horaApertura": h["horaApertura"],
+                                "horaCierre": h["horaCierre"],
+                            },
+                        )
 
     return jsonify({"message": "Hito actualizado correctamente."})
 

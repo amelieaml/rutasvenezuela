@@ -144,7 +144,31 @@
     let allHitos = [];
     let allMunicipios = [];
     let selectedHitos = [];
+    let dinamicasList = [];
     let editingMode = false;
+
+    function syncExploreMuns() {
+      const e = document.getElementById('h-estado').value;
+      const muns = e ? allMunicipios.filter((m) => m.nombreE === e) : allMunicipios;
+      const prev = document.getElementById('h-municipio').value;
+      document.getElementById('h-municipio').innerHTML = '<option value="">Todos</option>' +
+        muns.map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`).join('');
+      if (prev && muns.some((m) => m.nombreM === prev)) {
+        document.getElementById('h-municipio').value = prev;
+      }
+    }
+
+    function syncOrigenMuns() {
+      const e = document.getElementById('d-estado').value;
+      const muns = allMunicipios.filter((m) => m.nombreE === e);
+      const prev = document.getElementById('d-municipio').value;
+      document.getElementById('d-municipio').innerHTML = muns
+        .map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`)
+        .join('');
+      if (prev && muns.some((m) => m.nombreM === prev)) {
+        document.getElementById('d-municipio').value = prev;
+      }
+    }
 
     function renderSelected() {
       document.getElementById('sel-count').textContent = selectedHitos.length;
@@ -281,11 +305,12 @@
       const tbody = document.getElementById('mis-dinamicas-tbody');
       try {
         const list = await apiFetch('/api/rutas?tipo=Dinamica');
+        dinamicasList = list;
         if (!list.length) {
           tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No tienes rutas dinamicas guardadas aun.</td></tr>';
           return;
         }
-        tbody.innerHTML = list.map((r) => `
+        tbody.innerHTML = list.map((r, idx) => `
           <tr>
             <td><strong>${escapeHtml(r.nombreR)}</strong></td>
             <td>${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</td>
@@ -297,8 +322,8 @@
             <td>
               <div class="rv-actions-cell">
                 <a class="btn btn-secondary btn-sm" href="${routeDetailUrl(r)}">Ver</a>
-                <button class="btn btn-primary btn-sm" onclick='cargarParaEditar(${JSON.stringify(r.nombreR)}, ${JSON.stringify(r.nombreM)}, ${JSON.stringify(r.nombreE)})'>Editar</button>
-                <button class="btn btn-danger btn-sm" onclick='eliminarDinamica(${JSON.stringify(r.nombreR)}, ${JSON.stringify(r.nombreM)}, ${JSON.stringify(r.nombreE)})'>Eliminar</button>
+                <button class="btn btn-primary btn-sm" onclick="cargarParaEditarByIdx(${idx})">Editar</button>
+                <button class="btn btn-danger btn-sm" onclick="eliminarDinamicaByIdx(${idx})">Eliminar</button>
               </div>
             </td>
           </tr>
@@ -318,6 +343,7 @@
         document.getElementById('d-nombreR').value = comoClon ? `${det.ruta.nombreR} (Copia)` : det.ruta.nombreR;
         document.getElementById('d-nombreR').readOnly = editingMode;
         document.getElementById('d-estado').value = det.ruta.nombreE;
+        syncOrigenMuns();
         document.getElementById('d-municipio').value = det.ruta.nombreM;
         document.getElementById('d-duracion').value = det.ruta.duracion;
         document.getElementById('d-hora').value = det.ruta.mejorHoraInicio;
@@ -335,6 +361,16 @@
       } catch (err) {
         showToast(err.message, 'error');
       }
+    };
+
+    window.cargarParaEditarByIdx = (idx) => {
+      const r = dinamicasList[idx];
+      if (r) cargarParaEditar(r.nombreR, r.nombreM, r.nombreE);
+    };
+
+    window.eliminarDinamicaByIdx = (idx) => {
+      const r = dinamicasList[idx];
+      if (r) eliminarDinamica(r.nombreR, r.nombreM, r.nombreE);
     };
 
     window.eliminarDinamica = async (nombreR, nombreM, nombreE) => {
@@ -356,14 +392,19 @@
       document.getElementById('builder-title').innerHTML = '2. Mi ruta (<span id="sel-count">0</span> hitos)';
       document.getElementById('d-nombreR').readOnly = false;
       document.getElementById('form-dinamica').reset();
+      syncOrigenMuns();
       document.getElementById('btn-guardar').textContent = 'Guardar ruta dinamica';
       renderSelected();
     }
 
     document.getElementById('btn-descartar').addEventListener('click', resetBuilder);
     document.getElementById('h-search').addEventListener('input', renderHitosList);
-    document.getElementById('h-estado').addEventListener('change', renderHitosList);
+    document.getElementById('h-estado').addEventListener('change', () => {
+      syncExploreMuns();
+      renderHitosList();
+    });
     document.getElementById('h-municipio').addEventListener('change', renderHitosList);
+    document.getElementById('d-estado').addEventListener('change', syncOrigenMuns);
 
     document.getElementById('form-dinamica').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -416,16 +457,27 @@
         allMunicipios = municipios;
 
         const estOpts = estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join('');
-        const munOpts = municipios.map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`).join('');
 
         document.getElementById('h-estado').innerHTML = '<option value="">Todos</option>' + estOpts;
-        document.getElementById('h-municipio').innerHTML = '<option value="">Todos</option>' + munOpts;
         document.getElementById('d-estado').innerHTML = estOpts;
-        document.getElementById('d-municipio').innerHTML = munOpts;
+        syncExploreMuns();
+        syncOrigenMuns();
         document.getElementById('d-via').innerHTML = vias.map((v) => `<option value="${v.idV}">${escapeHtml(v.nombre)} (${escapeHtml(v.estadoOperativo)})</option>`).join('');
 
         renderHitosList();
         await loadMisDinamicas();
+
+        const addH = qs('addHito');
+        if (addH) {
+          const h = allHitos.find(
+            (x) =>
+              x.nombreH === addH &&
+              x.nombreP === qs('addP') &&
+              x.nombreM === qs('addM') &&
+              x.nombreE === qs('addE'),
+          );
+          if (h) await agregarHito(allHitos.indexOf(h));
+        }
 
         const clonarR = qs('clonarR');
         if (clonarR) {

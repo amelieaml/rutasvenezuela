@@ -322,12 +322,12 @@
          function badgeHitoEstado(estado) {
             const e = (estado || "").toLowerCase();
             if (e === "disponible")
-               return `<span class="badge badge-emerald">${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-emerald">✓ ${escapeHtml(estado)}</span>`;
             if (e === "en restauracion")
-               return `<span class="badge badge-amber">${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-amber">🔧 ${escapeHtml(estado)}</span>`;
             if (e === "clausurado temporalmente")
-               return `<span class="badge badge-coral">${escapeHtml(estado)}</span>`;
-            return `<span class="badge badge-crimson">${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-coral">⚠ ${escapeHtml(estado)}</span>`;
+            return `<span class="badge badge-crimson">✕ ${escapeHtml(estado)}</span>`;
          }
 
          function renderCategoriasBadges(cats) {

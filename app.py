@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 from backend.db import OracleDatabaseError, OracleUnavailableError, db
 from backend.routes import ALL_BLUEPRINTS
+from backend.validation import InvalidPayload
 
 load_dotenv()
 
@@ -34,6 +35,11 @@ def handle_oracle_db_error(err: OracleDatabaseError):
 @app.errorhandler(OracleUnavailableError)
 def handle_oracle_unavailable(err: OracleUnavailableError):
     return jsonify({"statusCode": 503, "message": err.message}), 503
+
+
+@app.errorhandler(InvalidPayload)
+def handle_invalid_payload(err: InvalidPayload):
+    return jsonify({"statusCode": 400, "message": str(err)}), 400
 
 
 if __name__ == "__main__":

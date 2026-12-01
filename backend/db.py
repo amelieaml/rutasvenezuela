@@ -174,7 +174,7 @@ class OracleManager:
         elif code == 2291:
             friendly = "Referencia invalida: uno de los registros relacionados no existe en la base de datos."
         elif code == 2292:
-            friendly = "No se puede eliminar porque existen registros relacionados."
+            friendly = "No se puede modificar o eliminar porque existen registros relacionados."
 
         ora_code = f"ORA-{code:05d}" if isinstance(code, int) else None
         status = 400 if (isinstance(code, int) and 20000 <= code <= 20999) else 422

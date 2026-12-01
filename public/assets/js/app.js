@@ -27,75 +27,169 @@ const DEFAULT_ACTORS = [
 ];
 
 const NAV_ITEMS = [
-   { key: "inicio", label: "Inicio", href: "/index.html" },
-   {
-      key: "explorar",
-      label: "Explorar rutas",
-      href: "/views/explorar-rutas.html",
-   },
+   { key: "inicio", label: "Inicio", href: "/index.html", roles: ["*"] },
    {
       key: "explorar-hitos",
       label: "Explorar hitos",
       href: "/views/explorar-hitos.html",
+      roles: ["Visitante", "Guia"],
+      group: "Exploración",
    },
-   { key: "visor-ra", label: "Visor RA", href: "/views/visor-ra.html" },
+   {
+      key: "explorar",
+      label: "Explorar rutas",
+      href: "/views/explorar-rutas.html",
+      roles: ["Visitante", "Guia"],
+      group: "Exploración",
+   },
    {
       key: "recomendador",
       label: "Recomendador",
       href: "/views/recomendador.html",
+      roles: ["Visitante", "Guia"],
+      group: "Exploración",
    },
-   { key: "arma", label: "Arma tu ruta", href: "/views/arma-tu-ruta.html" },
+   {
+      key: "arma",
+      label: "Arma tu ruta",
+      href: "/views/arma-tu-ruta.html",
+      roles: ["Visitante", "Guia"],
+      group: "Exploración",
+   },
    {
       key: "recorrido",
       label: "Mi recorrido",
       href: "/views/mi-recorrido.html",
+      roles: ["Visitante", "Guia"],
+      group: "Exploración",
+   },
+   {
+      key: "visor-ra",
+      label: "Visor RA",
+      href: "/views/visor-ra.html",
+      roles: ["Visitante", "Guia", "Institucion"],
+      group: "Exploración",
    },
    {
       key: "reportar",
       label: "Reportar novedad",
       href: "/views/reportar-incidencia.html",
+      roles: ["Visitante", "Guia"],
    },
    {
       key: "gestion-inc",
       label: "Incidencias",
       href: "/views/gestion-incidencias.html",
+      roles: ["Institucion"],
    },
    {
       key: "admin-hitos",
-      label: "Gestión hitos",
+      label: "Gestión de hitos",
       href: "/views/admin-hitos.html",
+      roles: ["Institucion"],
+      group: "Administración",
    },
    {
       key: "admin-anclajes",
-      label: "Anclajes RA",
+      label: "Anclajes de RA",
       href: "/views/admin-anclajes.html",
+      roles: ["Institucion"],
+      group: "Administración",
    },
    {
       key: "admin-territorio",
-      label: "Territorio",
+      label: "Territorio y categorías",
       href: "/views/admin-territorio.html",
+      roles: ["Institucion"],
+      group: "Administración",
    },
    {
       key: "admin-rutas",
       label: "Rutas oficiales",
       href: "/views/admin-rutas-fijas.html",
+      roles: ["Institucion"],
+      group: "Administración",
    },
    {
       key: "admin-vias",
       label: "Vías y transporte",
       href: "/views/admin-vias-paradas.html",
+      roles: ["Institucion"],
+      group: "Administración",
    },
    {
       key: "mapa-afluencia",
-      label: "Mapa afluencia",
+      label: "Mapa de afluencia",
       href: "/views/mapa-afluencia.html",
+      roles: ["Institucion"],
+      group: "Administración",
    },
    {
       key: "reportes-m1",
-      label: "Reportes M1",
+      label: "Reportes",
       href: "/views/reportes-m1.html",
+      roles: ["Institucion"],
    },
 ];
+
+function navItemsForActor(actor) {
+   const role = (actor && actor.role) || "Visitante";
+   return NAV_ITEMS.filter(
+      (item) => item.roles.includes("*") || item.roles.includes(role),
+   );
+}
+
+function renderNavLinks(items, activeKey) {
+   const link = (it) =>
+      `<a class="rv-nav-link ${it.key === activeKey ? "active" : ""}" href="${it.href}">${it.label}</a>`;
+   const out = [];
+   const done = new Set();
+   items.forEach((it) => {
+      if (!it.group) {
+         out.push(link(it));
+         return;
+      }
+      if (done.has(it.group)) return;
+      done.add(it.group);
+      const members = items.filter((x) => x.group === it.group);
+      if (members.length === 1) {
+         out.push(link(members[0]));
+         return;
+      }
+      const active = members.some((m) => m.key === activeKey);
+      out.push(`
+        <div class="rv-nav-dd">
+          <button type="button" class="rv-nav-link rv-nav-dd-btn ${active ? "active" : ""}" aria-haspopup="true" aria-expanded="false">${it.group} ▾</button>
+          <div class="rv-nav-dd-menu">
+            ${members
+               .map(
+                  (m) =>
+                     `<a class="${m.key === activeKey ? "active" : ""}" href="${m.href}">${m.label}</a>`,
+               )
+               .join("")}
+          </div>
+        </div>`);
+   });
+   return out.join("");
+}
+
+function guardPage(allowedRoles) {
+   const actor = getActiveActor();
+   const role = (actor && actor.role) || "";
+   if (allowedRoles && !allowedRoles.includes(role)) {
+      const container = document.querySelector(".rv-container");
+      if (container) {
+         container.innerHTML = `
+            <section class="rv-card" style="max-width:720px; margin:40px auto; text-align:center;">
+              <h1 class="rv-card-title" style="font-size:1.6rem; margin-bottom:10px;">Acceso restringido</h1>
+              <p style="color:var(--ink-muted); margin-bottom:18px;">Esta sección está disponible solo para: ${allowedRoles.join(", ")}.</p>
+              <a class="btn btn-primary" href="/index.html">Ir al inicio</a>
+            </section>`;
+      }
+      return false;
+   }
+   return true;
+}
 
 function ensureFavicon() {
    if (!document.querySelector('link[rel="icon"]')) {
@@ -236,6 +330,9 @@ function badgeSeveridad(s) {
 async function renderLayout(activeKey, onActorChange) {
    ensureFavicon();
    const currentActor = getActiveActor();
+   const items = navItemsForActor(currentActor);
+   const roleLabel = (currentActor && currentActor.role) || "Usuario";
+   const actorLabel = (currentActor && currentActor.label) || "Sesión activa";
 
    const navHtml = `
     <header class="rv-navbar">
@@ -251,15 +348,16 @@ async function renderLayout(activeKey, onActorChange) {
           </div>
         </a>
         <nav class="rv-nav-links">
-          ${NAV_ITEMS.map(
-             (item) =>
-                `<a class="rv-nav-link ${item.key === activeKey ? "active" : ""}" href="${item.href}">${item.label}</a>`,
-          ).join("")}
+          ${renderNavLinks(items, activeKey)}
         </nav>
         <div class="rv-nav-right">
           <div class="rv-db-pill" id="rv-db-pill" title="Estado de la plataforma">
             <span class="rv-dot" id="rv-db-dot"></span>
             <span id="rv-db-label">Conectando...</span>
+          </div>
+          <div class="rv-actor-box" title="${escapeHtml(actorLabel)}">
+            <span class="rv-actor-name">${escapeHtml(actorLabel)}</span>
+            <span class="rv-actor-role">${escapeHtml(roleLabel)}</span>
           </div>
           <select class="rv-actor-select" id="rv-actor-select" title="Cambiar perfil activo">
             ${DEFAULT_ACTORS.map(
@@ -267,6 +365,7 @@ async function renderLayout(activeKey, onActorChange) {
                   `<option value="${a.key}" ${a.key === currentActor.key ? "selected" : ""}>${a.label}</option>`,
             ).join("")}
           </select>
+          <button type="button" class="btn btn-secondary btn-sm" id="rv-logout-btn">Salir</button>
         </div>
       </div>
     </header>
@@ -275,15 +374,43 @@ async function renderLayout(activeKey, onActorChange) {
    const host = document.getElementById("rv-navbar-host");
    if (host) host.innerHTML = navHtml;
 
+   document.querySelectorAll(".rv-nav-dd-btn").forEach((btn) => {
+      btn.addEventListener("click", (ev) => {
+         ev.stopPropagation();
+         const dd = btn.parentElement;
+         const open = !dd.classList.contains("open");
+         document
+            .querySelectorAll(".rv-nav-dd.open")
+            .forEach((d) => d.classList.remove("open"));
+         dd.classList.toggle("open", open);
+         btn.setAttribute("aria-expanded", String(open));
+      });
+   });
+   document.addEventListener("click", () => {
+      document
+         .querySelectorAll(".rv-nav-dd.open")
+         .forEach((d) => d.classList.remove("open"));
+   });
+
+   const logout = document.getElementById("rv-logout-btn");
+   if (logout) {
+      logout.addEventListener("click", () => {
+         localStorage.removeItem("rv_actor");
+         window.location.href = "/index.html";
+      });
+   }
+
    const select = document.getElementById("rv-actor-select");
    if (select) {
       select.addEventListener("change", () => {
+         if (select.dataset.synced === "1") return; // lo maneja syncRealActors
          const chosen =
             DEFAULT_ACTORS.find((a) => a.key === select.value) ||
             DEFAULT_ACTORS[0];
          setActiveActor(chosen);
          showToast(`Sesión activa: ${chosen.label}`, "info");
          if (typeof onActorChange === "function") onActorChange(chosen);
+         window.location.reload();
       });
    }
 
@@ -355,6 +482,7 @@ async function syncRealActors() {
          const matched = list.find((a) => a.key === current.key) || list[0];
          setActiveActor(matched);
          if (select) {
+            select.dataset.synced = "1";
             select.innerHTML = list
                .map(
                   (a) =>

@@ -222,6 +222,8 @@
   <script>
     let editViaId = null;
     let editParadaCod = null;
+    let viasList = [];
+    let paradasList = [];
 
     document.getElementById('tab-vias').onclick = () => {
       document.getElementById('tab-vias').classList.add('active');
@@ -240,13 +242,14 @@
     async function loadVias() {
       const q = document.getElementById('v-search').value.trim();
       const vias = await apiFetch('/api/vias' + (q ? `?search=${encodeURIComponent(q)}` : ''));
+      viasList = vias;
       document.getElementById('p-via').innerHTML = vias.map((v) => `<option value="${v.idV}">${escapeHtml(v.nombre)}</option>`).join('');
       const tbody = document.getElementById('vias-tbody');
       if (!vias.length) {
         tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No hay vías registradas.</td></tr>';
         return;
       }
-      tbody.innerHTML = vias.map((v) => `
+      tbody.innerHTML = vias.map((v, idx) => `
         <tr>
           <td class="mono">VIA-${v.idV}</td>
           <td><strong>${escapeHtml(v.nombre)}</strong><div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(v.tipo)}</div></td>
@@ -255,13 +258,18 @@
           <td>${badgeEstadoOperativo(v.estadoOperativo)}</td>
           <td>
             <div class="rv-actions-cell">
-              <button class="btn btn-secondary btn-sm" onclick='editVia(${JSON.stringify(v)})'>Editar</button>
+              <button class="btn btn-secondary btn-sm" onclick="editViaByIdx(${idx})">Editar</button>
               <button class="btn btn-danger btn-sm" onclick="delVia(${v.idV})">Eliminar</button>
             </div>
           </td>
         </tr>
       `).join('');
     }
+
+    window.editViaByIdx = (idx) => {
+      const v = viasList[idx];
+      if (v) editVia(v);
+    };
 
     window.editVia = (v) => {
       editViaId = v.idV;
@@ -337,12 +345,13 @@
     async function loadParadas() {
       const q = document.getElementById('p-search').value.trim();
       const list = await apiFetch('/api/paradas' + (q ? `?search=${encodeURIComponent(q)}` : ''));
+      paradasList = list;
       const tbody = document.getElementById('paradas-tbody');
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay paradas registradas.</td></tr>';
         return;
       }
-      tbody.innerHTML = list.map((p) => `
+      tbody.innerHTML = list.map((p, idx) => `
         <tr>
           <td class="mono">${escapeHtml(p.codPT)}</td>
           <td><strong>${escapeHtml(p.nombrePT)}</strong><div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(p.vias || '')}</div></td>
@@ -352,13 +361,23 @@
           <td>${badgeEstadoOperativo(p.estadoOperativo)}</td>
           <td>
             <div class="rv-actions-cell">
-              <button class="btn btn-secondary btn-sm" onclick='editParada(${JSON.stringify(p)})'>Editar</button>
-              <button class="btn btn-danger btn-sm" onclick='delParada(${JSON.stringify(p.codPT)})'>Eliminar</button>
+              <button class="btn btn-secondary btn-sm" onclick="editParadaByIdx(${idx})">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="delParadaByIdx(${idx})">Eliminar</button>
             </div>
           </td>
         </tr>
       `).join('');
     }
+
+    window.editParadaByIdx = (idx) => {
+      const p = paradasList[idx];
+      if (p) editParada(p);
+    };
+
+    window.delParadaByIdx = (idx) => {
+      const p = paradasList[idx];
+      if (p) delParada(p.codPT);
+    };
 
     window.editParada = (p) => {
       editParadaCod = p.codPT;

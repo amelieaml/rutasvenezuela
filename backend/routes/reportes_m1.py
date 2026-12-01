@@ -110,12 +110,24 @@ def get_rp03():
 @bp.get("/mapa-afluencia")
 def get_mapa_afluencia():
     estado = request.args.get("estado")
+    fecha_desde = request.args.get("fechaDesde")
+    fecha_hasta = request.args.get("fechaHasta")
+
     conds = []
     binds = {}
     if estado:
         conds.append("f.nombreE = :estado")
         binds["estado"] = estado
     where = f"WHERE {' AND '.join(conds)}" if conds else ""
+
+    visit_conds = []
+    if fecha_desde:
+        visit_conds.append("TRUNC(r.fechaInicio) >= TO_DATE(:fechaDesde, 'YYYY-MM-DD')")
+        binds["fechaDesde"] = fecha_desde
+    if fecha_hasta:
+        visit_conds.append("TRUNC(r.fechaInicio) <= TO_DATE(:fechaHasta, 'YYYY-MM-DD')")
+        binds["fechaHasta"] = fecha_hasta
+    visit_where = f"WHERE {' AND '.join(visit_conds)}" if visit_conds else ""
 
     rows = db.query(
         f"""
@@ -128,18 +140,24 @@ def get_mapa_afluencia():
                f.longitud AS "longitud",
                f.elevacion AS "elevacion",
                f.categorias AS "categorias",
-               NVL(SUM(a.total_visitas), 0) AS "totalVisitas",
-               NVL(MAX(c.incidencias_activas), 0) AS "incidenciasActivas"
+               NVL(a.total_visitas, 0) AS "totalVisitas",
+               NVL(c.incidencias_activas, 0) AS "incidenciasActivas"
         FROM vw_ficha_hitos f
-        LEFT JOIN vw_rp01_afluencia_hitos a
-          ON a.hito = f.nombreH AND a.parroquia = f.nombreP
-         AND a.municipio = f.nombreM AND a.estado = f.nombreE
+        LEFT JOIN (
+            SELECT sc.nombreH, sc.nombreP, sc.nombreMH AS nombreM, sc.nombreEH AS nombreE,
+                   COUNT(r.idR) AS total_visitas
+            FROM SeConformaPor sc
+            JOIN Recorrido r
+              ON r.nombreR = sc.nombreR AND r.nombreM = sc.nombreM AND r.nombreE = sc.nombreE
+            {visit_where}
+            GROUP BY sc.nombreH, sc.nombreP, sc.nombreMH, sc.nombreEH
+        ) a
+          ON a.nombreH = f.nombreH AND a.nombreP = f.nombreP
+         AND a.nombreM = f.nombreM AND a.nombreE = f.nombreE
         LEFT JOIN vw_rp02_conservacion_hitos c
           ON c.hito = f.nombreH AND c.parroquia = f.nombreP
          AND c.municipio = f.nombreM AND c.estado = f.nombreE
         {where}
-        GROUP BY f.nombreH, f.nombreP, f.nombreM, f.nombreE,
-                 f.estadoOperativo, f.latitud, f.longitud, f.elevacion, f.categorias
         ORDER BY "totalVisitas" DESC, f.nombreH ASC
         """,
         binds,

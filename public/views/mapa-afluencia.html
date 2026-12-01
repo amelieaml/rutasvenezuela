@@ -33,22 +33,62 @@
       <main class="rv-container">
          <div class="rv-breadcrumb">
             <a href="/index.html">Inicio</a> <span>/</span>
-            <span>Reportes</span> <span>/</span> <span>Mapa de afluencia</span>
+            <span>Administración</span> <span>/</span>
+            <span>Mapa de afluencia</span>
          </div>
 
-         <div class="flex-row mb-3" style="justify-content: space-between">
+         <div
+            class="flex-row mb-3"
+            style="
+               justify-content: space-between;
+               align-items: flex-end;
+               gap: 12px;
+               flex-wrap: wrap;
+            "
+         >
             <h1 style="font-size: 1.85rem; color: var(--brand-deep)">
                Mapa de afluencia
             </h1>
-            <div class="flex-row">
-               <label
-                  for="m-estado"
-                  style="font-size: 0.83rem; font-weight: 700"
-                  >Estado</label
-               >
-               <select id="m-estado" class="rv-select" style="width: 210px">
-                  <option value="">Todos</option>
-               </select>
+            <div
+               class="flex-row"
+               style="flex-wrap: wrap; align-items: flex-end"
+            >
+               <div class="rv-field" style="margin: 0">
+                  <label
+                     for="m-estado"
+                     style="font-size: 0.83rem; font-weight: 700"
+                     >Estado</label
+                  >
+                  <select id="m-estado" class="rv-select" style="width: 190px">
+                     <option value="">Todos</option>
+                  </select>
+               </div>
+               <div class="rv-field" style="margin: 0">
+                  <label
+                     for="m-desde"
+                     style="font-size: 0.83rem; font-weight: 700"
+                     >Desde</label
+                  >
+                  <input
+                     type="date"
+                     id="m-desde"
+                     class="rv-input"
+                     style="width: 160px"
+                  />
+               </div>
+               <div class="rv-field" style="margin: 0">
+                  <label
+                     for="m-hasta"
+                     style="font-size: 0.83rem; font-weight: 700"
+                     >Hasta</label
+                  >
+                  <input
+                     type="date"
+                     id="m-hasta"
+                     class="rv-input"
+                     style="width: 160px"
+                  />
+               </div>
                <button
                   type="button"
                   class="btn btn-primary btn-sm"
@@ -86,6 +126,19 @@
                   <span
                      ><i class="legend-dot" style="background: #177b57"></i
                      >Afluencia baja</span
+                  >
+                  <span
+                     ><i
+                        class="legend-dot"
+                        style="
+                           background: #fff;
+                           border: 3px solid #7c3aed;
+                           width: 13px;
+                           height: 13px;
+                           box-sizing: border-box;
+                        "
+                     ></i
+                     >Requiere restauración / cerrado</span
                   >
                </div>
             </section>
@@ -214,10 +267,23 @@
 
          async function loadMapaData() {
             const estado = document.getElementById("m-estado").value;
-            const url =
-               "/api/reportes-m1/mapa-afluencia" +
-               (estado ? `?estado=${encodeURIComponent(estado)}` : "");
-            rowsData = await apiFetch(url);
+            const desde = document.getElementById("m-desde").value;
+            const hasta = document.getElementById("m-hasta").value;
+            if (desde && hasta && desde > hasta) {
+               showToast(
+                  "El rango de fechas es inválido: 'Desde' debe ser menor o igual a 'Hasta'.",
+                  "error",
+               );
+               return;
+            }
+            const params = new URLSearchParams();
+            if (estado) params.set("estado", estado);
+            if (desde) params.set("fechaDesde", desde);
+            if (hasta) params.set("fechaHasta", hasta);
+            const qs = params.toString();
+            rowsData = await apiFetch(
+               "/api/reportes-m1/mapa-afluencia" + (qs ? `?${qs}` : ""),
+            );
             renderMarkers();
             sortAndRenderTable();
          }
@@ -242,11 +308,16 @@
                   Number(h.totalVisitas || 0),
                   maxVisitas,
                );
+               const estadoOp = String(h.estadoOperativo || "").toLowerCase();
+               const needsRestore =
+                  estadoOp === "en restauracion" ||
+                  estadoOp === "clausurado temporalmente" ||
+                  estadoOp === "cerrado permanentemente";
                const marker = L.circleMarker([lat, lon], {
                   radius: 9,
                   fillColor: color,
-                  color: "#ffffff",
-                  weight: 2,
+                  color: needsRestore ? "#7c3aed" : "#ffffff",
+                  weight: needsRestore ? 3 : 2,
                   opacity: 1,
                   fillOpacity: 0.9,
                });
@@ -254,6 +325,7 @@
                marker.bindPopup(`
           <strong>${escapeHtml(h.nombreH)}</strong><br/>
           <small>${escapeHtml(h.nombreM)}, ${escapeHtml(h.nombreE)}</small><br/>
+          <span>Estado: <b>${escapeHtml(h.estadoOperativo || "--")}</b></span><br/>
           <span>Recorridos: <b>${h.totalVisitas}</b> · Incidencias activas: <b>${h.incidenciasActivas}</b></span><br/>
           <a href="${hitoDetailUrl(h)}">Ver ficha del hito</a>
         `);
@@ -345,6 +417,7 @@
 
          (async () => {
             await renderLayout("mapa-afluencia");
+            if (!guardPage(["Institucion"])) return;
             initMap();
             try {
                await loadEstadosFilter();

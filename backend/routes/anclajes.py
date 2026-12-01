@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 from backend.db import db
+from backend.validation import parse_float
 
 bp = Blueprint("anclajes", __name__, url_prefix="/api/anclajes")
 
@@ -48,10 +49,10 @@ def listar_anclajes():
 
 @bp.get("/cercanos")
 def buscar_anclajes_cercanos():
-    lat = float(request.args.get("lat", "10.5061"))
-    lon = float(request.args.get("lon", "-66.9146"))
-    elev = float(request.args.get("elev", "920"))
-    radio_busqueda = float(request.args.get("radio", "500000"))
+    lat = parse_float(request.args.get("lat"), "lat", default=10.5061)
+    lon = parse_float(request.args.get("lon"), "lon", default=-66.9146)
+    elev = parse_float(request.args.get("elev"), "elev", default=920.0)
+    radio_busqueda = parse_float(request.args.get("radio"), "radio", default=500000.0)
 
     rows = db.query(
         """
@@ -99,14 +100,14 @@ def registrar_anclaje():
         )
         """,
         {
-            "escalaVisualizacion": float(body.get("escalaVisualizacion", 1.0)),
-            "rotacion": float(body.get("rotacion", 0.0)),
-            "azimut": float(body.get("azimut", 0.0)),
-            "latitud": float(body.get("latitud")),
-            "longitud": float(body.get("longitud")),
-            "altitud": float(body.get("altitud", 0.0)),
-            "inclinacion": float(body.get("inclinacion", 0.0)),
-            "radio": float(body.get("radio", 50.0)),
+            "escalaVisualizacion": parse_float(body.get("escalaVisualizacion"), "escalaVisualizacion", default=1.0),
+            "rotacion": parse_float(body.get("rotacion"), "rotacion", default=0.0),
+            "azimut": parse_float(body.get("azimut"), "azimut", default=0.0),
+            "latitud": parse_float(body.get("latitud"), "latitud", required=True),
+            "longitud": parse_float(body.get("longitud"), "longitud", required=True),
+            "altitud": parse_float(body.get("altitud"), "altitud", default=0.0),
+            "inclinacion": parse_float(body.get("inclinacion"), "inclinacion", default=0.0),
+            "radio": parse_float(body.get("radio"), "radio", default=50.0),
             "codRecurso3D": (body.get("codRecurso3D") or "").strip(),
             "nombreH": (body.get("nombreH") or "").strip(),
             "nombreP": (body.get("nombreP") or "").strip(),
@@ -136,11 +137,11 @@ def actualizar_anclaje(id_anclaje: int):
         """,
         {
             "idAnclaje": id_anclaje,
-            "escalaVisualizacion": float(body["escalaVisualizacion"]) if body.get("escalaVisualizacion") not in (None, "") else None,
-            "rotacion": float(body["rotacion"]) if body.get("rotacion") not in (None, "") else None,
-            "azimut": float(body["azimut"]) if body.get("azimut") not in (None, "") else None,
-            "inclinacion": float(body["inclinacion"]) if body.get("inclinacion") not in (None, "") else None,
-            "radio": float(body["radio"]) if body.get("radio") not in (None, "") else None,
+            "escalaVisualizacion": parse_float(body.get("escalaVisualizacion"), "escalaVisualizacion"),
+            "rotacion": parse_float(body.get("rotacion"), "rotacion"),
+            "azimut": parse_float(body.get("azimut"), "azimut"),
+            "inclinacion": parse_float(body.get("inclinacion"), "inclinacion"),
+            "radio": parse_float(body.get("radio"), "radio"),
             "codRecurso3D": body.get("codRecurso3D") or None,
         },
     )

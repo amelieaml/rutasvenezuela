@@ -1,84 +1,95 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mi recorrido · RutasVenezuela</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
-  <link rel="stylesheet" href="/assets/css/styles.css" />
-</head>
-<body>
-  <div id="rv-navbar-host"></div>
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Mi recorrido · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
 
-  <main class="rv-container">
-    <div class="rv-breadcrumb">
-      <a href="/index.html">Inicio</a> <span>/</span> <span>Mi recorrido</span>
-    </div>
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Mi recorrido</span>
+         </div>
 
-    <section class="rv-hero">
-      <div class="rv-hero-row">
-        <div>
-          <h1>Mi recorrido</h1>
-          <p>Acompaña tu ruta en curso paso a paso, recibe alertas de novedades en tiempo real y consulta tu historial de viajes.</p>
-        </div>
-        <div class="rv-hero-actions">
-          <a href="/views/explorar-rutas.html" class="btn btn-ghost-light">Explorar mas rutas</a>
-        </div>
-      </div>
-    </section>
+         <section class="rv-hero">
+            <div class="rv-hero-row">
+               <div>
+                  <h1>Mi recorrido</h1>
+                  <p>
+                     Acompaña tu ruta en curso paso a paso, recibe alertas de
+                     novedades en tiempo real y consulta tu historial de viajes.
+                  </p>
+               </div>
+               <div class="rv-hero-actions">
+                  <a
+                     href="/views/explorar-rutas.html"
+                     class="btn btn-ghost-light"
+                     >Explorar mas rutas</a
+                  >
+               </div>
+            </div>
+         </section>
 
-    <section class="rv-card" id="recorrido-activo-card">
-      <div class="empty-state">Cargando recorrido activo...</div>
-    </section>
+         <section class="rv-card" id="recorrido-activo-card">
+            <div class="empty-state">Cargando recorrido activo...</div>
+         </section>
 
-    <div id="alertas-tiempo-real" class="mt-4"></div>
+         <div id="alertas-tiempo-real" class="mt-4"></div>
 
-    <section class="rv-card mt-4">
-      <div class="rv-card-header">
-        <h2 class="rv-card-title">Historial de recorridos</h2>
-      </div>
-      <div class="rv-table-wrap">
-        <table class="rv-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Ruta</th>
-              <th>Visitante</th>
-              <th>Fecha inicio</th>
-              <th>Fecha fin</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="historial-tbody"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+         <section class="rv-card mt-4">
+            <div class="rv-card-header">
+               <h2 class="rv-card-title">Historial de recorridos</h2>
+            </div>
+            <div class="rv-table-wrap">
+               <table class="rv-table">
+                  <thead>
+                     <tr>
+                        <th>ID</th>
+                        <th>Ruta</th>
+                        <th>Visitante</th>
+                        <th>Fecha inicio</th>
+                        <th>Fecha fin</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                     </tr>
+                  </thead>
+                  <tbody id="historial-tbody"></tbody>
+               </table>
+            </div>
+         </section>
+      </main>
 
-  <script src="/assets/js/app.js"></script>
-  <script>
-    let completedSteps = 0;
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let completedSteps = 0;
 
-    async function loadRecorridos() {
-      const actor = getActiveActor();
-      const doc = actor.docIdentidadVis || 'V-20111222';
-      try {
-        const data = await apiFetch('/api/recorridos?docIdentidadVis=' + encodeURIComponent(doc));
-        renderActivo(data.detalleActivo, doc);
-        renderHistorial(data.recorridos);
-      } catch (err) {
-        document.getElementById('recorrido-activo-card').innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
-      }
-    }
+         async function loadRecorridos() {
+            const actor = getActiveActor();
+            const doc = actor.docIdentidadVis || "V-20111222";
+            try {
+               const data = await apiFetch(
+                  "/api/recorridos?docIdentidadVis=" + encodeURIComponent(doc),
+               );
+               renderActivo(data.detalleActivo, doc);
+               renderHistorial(data.recorridos);
+            } catch (err) {
+               document.getElementById("recorrido-activo-card").innerHTML =
+                  `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+            }
+         }
 
-    function renderActivo(det, doc) {
-      const card = document.getElementById('recorrido-activo-card');
-      const alertHost = document.getElementById('alertas-tiempo-real');
+         function renderActivo(det, doc) {
+            const card = document.getElementById("recorrido-activo-card");
+            const alertHost = document.getElementById("alertas-tiempo-real");
 
-      if (!det) {
-        alertHost.innerHTML = '';
-        card.innerHTML = `
+            if (!det) {
+               alertHost.innerHTML = "";
+               card.innerHTML = `
           <div class="rv-card-header">
             <h2 class="rv-card-title">No tienes un recorrido en curso</h2>
             <span class="badge badge-neutral">Visitante: ${escapeHtml(doc)}</span>
@@ -89,40 +100,45 @@
             <button type="submit" class="btn btn-primary">Iniciar recorrido ahora</button>
           </form>
         `;
-        apiFetch('/api/rutas').then((rutas) => {
-          const sel = document.getElementById('sel-quick-ruta');
-          if (!sel) return;
-          sel.innerHTML = rutas.map((r, i) =>
-            `<option value="${i}">${escapeHtml(r.nombreR)} (${escapeHtml(r.nombreM)})</option>`,
-          ).join('');
-          document.getElementById('form-quick-start').onsubmit = async (e) => {
-            e.preventDefault();
-            const chosen = rutas[Number(sel.value)];
-            if (!chosen) return;
-            try {
-              const res = await apiFetch('/api/recorridos/iniciar', {
-                method: 'POST',
-                body: JSON.stringify({
-                  nombreR: chosen.nombreR,
-                  nombreM: chosen.nombreM,
-                  nombreE: chosen.nombreE,
-                  docIdentidadVis: doc,
-                }),
-              });
-              showToast(res.message, 'success');
-              completedSteps = 0;
-              await loadRecorridos();
-            } catch (err) {
-              showToast(err.message, 'error');
+               apiFetch("/api/rutas").then((rutas) => {
+                  const sel = document.getElementById("sel-quick-ruta");
+                  if (!sel) return;
+                  sel.innerHTML = rutas
+                     .map(
+                        (r, i) =>
+                           `<option value="${i}">${escapeHtml(r.nombreR)} (${escapeHtml(r.nombreM)})</option>`,
+                     )
+                     .join("");
+                  document.getElementById("form-quick-start").onsubmit = async (
+                     e,
+                  ) => {
+                     e.preventDefault();
+                     const chosen = rutas[Number(sel.value)];
+                     if (!chosen) return;
+                     try {
+                        const res = await apiFetch("/api/recorridos/iniciar", {
+                           method: "POST",
+                           body: JSON.stringify({
+                              nombreR: chosen.nombreR,
+                              nombreM: chosen.nombreM,
+                              nombreE: chosen.nombreE,
+                              docIdentidadVis: doc,
+                           }),
+                        });
+                        showToast(res.message, "success");
+                        completedSteps = 0;
+                        await loadRecorridos();
+                     } catch (err) {
+                        showToast(err.message, "error");
+                     }
+                  };
+               });
+               return;
             }
-          };
-        });
-        return;
-      }
 
-      const rec = det.recorrido;
-      const hitos = det.hitos || [];
-      card.innerHTML = `
+            const rec = det.recorrido;
+            const hitos = det.hitos || [];
+            card.innerHTML = `
         <div class="rv-card-header">
           <div>
             <span class="badge badge-emerald">Recorrido activo #${rec.idR}</span>
@@ -135,59 +151,76 @@
           </div>
         </div>
         <div class="rv-grid-3 mt-3">
-          ${hitos.map((h, idx) => {
-            const done = idx < completedSteps;
-            return `
-              <div style="padding:12px 14px; border-radius:12px; border:1px solid ${done ? 'var(--emerald)' : 'var(--border)'}; background:${done ? 'var(--emerald-soft)' : '#fff'};">
+          ${hitos
+             .map((h, idx) => {
+                const done = idx < completedSteps;
+                return `
+              <div style="padding:12px 14px; border-radius:12px; border:1px solid ${done ? "var(--emerald)" : "var(--border)"}; background:${done ? "var(--emerald-soft)" : "#fff"};">
                 <div class="flex-row" style="justify-content:space-between;">
-                  <span class="badge ${done ? 'badge-emerald' : 'badge-neutral'}">${done ? `${rvIcon('check', 12)} Visitado` : `Hito ${h.orden}`}</span>
+                  <span class="badge ${done ? "badge-emerald" : "badge-neutral"}">${done ? `${rvIcon("check", 12)} Visitado` : `Hito ${h.orden}`}</span>
                   ${badgeEstadoOperativo(h.estadoOperativo)}
                 </div>
                 <strong class="mt-2" style="display:block;">${escapeHtml(h.nombreH)}</strong>
                 <small style="color:var(--ink-muted);">Parroquia ${escapeHtml(h.nombreP)}</small>
               </div>
             `;
-          }).join('')}
+             })
+             .join("")}
         </div>
       `;
 
-      document.getElementById('btn-paso-hito').onclick = () => {
-        if (completedSteps < hitos.length) {
-          completedSteps += 1;
-          showToast(`Paso registrado en ${hitos[completedSteps - 1].nombreH}`, 'success');
-          renderActivo(det, doc);
-        }
-      };
+            document.getElementById("btn-paso-hito").onclick = () => {
+               if (completedSteps < hitos.length) {
+                  completedSteps += 1;
+                  showToast(
+                     `Paso registrado en ${hitos[completedSteps - 1].nombreH}`,
+                     "success",
+                  );
+                  renderActivo(det, doc);
+               }
+            };
 
-      document.getElementById('btn-finalizar').onclick = async () => {
-        try {
-          const res = await apiFetch(`/api/recorridos/${rec.idR}/completar`, { method: 'PATCH' });
-          showToast(res.message, 'success');
-          completedSteps = 0;
-          await loadRecorridos();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      };
+            document.getElementById("btn-finalizar").onclick = async () => {
+               try {
+                  const res = await apiFetch(
+                     `/api/recorridos/${rec.idR}/completar`,
+                     { method: "PATCH" },
+                  );
+                  showToast(res.message, "success");
+                  completedSteps = 0;
+                  await loadRecorridos();
+               } catch (err) {
+                  showToast(err.message, "error");
+               }
+            };
 
-      // Alerta en tiempo real
-      if (det.alertas && det.alertas.length) {
-        alertHost.innerHTML = `
+            // Alerta en tiempo real
+            if (det.alertas && det.alertas.length) {
+               alertHost.innerHTML = `
           <section class="rv-card" style="border-color: rgba(194,59,59,0.4);">
             <h2 class="rv-card-title" style="color:var(--crimson);">Alerta en tiempo real en tu ruta</h2>
-            ${det.alertas.map((a) => `
+            ${det.alertas
+               .map(
+                  (a) => `
               <div class="rv-alert rv-alert-danger mt-2">
                 <div>
                   <strong>Incidencia #${a.numReporte} (${escapeHtml(a.nivelSeveridad)}):</strong>
                   ${escapeHtml(a.afectado)} — ${escapeHtml(a.descripcion)} (Est. resolucion: ${escapeHtml(a.fechaEstimadaResolucion)})
                 </div>
               </div>
-            `).join('')}
-            ${det.alternativas && det.alternativas.length ? `
+            `,
+               )
+               .join("")}
+            ${
+               det.alternativas && det.alternativas.length
+                  ? `
               <div class="mt-3">
                 <strong style="font-size:0.9rem;">Rutas operativas alternativas sugeridas:</strong>
                 <div class="rv-grid-2 mt-2">
-                  ${det.alternativas.slice(0, 2).map((alt) => `
+                  ${det.alternativas
+                     .slice(0, 2)
+                     .map(
+                        (alt) => `
                     <div style="padding:12px; border:1px solid var(--border); border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
                       <div>
                         <strong>${escapeHtml(alt.nombreR)}</strong>
@@ -195,53 +228,64 @@
                       </div>
                       <a class="btn btn-primary btn-sm" href="${routeDetailUrl(alt)}">Ver alternativa</a>
                     </div>
-                  `).join('')}
+                  `,
+                     )
+                     .join("")}
                 </div>
               </div>
-            ` : ''}
+            `
+                  : ""
+            }
           </section>
         `;
-      } else {
-        alertHost.innerHTML = '';
-      }
-    }
+            } else {
+               alertHost.innerHTML = "";
+            }
+         }
 
-    function renderHistorial(recorridos) {
-      const tbody = document.getElementById('historial-tbody');
-      if (!recorridos.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay recorridos registrados para este visitante.</td></tr>';
-        return;
-      }
-      tbody.innerHTML = recorridos.map((r) => `
+         function renderHistorial(recorridos) {
+            const tbody = document.getElementById("historial-tbody");
+            if (!recorridos.length) {
+               tbody.innerHTML =
+                  '<tr><td colspan="7" class="empty-state">No hay recorridos registrados para este visitante.</td></tr>';
+               return;
+            }
+            tbody.innerHTML = recorridos
+               .map(
+                  (r) => `
         <tr>
           <td class="mono">#${r.idR}</td>
           <td><strong>${escapeHtml(r.nombreR)}</strong><div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</div></td>
           <td class="mono">${escapeHtml(r.docIdentidadVis)}</td>
           <td>${escapeHtml(r.fechaInicio)}</td>
-          <td>${escapeHtml(r.fechaFin || '--')}</td>
-          <td>${r.completado === 'S' ? '<span class="badge badge-emerald">Completado</span>' : '<span class="badge badge-amber">En curso</span>'}</td>
+          <td>${escapeHtml(r.fechaFin || "--")}</td>
+          <td>${r.completado === "S" ? '<span class="badge badge-emerald">Completado</span>' : '<span class="badge badge-amber">En curso</span>'}</td>
           <td class="flex-row">
             <a class="btn btn-secondary btn-sm" href="${routeDetailUrl(r)}">Ver ruta</a>
-            ${r.completado === 'N' ? `<button class="btn btn-primary btn-sm" onclick="completarDirecto(${r.idR})">Completar</button>` : ''}
+            ${r.completado === "N" ? `<button class="btn btn-primary btn-sm" onclick="completarDirecto(${r.idR})">Completar</button>` : ""}
           </td>
         </tr>
-      `).join('');
-    }
+      `,
+               )
+               .join("");
+         }
 
-    window.completarDirecto = async (idR) => {
-      try {
-        const res = await apiFetch(`/api/recorridos/${idR}/completar`, { method: 'PATCH' });
-        showToast(res.message, 'success');
-        await loadRecorridos();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    };
+         window.completarDirecto = async (idR) => {
+            try {
+               const res = await apiFetch(`/api/recorridos/${idR}/completar`, {
+                  method: "PATCH",
+               });
+               showToast(res.message, "success");
+               await loadRecorridos();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
 
-    (async () => {
-      await renderLayout('recorrido', loadRecorridos);
-      await loadRecorridos();
-    })();
-  </script>
-</body>
+         (async () => {
+            await renderLayout("recorrido", loadRecorridos);
+            await loadRecorridos();
+         })();
+      </script>
+   </body>
 </html>

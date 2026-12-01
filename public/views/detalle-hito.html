@@ -13,21 +13,11 @@
   <main class="rv-container">
     <div class="rv-breadcrumb">
       <a href="/index.html">Inicio</a> <span>/</span>
+      <span>Exploración</span> <span>/</span>
       <a href="/views/explorar-hitos.html">Hitos</a> <span>/</span>
       <span id="bc-hito">Ficha de hito</span>
     </div>
 
-    <section class="rv-card mb-3">
-      <div class="rv-field">
-        <label for="sel-hito-nav">Explorar otro hito registrado</label>
-        <div class="rv-inline-group">
-          <select id="sel-hito-nav" class="rv-select"></select>
-          <button class="btn btn-primary btn-sm" id="btn-ir-hito">Cargar ficha</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ENCABEZADO HERO (P-05) -->
     <section class="rv-hero">
       <div class="rv-hero-row">
         <div>
@@ -38,13 +28,13 @@
         <div class="rv-hero-actions">
           <a class="btn btn-accent" id="btn-agregar-dinamica" href="/views/arma-tu-ruta.html">Agregar a ruta dinámica</a>
           <a class="btn btn-ghost-light" id="btn-reportar-hito" href="/views/reportar-incidencia.html">Reportar incidencia</a>
+          <a class="btn btn-secondary" id="btn-evaluar-hito" href="#" aria-disabled="true" title="Disponible cuando P-11 (Evaluar recorrido) esté implementada" style="pointer-events:none; opacity:0.65;">Evaluar este hito</a>
         </div>
       </div>
     </section>
 
-    <div id="hito-incidencias"></div>
+    <div id="hito-incidencias-top"></div>
 
-    <!-- BLOQUE INFORMACIÓN: HORARIO + COORDENADAS Y ELEVACIÓN (P-05) -->
     <section class="rv-card mb-3">
       <h2 class="rv-card-title mb-3">Información</h2>
       <div class="rv-grid-2">
@@ -69,7 +59,6 @@
       </div>
     </section>
 
-    <!-- BLOQUE REALIDAD AUMENTADA (P-05) -->
     <section class="rv-card mb-3">
       <div class="flex-row" style="justify-content:space-between;">
         <div>
@@ -80,7 +69,23 @@
       </div>
     </section>
 
-    <!-- RUTAS QUE LO INCLUYEN (P-05) -->
+    <section class="rv-card mb-3">
+      <h2 class="rv-card-title mb-3">Eventos en este hito</h2>
+      <div class="rv-table-wrap">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Descripción</th>
+              <th>Fecha inicio</th>
+              <th>Fecha fin</th>
+            </tr>
+          </thead>
+          <tbody id="hito-eventos"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="rv-card mb-3">
       <h2 class="rv-card-title mb-3">Rutas que lo incluyen</h2>
       <div class="rv-table-wrap">
@@ -100,7 +105,6 @@
       </div>
     </section>
 
-    <!-- PARADAS DE TRANSPORTE CERCANAS (P-05) -->
     <section class="rv-card mb-3">
       <h2 class="rv-card-title mb-3">Paradas de transporte cercanas</h2>
       <div class="rv-table-wrap">
@@ -119,18 +123,70 @@
         </table>
       </div>
     </section>
+
+    <section class="rv-card mb-3">
+      <h2 class="rv-card-title mb-3">Incidencias activas</h2>
+      <div id="hito-incidencias" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
+
+    <section class="rv-card mb-3">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">Valoraciones</h2>
+        <span id="hito-val-count" style="font-size:0.86rem; color:var(--ink-muted);">0 evaluaciones</span>
+      </div>
+      <div class="rv-grid-3 mb-3">
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="hito-val-prom">--</div>
+          <div class="rv-stat-label">Puntuación promedio</div>
+        </div>
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="hito-val-seg">--</div>
+          <div class="rv-stat-label">Seguridad percibida</div>
+        </div>
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="hito-val-total">0</div>
+          <div class="rv-stat-label">Total evaluaciones</div>
+        </div>
+      </div>
+      <div id="hito-val-lista" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </section>
   </main>
 
   <script src="/assets/js/app.js"></script>
   <script>
-    let catalogHitos = [];
+    function fmtFecha(val) {
+      if (!val) return '--';
+      const s = String(val);
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : escapeHtml(s);
+    }
 
-    async function loadHitosSelector() {
-      catalogHitos = await apiFetch('/api/hitos');
-      const sel = document.getElementById('sel-hito-nav');
-      sel.innerHTML = catalogHitos.map((h, idx) =>
-        `<option value="${idx}">${escapeHtml(h.nombreH)} — ${escapeHtml(h.nombreP)}, ${escapeHtml(h.nombreM)}</option>`,
-      ).join('');
+    function renderValoraciones(data) {
+      const valoraciones = data.valoraciones || data.evaluaciones || [];
+      const total = Number(data.valoracionesResumen?.total ?? data.totalEvaluaciones ?? valoraciones.length ?? 0);
+      const prom = data.valoracionesResumen?.promedio ?? data.promedioValoracion;
+      const seg = data.valoracionesResumen?.seguridadPromedio ?? data.seguridadPromedio;
+      document.getElementById('hito-val-count').textContent = `${total} evaluaciones`;
+      document.getElementById('hito-val-total').textContent = String(total);
+      document.getElementById('hito-val-prom').textContent = prom == null ? '--' : Number(prom).toFixed(1);
+      document.getElementById('hito-val-seg').textContent = seg == null ? '--' : Number(seg).toFixed(1);
+      const box = document.getElementById('hito-val-lista');
+      if (!valoraciones.length) {
+        box.innerHTML = '<div class="empty-state">Aún no hay valoraciones para este hito.</div>';
+        return;
+      }
+      box.innerHTML = valoraciones.map((v) => `
+        <article class="rv-card" style="padding:14px; background:var(--bg-sand);">
+          <div class="flex-row" style="justify-content:space-between; margin-bottom:6px;">
+            <strong style="font-size:0.86rem;">${fmtFecha(v.fecha || v.fechaEvaluacion)}</strong>
+            <span class="badge badge-emerald">Recorrido verificado</span>
+          </div>
+          <div style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:6px;">
+            Estrellas: ${escapeHtml(String(v.calificacion ?? v.estrellas ?? '--'))} · Seguridad: ${escapeHtml(String(v.seguridad ?? v.seguridadPercibida ?? '--'))}
+          </div>
+          <div style="font-size:0.9rem;">${escapeHtml(v.opinion || v.comentario || 'Sin comentario.')}</div>
+        </article>
+      `).join('');
     }
 
     async function loadHitoDetail(hitoObj) {
@@ -156,9 +212,6 @@
         document.getElementById('hito-badges').innerHTML = `
           ${badgeEstadoOperativo(h.estadoOperativo)}
           ${catBadges}
-          <span class="badge ${h.libreAcceso === 'S' ? 'badge-emerald' : 'badge-amber'}">
-            ${h.libreAcceso === 'S' ? 'Libre acceso' : 'Acceso con horario'}
-          </span>
         `;
 
         document.getElementById('hito-horarios').innerHTML = data.horarios.length
@@ -183,73 +236,103 @@
           : 'Este hito aún no posee puntos de anclaje 3D configurados.';
 
         const visorParams = new URLSearchParams({
-          lat: h.latitud,
-          lon: h.longitud,
-          elev: h.elevacion || 0,
-          nombreH: h.nombreH,
+          lat: h.latitud, lon: h.longitud, elev: h.elevacion || 0, nombreH: h.nombreH,
         });
         document.getElementById('btn-ver-visor-ra').href = `/views/visor-ra.html?${visorParams.toString()}`;
 
-        document.getElementById('hito-incidencias').innerHTML = data.incidencias.length
-          ? data.incidencias.map((i) => `
-              <div class="rv-alert ${i.nivelSeveridad === 'critico' ? 'rv-alert-danger' : 'rv-alert-warning'}">
-                <div>
-                  <strong>Incidencia #${i.numReporte} (${escapeHtml(i.nivelSeveridad)} · ${escapeHtml(i.estadoOperativo)}):</strong>
-                  ${escapeHtml(i.descripcion)} (Resolución estimada: ${escapeHtml(i.fechaEstimadaResolucion)})
-                </div>
-              </div>
-            `).join('')
-          : '';
+        const addParams = new URLSearchParams({ addHito: h.nombreH, addP: h.nombreP, addM: h.nombreM, addE: h.nombreE });
+        document.getElementById('btn-agregar-dinamica').href = `/views/arma-tu-ruta.html?${addParams.toString()}`;
 
-        document.getElementById('hito-paradas').innerHTML = data.paradas.length
+        const evalParams = new URLSearchParams({ nombreH: h.nombreH, nombreP: h.nombreP, nombreM: h.nombreM, nombreE: h.nombreE });
+        const evalBtn = document.getElementById('btn-evaluar-hito');
+        evalBtn.dataset.href = `/views/evaluar-recorrido.html?${evalParams.toString()}`;
+        // Se habilita automáticamente cuando Marcello publique la vista P-11.
+        fetch('/views/evaluar-recorrido.html', { method: 'HEAD' })
+          .then((r) => {
+            if (!r.ok) return;
+            evalBtn.href = evalBtn.dataset.href;
+            evalBtn.style.pointerEvents = '';
+            evalBtn.style.opacity = '';
+            evalBtn.removeAttribute('aria-disabled');
+            evalBtn.title = 'Evaluar este hito';
+          })
+          .catch(() => {});
+
+        const incidencias = data.incidencias || [];
+        document.getElementById('hito-incidencias-top').innerHTML = incidencias
+          .filter((i) => String(i.nivelSeveridad || '').toLowerCase() === 'critico')
+          .map((i) => `
+            <div class="rv-alert rv-alert-danger mb-3">
+              <div><strong>Incidencia crítica #${i.numReporte}:</strong> ${escapeHtml(i.descripcion || '')}</div>
+            </div>
+          `).join('');
+
+        document.getElementById('hito-incidencias').innerHTML = incidencias.length
+          ? incidencias.map((i) => `
+            <div class="rv-alert ${String(i.nivelSeveridad || '').toLowerCase() === 'critico' ? 'rv-alert-danger' : 'rv-alert-warning'}">
+              <div>
+                <div class="flex-row" style="margin-bottom:4px;">${badgeSeveridad(i.nivelSeveridad || 'medio')} <strong>Incidencia #${i.numReporte}</strong></div>
+                <div>${escapeHtml(i.descripcion || '')}</div>
+                <small style="color:var(--ink-muted);">Resolución estimada: ${fmtFecha(i.fechaEstimadaResolucion)}</small>
+              </div>
+            </div>
+          `).join('')
+          : '<div class="empty-state">Sin incidencias activas.</div>';
+
+        const eventos = data.eventos || [];
+        document.getElementById('hito-eventos').innerHTML = eventos.length
+          ? eventos.map((ev) => `
+            <tr>
+              <td><strong>${escapeHtml(ev.nombre || ev.nombreEvento || '')}</strong></td>
+              <td>${escapeHtml(ev.descripcion || '')}</td>
+              <td>${fmtFecha(ev.fechaInicio)}</td>
+              <td>${fmtFecha(ev.fechaFin)}</td>
+            </tr>
+          `).join('')
+          : '<tr><td colspan="4" class="empty-state">Este hito no tiene eventos programados.</td></tr>';
+
+        document.getElementById('hito-rutas').innerHTML = (data.rutas || []).length
+          ? data.rutas.map((r) => `
+            <tr>
+              <td><strong>${escapeHtml(r.nombreR)}</strong><div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</div></td>
+              <td><span class="badge ${r.tipo === 'Fija' ? 'badge-purple' : 'badge-coral'}">${escapeHtml(r.tipo)}</span></td>
+              <td>Parada ${r.orden} de ${r.totalHitos}</td>
+              <td>${r.duracion} min</td>
+              <td>${badgeDificultad(r.nivelDificultad)}</td>
+              <td><a class="btn btn-primary btn-sm" href="${routeDetailUrl(r)}">Ver ruta</a></td>
+            </tr>
+          `).join('')
+          : '<tr><td colspan="6" class="empty-state">Ninguna ruta pasa por este hito aún.</td></tr>';
+
+        document.getElementById('hito-paradas').innerHTML = (data.paradas || []).length
           ? data.paradas.map((p) => `
-              <tr>
-                <td class="mono">${escapeHtml(p.codPT)}</td>
-                <td><strong>${escapeHtml(p.nombrePT)}</strong></td>
-                <td>${escapeHtml(p.modalidad)}</td>
-                <td>Bs. ${Number(p.tarifaBasica).toFixed(2)}</td>
-                <td>${escapeHtml(p.nivelDiscapacidad)}</td>
-                <td>${p.tiempoEstimadoMin ?? '--'} min</td>
-              </tr>
-            `).join('')
+            <tr>
+              <td class="mono">${escapeHtml(p.codPT)}</td>
+              <td><strong>${escapeHtml(p.nombrePT)}</strong></td>
+              <td>${escapeHtml(p.modalidad)}</td>
+              <td>Bs. ${Number(p.tarifaBasica).toFixed(2)}</td>
+              <td>${escapeHtml(p.nivelDiscapacidad)}</td>
+              <td>${p.tiempoEstimadoMin ?? '--'} min</td>
+            </tr>
+          `).join('')
           : '<tr><td colspan="6" class="empty-state">Aún no hay paradas cercanas vinculadas a este destino.</td></tr>';
 
-        document.getElementById('hito-rutas').innerHTML = data.rutas.length
-          ? data.rutas.map((r) => `
-              <tr>
-                <td><strong>${escapeHtml(r.nombreR)}</strong><div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</div></td>
-                <td><span class="badge ${r.tipo === 'Fija' ? 'badge-purple' : 'badge-coral'}">${escapeHtml(r.tipo)}</span></td>
-                <td>Parada ${r.orden} de ${r.totalHitos}</td>
-                <td>${r.duracion} min</td>
-                <td>${badgeDificultad(r.nivelDificultad)}</td>
-                <td><a class="btn btn-primary btn-sm" href="${routeDetailUrl(r)}">Ver ruta</a></td>
-              </tr>
-            `).join('')
-          : '<tr><td colspan="6" class="empty-state">Ninguna ruta pasa por este hito aún.</td></tr>';
+        renderValoraciones(data);
       } catch (err) {
         showToast(err.message, 'error');
       }
     }
 
-    document.getElementById('btn-ir-hito').addEventListener('click', () => {
-      const idx = Number(document.getElementById('sel-hito-nav').value);
-      if (catalogHitos[idx]) loadHitoDetail(catalogHitos[idx]);
-    });
-
     (async () => {
       await renderLayout('explorar-hitos');
       try {
-        await loadHitosSelector();
+        const catalogHitos = await apiFetch('/api/hitos');
         const qH = qs('nombreH');
         const qP = qs('nombreP');
         const qM = qs('nombreM');
         const qE = qs('nombreE');
         const target = (qH && catalogHitos.find((h) => h.nombreH === qH && h.nombreP === qP && h.nombreM === qM && h.nombreE === qE)) || catalogHitos[0];
-        if (target) {
-          const idx = catalogHitos.indexOf(target);
-          document.getElementById('sel-hito-nav').value = String(idx);
-          await loadHitoDetail(target);
-        }
+        if (target) await loadHitoDetail(target);
       } catch (err) {
         showToast(err.message, 'error');
       }

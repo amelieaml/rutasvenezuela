@@ -82,7 +82,7 @@ BEGIN
     -- Asignamos su primera categoria obligatoria (Regla 9)
     INSERT INTO Pertenece (nombreH, nombreP, nombreM, nombreE, nombreC)
         VALUES (p_nombreH, p_nombreP, p_nombreM, p_nombreE, p_nombreC);
-    COMMIT;
+    -- Sin COMMIT: el llamador controla la transaccion completa.
 EXCEPTION
     WHEN OTHERS THEN ROLLBACK;
     RAISE;
@@ -115,7 +115,7 @@ BEGIN
     IF SQL%ROWCOUNT = 0 THEN
         RAISE_APPLICATION_ERROR(-20110, 'RF-08: El hito especificado no existe.');
     END IF;
-    COMMIT;
+    -- Sin COMMIT: el llamador controla la transaccion completa.
 EXCEPTION
     WHEN OTHERS THEN ROLLBACK;
     RAISE;

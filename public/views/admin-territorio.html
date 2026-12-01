@@ -6,6 +6,23 @@
       <title>Territorio y categorías · RutasVenezuela</title>
       <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
       <link rel="stylesheet" href="/assets/css/styles.css" />
+      <style>
+         dialog.rv-dialog {
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 22px 24px;
+            width: min(440px, calc(100vw - 32px));
+            box-shadow: 0 24px 60px rgba(30, 10, 50, 0.28);
+         }
+         dialog.rv-dialog::backdrop {
+            background: rgba(30, 10, 50, 0.45);
+         }
+         .rv-form-error {
+            color: var(--crimson);
+            font-size: 0.82rem;
+            min-height: 1.1em;
+         }
+      </style>
    </head>
    <body>
       <div id="rv-navbar-host"></div>
@@ -31,13 +48,15 @@
                         Estructura jerárquica de unidades administrativas
                      </p>
                   </div>
-                  <button
-                     type="button"
-                     class="btn btn-primary btn-sm"
-                     id="btn-toggle-ter"
-                  >
-                     + Agregar unidad
-                  </button>
+               </div>
+
+               <div
+                  id="arbol-territorio"
+                  style="display: flex; flex-direction: column; gap: 14px"
+               >
+                  <div class="empty-state">
+                     Cargando estructura territorial...
+                  </div>
                </div>
 
                <form
@@ -47,59 +66,40 @@
                      background: var(--bg-sand);
                      padding: 14px;
                      border-radius: var(--radius-sm);
-                     margin-bottom: 16px;
+                     margin-top: 16px;
                   "
                >
+                  <p style="font-size: 0.82rem; color: var(--ink-muted); margin-bottom: 10px">
+                     Elija una unidad existente de la lista o escriba una nueva.
+                     Para agregar una parroquia a un municipio que ya existe,
+                     seleccione su estado y su municipio.
+                  </p>
                   <div class="rv-cols-3">
                      <div class="rv-field">
                         <label for="t-estado">Estado *</label>
-                        <input
-                           id="t-estado"
-                           class="rv-input"
-                           required
-                           placeholder="Ej. Miranda"
-                        />
+                        <input id="t-estado" class="rv-input" list="dl-estados" required placeholder="Ej. Miranda" autocomplete="off" />
+                        <datalist id="dl-estados"></datalist>
                      </div>
                      <div class="rv-field">
                         <label for="t-municipio">Municipio *</label>
-                        <input
-                           id="t-municipio"
-                           class="rv-input"
-                           required
-                           placeholder="Ej. Zamora"
-                        />
+                        <input id="t-municipio" class="rv-input" list="dl-municipios" required placeholder="Ej. Zamora" autocomplete="off" />
+                        <datalist id="dl-municipios"></datalist>
                      </div>
                      <div class="rv-field">
                         <label for="t-parroquia">Parroquia *</label>
-                        <input
-                           id="t-parroquia"
-                           class="rv-input"
-                           required
-                           placeholder="Ej. Guatire"
-                        />
+                        <input id="t-parroquia" class="rv-input" required placeholder="Ej. Guatire" autocomplete="off" />
                      </div>
                   </div>
                   <div class="flex-row mt-2" style="justify-content: flex-end">
-                     <button
-                        type="button"
-                        class="btn btn-secondary btn-sm"
-                        id="btn-cancel-ter"
-                     >
-                        Cancelar
-                     </button>
-                     <button type="submit" class="btn btn-primary btn-sm">
-                        Guardar jerarquía
-                     </button>
+                     <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-ter">Cancelar</button>
+                     <button type="submit" class="btn btn-primary btn-sm">Guardar jerarquía</button>
                   </div>
                </form>
 
-               <div
-                  id="arbol-territorio"
-                  style="display: flex; flex-direction: column; gap: 14px"
-               >
-                  <div class="empty-state">
-                     Cargando estructura territorial...
-                  </div>
+               <div class="mt-3">
+                  <button type="button" class="btn btn-secondary" id="btn-toggle-ter">
+                     Agregar estado, municipio o parroquia
+                  </button>
                </div>
             </section>
 
@@ -112,44 +112,7 @@
                         Listado de categorías utilizadas en la plataforma
                      </p>
                   </div>
-                  <button
-                     type="button"
-                     class="btn btn-primary btn-sm"
-                     id="btn-toggle-cat"
-                  >
-                     + Nueva categoría
-                  </button>
                </div>
-
-               <form
-                  id="form-categoria"
-                  style="
-                     display: none;
-                     background: var(--bg-sand);
-                     padding: 14px;
-                     border-radius: var(--radius-sm);
-                     margin-bottom: 16px;
-                  "
-               >
-                  <div class="rv-inline-group">
-                     <input
-                        id="c-nombre"
-                        class="rv-input"
-                        required
-                        placeholder="Nombre de la categoría (Ej. Arqueológico)"
-                     />
-                     <button
-                        type="button"
-                        class="btn btn-secondary btn-sm"
-                        id="btn-cancel-cat"
-                     >
-                        Cancelar
-                     </button>
-                     <button type="submit" class="btn btn-primary btn-sm">
-                        Guardar
-                     </button>
-                  </div>
-               </form>
 
                <div class="rv-table-wrap">
                   <table class="rv-table">
@@ -186,45 +149,138 @@
                      >Mostrando 0 de 0</span
                   >
                   <div class="flex-row">
-                     <label style="font-size: 0.82rem; color: var(--ink-muted)"
-                        >Filas</label
-                     >
-                     <select
-                        id="c-pag-size"
-                        class="rv-select"
-                        style="width: 74px; padding: 5px 8px"
-                     >
+                     <label style="font-size: 0.82rem; color: var(--ink-muted)">Filas</label>
+                     <select id="c-pag-size" class="rv-select" style="width: 74px; padding: 5px 8px">
                         <option value="10" selected>10</option>
                         <option value="5">5</option>
                      </select>
-                     <button
-                        type="button"
-                        class="btn btn-secondary btn-sm"
-                        id="c-prev"
-                     >
-                        Anterior
-                     </button>
-                     <button
-                        type="button"
-                        class="btn btn-secondary btn-sm"
-                        id="c-next"
-                     >
-                        Siguiente
-                     </button>
+                     <button type="button" class="btn btn-secondary btn-sm" id="c-prev">Anterior</button>
+                     <button type="button" class="btn btn-secondary btn-sm" id="c-next">Siguiente</button>
                   </div>
+               </div>
+
+               <form
+                  id="form-categoria"
+                  style="
+                     display: none;
+                     background: var(--bg-sand);
+                     padding: 14px;
+                     border-radius: var(--radius-sm);
+                     margin-top: 16px;
+                  "
+               >
+                  <div class="rv-inline-group">
+                     <input id="c-nombre" class="rv-input" required placeholder="Nombre de la categoría (Ej. Arqueológico)" />
+                     <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-cat">Cancelar</button>
+                     <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+                  </div>
+               </form>
+
+               <div class="mt-3" style="display: flex; justify-content: flex-end">
+                  <button type="button" class="btn btn-secondary" id="btn-toggle-cat">
+                     Nueva categoría
+                  </button>
                </div>
             </section>
          </div>
       </main>
+
+      <!-- Diálogo de edición (reemplaza al prompt() del navegador) -->
+      <dialog id="dlg-renombrar" class="rv-dialog">
+         <form method="dialog" id="form-renombrar" style="display: flex; flex-direction: column; gap: 12px">
+            <h2 class="rv-card-title" id="rn-titulo">Editar</h2>
+            <div class="rv-field">
+               <label for="rn-input" id="rn-label">Nuevo nombre *</label>
+               <input id="rn-input" class="rv-input" required maxlength="80" autocomplete="off" />
+            </div>
+            <div class="rv-form-error" id="rn-error" role="alert"></div>
+            <div class="flex-row" style="justify-content: flex-end">
+               <button type="button" class="btn btn-secondary" id="rn-cancelar">Cancelar</button>
+               <button type="submit" class="btn btn-primary" id="rn-guardar">Guardar</button>
+            </div>
+         </form>
+      </dialog>
 
       <script src="/assets/js/app.js"></script>
       <script>
          let categories = [];
          let catAsc = true;
          let catPage = 1;
+         let arbolData = null;
+
+         /* ---------- Diálogo de renombrado ---------- */
+         let renameCtx = null;
+         function openRename({ titulo, label, actual, validar, onSave }) {
+            renameCtx = { actual, validar, onSave };
+            document.getElementById("rn-titulo").textContent = titulo;
+            document.getElementById("rn-label").textContent = label;
+            const input = document.getElementById("rn-input");
+            input.value = actual;
+            document.getElementById("rn-error").textContent = "";
+            document.getElementById("dlg-renombrar").showModal();
+            input.focus();
+            input.select();
+         }
+         document.getElementById("rn-cancelar").onclick = () =>
+            document.getElementById("dlg-renombrar").close();
+         document.getElementById("form-renombrar").onsubmit = async (e) => {
+            e.preventDefault();
+            if (!renameCtx) return;
+            const nuevo = document.getElementById("rn-input").value.trim();
+            const err = document.getElementById("rn-error");
+            if (!nuevo) {
+               err.textContent = "El nombre no puede estar vacío.";
+               return;
+            }
+            if (nuevo === renameCtx.actual) {
+               err.textContent = "El nombre es igual al actual.";
+               return;
+            }
+            const msg = renameCtx.validar ? renameCtx.validar(nuevo) : "";
+            if (msg) {
+               err.textContent = msg;
+               return;
+            }
+            const btn = document.getElementById("rn-guardar");
+            btn.disabled = true;
+            try {
+               await renameCtx.onSave(nuevo);
+               document.getElementById("dlg-renombrar").close();
+            } catch (ex) {
+               err.textContent = ex.message;
+            } finally {
+               btn.disabled = false;
+            }
+         };
+
+         const mismo = (a, b) =>
+            String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
+         /* ---------- Árbol territorial ---------- */
+         function fillDatalists() {
+            if (!arbolData) return;
+            document.getElementById("dl-estados").innerHTML = arbolData.estados
+               .map((e) => `<option value="${escapeHtml(e.nombreE)}"></option>`)
+               .join("");
+            updateMunicipiosDatalist();
+         }
+
+         function updateMunicipiosDatalist() {
+            if (!arbolData) return;
+            const e = document.getElementById("t-estado").value.trim();
+            const muns = arbolData.municipios.filter(
+               (m) => !e || mismo(m.nombreE, e),
+            );
+            const unicos = [...new Set(muns.map((m) => m.nombreM))];
+            document.getElementById("dl-municipios").innerHTML = unicos
+               .map((m) => `<option value="${escapeHtml(m)}"></option>`)
+               .join("");
+         }
 
          async function loadArbol() {
             const data = await apiFetch("/api/territorio/arbol");
+            arbolData = data;
+            fillDatalists();
             const box = document.getElementById("arbol-territorio");
             if (!data.estados.length) {
                box.innerHTML =
@@ -232,8 +288,11 @@
                return;
             }
 
+            const editBtn = (nivel, idx, extra = "") =>
+               `<button type="button" class="btn btn-secondary btn-sm" ${extra} title="Editar ${nivel}" aria-label="Editar ${nivel}" onclick="editUnidadByIdx('${nivel}', ${idx})">✎ Editar</button>`;
+
             box.innerHTML = data.estados
-               .map((e) => {
+               .map((e, ei) => {
                   const muns = data.municipios.filter(
                      (m) => m.nombreE === e.nombreE,
                   );
@@ -241,7 +300,7 @@
           <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px;">
             <div class="flex-row" style="justify-content:space-between;">
               <strong style="color:var(--brand-deep); font-size:1rem;">${escapeHtml(e.nombreE)}</strong>
-              <button type="button" class="btn btn-secondary btn-sm" onclick='editUnidad("estado", ${JSON.stringify(e)})'>Editar</button>
+              ${editBtn("estado", ei)}
             </div>
             <div style="margin-top:8px; padding-left:16px; display:flex; flex-direction:column; gap:8px;">
               ${muns
@@ -254,7 +313,7 @@
                   <div>
                     <div class="flex-row" style="justify-content:space-between;">
                       <span style="font-weight:600; font-size:0.9rem;">Municipio ${escapeHtml(m.nombreM)}</span>
-                      <button type="button" class="btn btn-secondary btn-sm" onclick='editUnidad("municipio", ${JSON.stringify(m)})'>Editar</button>
+                      ${editBtn("municipio", data.municipios.indexOf(m))}
                     </div>
                     <div style="margin-top:4px; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
                       ${parrs
@@ -262,7 +321,7 @@
                             (p) => `
                         <div class="flex-row" style="justify-content:space-between; font-size:0.85rem; color:var(--ink-muted);">
                           <span>Parroquia ${escapeHtml(p.nombreP)}</span>
-                          <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px;" onclick='editUnidad("parroquia", ${JSON.stringify(p)})'>Editar</button>
+                          ${editBtn("parroquia", data.parroquias.indexOf(p), 'style="padding:3px 9px;"')}
                         </div>
                       `,
                          )
@@ -279,32 +338,81 @@
                .join("");
          }
 
-         window.editUnidad = async (nivel, obj) => {
+         window.editUnidadByIdx = (nivel, idx) => {
+            if (!arbolData) return;
+            const lista =
+               nivel === "estado"
+                  ? arbolData.estados
+                  : nivel === "municipio"
+                    ? arbolData.municipios
+                    : arbolData.parroquias;
+            const obj = lista[idx];
+            if (obj) editUnidad(nivel, obj);
+         };
+
+         window.editUnidad = (nivel, obj) => {
             const actual =
                nivel === "estado"
                   ? obj.nombreE
                   : nivel === "municipio"
                     ? obj.nombreM
                     : obj.nombreP;
-            const nuevo = prompt(
-               `Nuevo nombre para ${nivel} (${actual}):`,
+
+            // Duplicados dentro del mismo ámbito (la clave es compuesta, RF-02)
+            const validar = (nuevo) => {
+               if (nivel === "estado") {
+                  return arbolData.estados.some((e) => mismo(e.nombreE, nuevo))
+                     ? "Ya existe un estado con ese nombre."
+                     : "";
+               }
+               if (nivel === "municipio") {
+                  return arbolData.municipios.some(
+                     (m) => m.nombreE === obj.nombreE && mismo(m.nombreM, nuevo),
+                  )
+                     ? `Ya existe ese municipio en ${obj.nombreE}.`
+                     : "";
+               }
+               return arbolData.parroquias.some(
+                  (p) =>
+                     p.nombreE === obj.nombreE &&
+                     p.nombreM === obj.nombreM &&
+                     mismo(p.nombreP, nuevo),
+               )
+                  ? `Ya existe esa parroquia en el municipio ${obj.nombreM}.`
+                  : "";
+            };
+
+            const ctx =
+               nivel === "estado"
+                  ? ""
+                  : nivel === "municipio"
+                    ? ` (${obj.nombreE})`
+                    : ` (${obj.nombreM}, ${obj.nombreE})`;
+
+            openRename({
+               titulo: `Editar ${nivel}${ctx}`,
+               label: `Nuevo nombre del ${nivel} *`,
                actual,
-            );
-            if (!nuevo || nuevo.trim() === actual) return;
-            try {
-               const res = await apiFetch(`/api/territorio/${nivel}`, {
-                  method: "PATCH",
-                  body: JSON.stringify({ ...obj, actual, nuevo: nuevo.trim() }),
-               });
-               showToast(res.message, "success");
-               await loadArbol();
-            } catch (err) {
-               showToast(err.message, "error");
-            }
+               validar,
+               onSave: async (nuevo) => {
+                  const res = await apiFetch(`/api/territorio/${nivel}`, {
+                     method: "PATCH",
+                     body: JSON.stringify({ ...obj, actual, nuevo }),
+                  });
+                  showToast(res.message, "success");
+                  await loadArbol();
+               },
+            });
          };
 
+         /* ---------- Categorías ---------- */
          async function loadCategories() {
-            categories = await apiFetch("/api/territorio/categorias");
+            const data = await apiFetch("/api/territorio/categorias");
+            // Código estable: se asigna según el orden original recibido, no según el orden de la tabla
+            categories = data.map((c, i) => ({
+               ...c,
+               _cod: `CAT-${String(i + 1).padStart(3, "0")}`,
+            }));
             renderCategories();
          }
 
@@ -343,10 +451,10 @@
                .map(
                   (c, idx) => `
         <tr>
-          <td class="mono">CAT-${String(start + idx + 1).padStart(3, "0")}</td>
+          <td class="mono">${c._cod}</td>
           <td><strong>${escapeHtml(c.nombreC)}</strong></td>
           <td>
-            <button type="button" class="btn btn-secondary btn-sm" onclick='editCat(${JSON.stringify(c.nombreC)})'>Editar</button>
+            <button type="button" class="btn btn-secondary btn-sm" title="Editar categoría" aria-label="Editar categoría" onclick="editCatByIdx(${start + idx})">✎ Editar</button>
           </td>
         </tr>
       `,
@@ -354,28 +462,42 @@
                .join("");
          }
 
-         window.editCat = async (actual) => {
-            const nuevo = prompt(`Renombrar categoría (${actual}):`, actual);
-            if (!nuevo || nuevo.trim() === actual) return;
-            try {
-               const res = await apiFetch("/api/territorio/categorias", {
-                  method: "PATCH",
-                  body: JSON.stringify({ actual, nuevo: nuevo.trim() }),
-               });
-               showToast(res.message, "success");
-               await loadCategories();
-            } catch (err) {
-               showToast(err.message, "error");
-            }
+         window.editCatByIdx = (idx) => {
+            const c = categories[idx];
+            if (c) editCat(c.nombreC);
          };
 
+         window.editCat = (actual) => {
+            openRename({
+               titulo: "Renombrar categoría",
+               label: "Nuevo nombre de la categoría *",
+               actual,
+               validar: (nuevo) =>
+                  categories.some((c) => mismo(c.nombreC, nuevo))
+                     ? "Ya existe una categoría con ese nombre."
+                     : "",
+               onSave: async (nuevo) => {
+                  const res = await apiFetch("/api/territorio/categorias", {
+                     method: "PATCH",
+                     body: JSON.stringify({ actual, nuevo }),
+                  });
+                  showToast(res.message, "success");
+                  await loadCategories();
+               },
+            });
+         };
+
+         /* ---------- Formularios de alta ---------- */
          document.getElementById("btn-toggle-ter").onclick = () => {
             const f = document.getElementById("form-territorio");
             f.style.display = f.style.display === "none" ? "block" : "none";
+            if (f.style.display === "block")
+               document.getElementById("t-estado").focus();
          };
          document.getElementById("btn-cancel-ter").onclick = () => {
             document.getElementById("form-territorio").style.display = "none";
          };
+         document.getElementById("t-estado").addEventListener("input", updateMunicipiosDatalist);
          document.getElementById("form-territorio").onsubmit = async (e) => {
             e.preventDefault();
             try {
@@ -383,18 +505,13 @@
                   method: "POST",
                   body: JSON.stringify({
                      nombreE: document.getElementById("t-estado").value.trim(),
-                     nombreM: document
-                        .getElementById("t-municipio")
-                        .value.trim(),
-                     nombreP: document
-                        .getElementById("t-parroquia")
-                        .value.trim(),
+                     nombreM: document.getElementById("t-municipio").value.trim(),
+                     nombreP: document.getElementById("t-parroquia").value.trim(),
                   }),
                });
                showToast(res.message, "success");
                document.getElementById("form-territorio").reset();
-               document.getElementById("form-territorio").style.display =
-                  "none";
+               document.getElementById("form-territorio").style.display = "none";
                await loadArbol();
             } catch (err) {
                showToast(err.message, "error");
@@ -404,18 +521,23 @@
          document.getElementById("btn-toggle-cat").onclick = () => {
             const f = document.getElementById("form-categoria");
             f.style.display = f.style.display === "none" ? "block" : "none";
+            if (f.style.display === "block")
+               document.getElementById("c-nombre").focus();
          };
          document.getElementById("btn-cancel-cat").onclick = () => {
             document.getElementById("form-categoria").style.display = "none";
          };
          document.getElementById("form-categoria").onsubmit = async (e) => {
             e.preventDefault();
+            const nombre = document.getElementById("c-nombre").value.trim();
+            if (categories.some((c) => mismo(c.nombreC, nombre))) {
+               showToast("Ya existe una categoría con ese nombre.", "error");
+               return;
+            }
             try {
                const res = await apiFetch("/api/territorio/categorias", {
                   method: "POST",
-                  body: JSON.stringify({
-                     nombreC: document.getElementById("c-nombre").value.trim(),
-                  }),
+                  body: JSON.stringify({ nombreC: nombre }),
                });
                showToast(res.message, "success");
                document.getElementById("form-categoria").reset();
@@ -443,6 +565,7 @@
 
          (async () => {
             await renderLayout("admin-territorio");
+            if (!guardPage(["Institucion"])) return;
             try {
                await Promise.all([loadArbol(), loadCategories()]);
             } catch (err) {

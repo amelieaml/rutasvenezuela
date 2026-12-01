@@ -18,7 +18,6 @@
          </div>
 
          <div class="rv-grid-split">
-            <!-- TABLA IZQUIERDA DE HITOS (P-20) -->
             <section class="rv-card">
                <div class="rv-card-header">
                   <h1 class="rv-card-title" style="font-size: 1.5rem">
@@ -29,7 +28,7 @@
                      class="btn btn-primary btn-sm"
                      id="btn-nuevo-hito"
                   >
-                     + Nuevo hito
+                     + Agregar hito
                   </button>
                </div>
 
@@ -37,18 +36,19 @@
                   class="flex-row mb-3"
                   style="justify-content: space-between"
                >
-                  <input
-                     id="h-search"
-                     class="rv-input"
-                     style="max-width: 300px"
-                     placeholder="Buscar hitos..."
-                  />
+                  <div class="rv-inline-group" style="max-width: 520px">
+                     <input
+                        id="h-search"
+                        class="rv-input"
+                        placeholder="Buscar por nombre, municipio, parroquia o categoría..."
+                     />
+                  </div>
                   <select
                      id="h-filter-estado"
                      class="rv-select"
                      style="max-width: 220px"
                   >
-                     <option value="">Todos los estados</option>
+                     <option value="">Estado operativo: Todos</option>
                      <option value="disponible">Disponible</option>
                      <option value="en restauracion">En restauración</option>
                      <option value="clausurado temporalmente">
@@ -64,7 +64,6 @@
                   <table class="rv-table">
                      <thead>
                         <tr>
-                           <th>Código</th>
                            <th
                               style="cursor: pointer"
                               onclick="sortAdminHitos('nombreH')"
@@ -89,12 +88,12 @@
                            >
                               Estado operativo ⇅
                            </th>
-                           <th style="width: 155px">Acciones</th>
+                           <th style="width: 160px">Acciones</th>
                         </tr>
                      </thead>
                      <tbody id="admin-hitos-tbody">
                         <tr>
-                           <td colspan="6" class="empty-state">
+                           <td colspan="5" class="empty-state">
                               Cargando hitos...
                            </td>
                         </tr>
@@ -116,14 +115,17 @@
                      >Mostrando 0 de 0</span
                   >
                   <div class="flex-row">
+                     <label style="font-size: 0.82rem; color: var(--ink-muted)"
+                        >Filas</label
+                     >
                      <select
                         id="ah-pag-size"
                         class="rv-select"
-                        style="width: 78px; padding: 5px 8px"
+                        style="width: 74px; padding: 5px 8px"
                      >
-                        <option value="5" selected>5 filas</option>
-                        <option value="10">10 filas</option>
-                        <option value="20">20 filas</option>
+                        <option value="10" selected>10</option>
+                        <option value="5">5</option>
+                        <option value="20">20</option>
                      </select>
                      <button
                         type="button"
@@ -143,9 +145,9 @@
                </div>
             </section>
 
-            <!-- PANEL DERECHO: NUEVO / EDITAR HITO (P-20) -->
             <aside class="rv-card">
                <h2 class="rv-card-title mb-3" id="h-form-title">Nuevo hito</h2>
+
                <form
                   id="form-hito"
                   style="display: flex; flex-direction: column; gap: 12px"
@@ -156,31 +158,25 @@
                         id="h-nombre"
                         class="rv-input"
                         required
-                        placeholder="Nombre oficial del hito"
+                        placeholder="Ej. Plaza Bolívar"
                      />
-                     <small>Nombre oficial del hito</small>
                   </div>
 
                   <div class="rv-field">
-                     <label for="h-categoria">Categoría *</label>
-                     <select
-                        id="h-categoria"
-                        class="rv-select"
-                        required
-                     ></select>
-                     <small>Selecciona la categoría principal</small>
-                  </div>
-
-                  <div class="rv-field">
-                     <label for="h-estado-ter">Estado *</label>
-                     <select
-                        id="h-estado-ter"
-                        class="rv-select"
-                        required
-                     ></select>
+                     <label>Categoría(s) *</label>
+                     <div id="h-categorias-list" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow:auto; padding:10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-sand);"></div>
+                     <small>Seleccione una o varias categorías (RF-03).</small>
                   </div>
 
                   <div class="rv-cols-2">
+                     <div class="rv-field">
+                        <label for="h-estado-ter">Estado (territorio) *</label>
+                        <select
+                           id="h-estado-ter"
+                           class="rv-select"
+                           required
+                        ></select>
+                     </div>
                      <div class="rv-field">
                         <label for="h-municipio">Municipio *</label>
                         <select
@@ -189,24 +185,27 @@
                            required
                         ></select>
                      </div>
-                     <div class="rv-field">
-                        <label for="h-parroquia">Parroquia *</label>
-                        <select
-                           id="h-parroquia"
-                           class="rv-select"
-                           required
-                        ></select>
-                     </div>
                   </div>
 
-                  <div class="rv-cols-3">
+                  <div class="rv-field">
+                     <label for="h-parroquia">Parroquia *</label>
+                     <select
+                        id="h-parroquia"
+                        class="rv-select"
+                        required
+                     ></select>
+                  </div>
+
+                  <div class="rv-cols-2">
                      <div class="rv-field">
                         <label for="h-lat">Latitud *</label>
                         <input
                            type="number"
-                           step="0.000001"
+                           step="any"
                            id="h-lat"
                            class="rv-input"
+                           min="-90"
+                           max="90"
                            value="10.506100"
                            required
                         />
@@ -215,23 +214,25 @@
                         <label for="h-lon">Longitud *</label>
                         <input
                            type="number"
-                           step="0.000001"
+                           step="any"
                            id="h-lon"
                            class="rv-input"
+                           min="-180"
+                           max="180"
                            value="-66.914600"
                            required
                         />
                      </div>
-                     <div class="rv-field">
-                        <label for="h-elev">Elevación</label>
-                        <input
-                           type="number"
-                           step="0.01"
-                           id="h-elev"
-                           class="rv-input"
-                           value="920"
-                        />
-                     </div>
+                  </div>
+                  <div class="rv-field">
+                     <label for="h-elev">Elevación (m s.n.m.)</label>
+                     <input
+                        type="number"
+                        step="0.01"
+                        id="h-elev"
+                        class="rv-input"
+                        placeholder="Ej. 920"
+                     />
                   </div>
 
                   <div class="rv-cols-2">
@@ -239,16 +240,11 @@
                         <label for="h-estado-op">Estado operativo *</label>
                         <select id="h-estado-op" class="rv-select">
                            <option value="disponible">Disponible</option>
-                           <option value="en restauracion">
-                              En restauración
-                           </option>
-                           <option value="clausurado temporalmente">
-                              Clausurado temporalmente
-                           </option>
-                           <option value="cerrado permanentemente">
-                              Cerrado permanentemente
-                           </option>
+                           <option value="en restauracion">En restauración</option>
+                           <option value="clausurado temporalmente">Clausurado temporalmente</option>
+                           <option value="cerrado permanentemente">Cerrado permanentemente</option>
                         </select>
+                        <small>Indica el estado actual del hito.</small>
                      </div>
                      <div class="rv-field">
                         <label for="h-libre">Libre acceso *</label>
@@ -261,38 +257,14 @@
 
                   <div
                      id="h-horario-box"
-                     style="
-                        display: none;
-                        border-top: 1px solid var(--border);
-                        padding-top: 10px;
-                     "
+                     style="display:none; border-top:1px solid var(--border); padding-top:10px;"
                   >
-                     <label style="font-size: 0.81rem; font-weight: 700"
-                        >Horario de atención (si no es libre acceso)</label
-                     >
-                     <div class="rv-cols-3 mt-2">
-                        <select id="h-dia" class="rv-select">
-                           <option value="Lunes">Lunes</option>
-                           <option value="Martes">Martes</option>
-                           <option value="Miercoles">Miercoles</option>
-                           <option value="Jueves">Jueves</option>
-                           <option value="Viernes">Viernes</option>
-                           <option value="Sabado">Sabado</option>
-                           <option value="Domingo">Domingo</option>
-                        </select>
-                        <input
-                           id="h-apertura"
-                           class="rv-input"
-                           value="08:00"
-                           placeholder="08:00"
-                        />
-                        <input
-                           id="h-cierre"
-                           class="rv-input"
-                           value="17:00"
-                           placeholder="17:00"
-                        />
+                     <div class="flex-row" style="justify-content:space-between; margin-bottom:8px;">
+                        <label style="font-size:0.81rem; font-weight:700;">Horarios de atención *</label>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-add-horario">+ Agregar franja</button>
                      </div>
+                     <small style="display:block; margin-bottom:8px; color:var(--ink-muted);">Agregue al menos una franja. La apertura debe ser anterior al cierre.</small>
+                     <div id="h-horarios-list" style="display:flex; flex-direction:column; gap:8px;"></div>
                   </div>
 
                   <div class="flex-row mt-2" style="justify-content: flex-end">
@@ -337,6 +309,51 @@
             return `<span class="badge badge-crimson">${escapeHtml(estado)}</span>`;
          }
 
+         function getSelectedCategorias() {
+            return Array.from(document.querySelectorAll('#h-categorias-list input[type="checkbox"]:checked')).map((cb) => cb.value);
+         }
+
+         function setSelectedCategorias(cats) {
+            const wanted = new Set((cats || []).map((c) => String(c).trim()).filter(Boolean));
+            document.querySelectorAll('#h-categorias-list input[type="checkbox"]').forEach((cb) => {
+               cb.checked = wanted.has(cb.value);
+            });
+         }
+
+         function addHorarioRow(h = {}) {
+            const row = document.createElement('div');
+            row.className = 'h-horario-row';
+            row.style.cssText = 'display:grid; grid-template-columns:1fr 110px 110px 36px; gap:8px; align-items:center;';
+            row.innerHTML = `
+              <select class="rv-select h-dia">
+                ${['Lunes','Martes','Miercoles','Jueves','Viernes','Sabado','Domingo'].map((d) => `<option value="${d}" ${h.dia===d?'selected':''}>${d}</option>`).join('')}
+              </select>
+              <input type="time" class="rv-input h-apertura" value="${escapeHtml(h.horaApertura || '08:00')}" required />
+              <input type="time" class="rv-input h-cierre" value="${escapeHtml(h.horaCierre || '17:00')}" required />
+              <button type="button" class="btn btn-danger btn-sm h-del" title="Quitar franja" aria-label="Quitar franja">×</button>
+            `;
+            row.querySelector('.h-del').onclick = () => {
+               row.remove();
+               if (!document.querySelectorAll('.h-horario-row').length) addHorarioRow();
+            };
+            document.getElementById('h-horarios-list').appendChild(row);
+         }
+
+         function setHorarios(horarios) {
+            const box = document.getElementById('h-horarios-list');
+            box.innerHTML = '';
+            const list = (horarios && horarios.length) ? horarios : [{ dia: 'Lunes', horaApertura: '08:00', horaCierre: '17:00' }];
+            list.forEach((h) => addHorarioRow(h));
+         }
+
+         function collectHorarios() {
+            return Array.from(document.querySelectorAll('.h-horario-row')).map((row) => ({
+               dia: row.querySelector('.h-dia').value,
+               horaApertura: row.querySelector('.h-apertura').value,
+               horaCierre: row.querySelector('.h-cierre').value,
+            }));
+         }
+
          async function initCatalogs() {
             const [arb, cats] = await Promise.all([
                apiFetch("/api/territorio/arbol"),
@@ -344,10 +361,12 @@
             ]);
             arbol = arb;
 
-            document.getElementById("h-categoria").innerHTML = cats
+            document.getElementById("h-categorias-list").innerHTML = cats
                .map(
-                  (c) =>
-                     `<option value="${escapeHtml(c.nombreC)}">${escapeHtml(c.nombreC)}</option>`,
+                  (c) => `
+                <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; font-weight:500;">
+                  <input type="checkbox" value="${escapeHtml(c.nombreC)}" /> ${escapeHtml(c.nombreC)}
+                </label>`,
                )
                .join("");
 
@@ -393,10 +412,7 @@
          }
 
          function applyFilter() {
-            const q = document
-               .getElementById("h-search")
-               .value.trim()
-               .toLowerCase();
+            const q = document.getElementById("h-search").value.trim().toLowerCase();
             const est = document.getElementById("h-filter-estado").value;
 
             filteredList = hitosList.filter((h) => {
@@ -447,40 +463,48 @@
             const tbody = document.getElementById("admin-hitos-tbody");
             if (!slice.length) {
                tbody.innerHTML =
-                  '<tr><td colspan="6" class="empty-state">No hay hitos registrados.</td></tr>';
+                  '<tr><td colspan="5" class="empty-state">No hay hitos registrados.</td></tr>';
                return;
             }
 
             tbody.innerHTML = slice
                .map(
                   (h, idx) => `
-        <tr>
-          <td class="mono">HIT-${String(start + idx + 1).padStart(3, "0")}</td>
-          <td><strong>${escapeHtml(h.nombreH)}</strong><div style="font-size:0.76rem; color:var(--ink-muted);">${escapeHtml(h.nombreP)}</div></td>
-          <td>${escapeHtml(h.categorias || "General")}</td>
-          <td>${escapeHtml(h.nombreM)}</td>
-          <td>${badgeHito(h.estadoOperativo)}</td>
-          <td>
-            <div class="rv-actions-cell">
-              <button type="button" class="btn btn-secondary btn-sm" onclick='editHito(${JSON.stringify(h)})'>Editar</button>
-              <button type="button" class="btn btn-danger btn-sm" onclick='bajaHito(${JSON.stringify(h)})'>Baja</button>
-            </div>
-          </td>
-        </tr>
-      `,
+         <tr>
+           <td><strong>${escapeHtml(h.nombreH)}</strong><div style="font-size:0.76rem; color:var(--ink-muted);">${escapeHtml(h.nombreP)}</div></td>
+           <td>${escapeHtml(h.categorias || "General")}</td>
+           <td>${escapeHtml(h.nombreM)}</td>
+           <td>${badgeHito(h.estadoOperativo)}</td>
+           <td>
+             <div class="rv-actions-cell">
+               <button type="button" class="btn btn-secondary btn-sm" title="Editar hito" aria-label="Editar hito" onclick="editHitoByIdx(${start + idx})">Editar</button>
+               <button type="button" class="btn btn-danger btn-sm" title="Dar de baja hito" aria-label="Dar de baja hito" onclick="bajaHitoByIdx(${start + idx})">Baja</button>
+             </div>
+           </td>
+         </tr>
+       `,
                )
                .join("");
          }
 
-         window.editHito = (h) => {
+         window.editHitoByIdx = (idx) => {
+            const h = filteredList[idx];
+            if (h) editHito(h);
+         };
+
+         window.bajaHitoByIdx = async (idx) => {
+            const h = filteredList[idx];
+            if (h) await bajaHito(h);
+         };
+
+         window.editHito = async (h) => {
             editKey = {
                nombreH: h.nombreH,
                nombreP: h.nombreP,
                nombreM: h.nombreM,
                nombreE: h.nombreE,
             };
-            document.getElementById("h-form-title").textContent =
-               `Editando: ${h.nombreH}`;
+            document.getElementById("h-form-title").textContent = `Editando: ${h.nombreH}`;
             document.getElementById("h-nombre").value = h.nombreH;
             document.getElementById("h-nombre").readOnly = true;
 
@@ -494,18 +518,27 @@
             document.getElementById("h-municipio").disabled = true;
             document.getElementById("h-parroquia").disabled = true;
 
-            const firstCat = (h.categorias || "").split(",")[0]?.trim();
-            if (firstCat)
-               document.getElementById("h-categoria").value = firstCat;
+            setSelectedCategorias((h.categorias || "").split(",").map((c) => c.trim()).filter(Boolean));
 
             document.getElementById("h-lat").value = h.latitud;
             document.getElementById("h-lon").value = h.longitud;
             document.getElementById("h-elev").value = h.elevacion ?? "";
             document.getElementById("h-estado-op").value = h.estadoOperativo;
             document.getElementById("h-libre").value = h.libreAcceso;
-            document.getElementById("h-horario-box").style.display =
-               h.libreAcceso === "N" ? "block" : "none";
+            document.getElementById("h-horario-box").style.display = h.libreAcceso === "N" ? "block" : "none";
             document.getElementById("btn-h-guardar").textContent = "Actualizar";
+
+            try {
+               const params = new URLSearchParams(editKey);
+               const ficha = await apiFetch('/api/hitos/ficha?' + params.toString());
+               setHorarios(ficha.horarios || []);
+               if (ficha.hito && ficha.hito.categorias) {
+                  setSelectedCategorias(String(ficha.hito.categorias).split(',').map((c) => c.trim()).filter(Boolean));
+               }
+            } catch (err) {
+               setHorarios([]);
+               showToast('No se pudieron cargar los horarios del hito para edición.', 'info');
+            }
          };
 
          function resetHitoForm() {
@@ -517,11 +550,15 @@
             document.getElementById("h-parroquia").disabled = false;
             document.getElementById("btn-h-guardar").textContent = "Guardar";
             document.getElementById("form-hito").reset();
+            setSelectedCategorias([]);
             document.getElementById("h-horario-box").style.display = "none";
+            setHorarios([{ dia: 'Lunes', horaApertura: '08:00', horaCierre: '17:00' }]);
             syncMuns();
          }
 
          window.bajaHito = async (h) => {
+            const msg = `¿Dar de baja "${h.nombreH}"?\n\nPolítica RF-10: la operación se ejecuta según la política definida para hitos que pertenecen a rutas. Si el backend impide la baja, se mostrará el motivo.`;
+            if (!confirm(msg)) return;
             try {
                const params = new URLSearchParams({
                   nombreH: h.nombreH,
@@ -542,9 +579,9 @@
          document.getElementById("h-estado-ter").onchange = syncMuns;
          document.getElementById("h-municipio").onchange = syncParrs;
          document.getElementById("h-libre").onchange = (e) => {
-            document.getElementById("h-horario-box").style.display =
-               e.target.value === "N" ? "block" : "none";
+            document.getElementById("h-horario-box").style.display = e.target.value === "N" ? "block" : "none";
          };
+         document.getElementById("btn-add-horario").onclick = () => addHorarioRow();
          document.getElementById("btn-nuevo-hito").onclick = resetHitoForm;
          document.getElementById("btn-h-cancelar").onclick = resetHitoForm;
          document.getElementById("h-search").oninput = applyFilter;
@@ -554,43 +591,46 @@
             renderAdminTable();
          };
          document.getElementById("ah-prev").onclick = () => {
-            if (page > 1) {
-               page--;
-               renderAdminTable();
-            }
+            if (page > 1) { page--; renderAdminTable(); }
          };
-         document.getElementById("ah-next").onclick = () => {
-            page++;
-            renderAdminTable();
-         };
+         document.getElementById("ah-next").onclick = () => { page++; renderAdminTable(); };
 
          document.getElementById("form-hito").onsubmit = async (e) => {
             e.preventDefault();
             const libre = document.getElementById("h-libre").value;
-            const horarios =
-               libre === "N"
-                  ? [
-                       {
-                          dia: document.getElementById("h-dia").value,
-                          horaApertura: document
-                             .getElementById("h-apertura")
-                             .value.trim(),
-                          horaCierre: document
-                             .getElementById("h-cierre")
-                             .value.trim(),
-                       },
-                    ]
-                  : [];
+            const categorias = getSelectedCategorias();
+            if (!categorias.length) {
+               showToast('Debe seleccionar al menos una categoría.', 'error');
+               return;
+            }
+            const horarios = libre === "N" ? collectHorarios() : [];
+            if (libre === "N") {
+               if (!horarios.length) {
+                  showToast('Debe indicar al menos una franja horaria cuando no es libre acceso.', 'error');
+                  return;
+               }
+               for (const h of horarios) {
+                  if (!h.dia || !h.horaApertura || !h.horaCierre) {
+                     showToast('Complete día, apertura y cierre en todas las franjas.', 'error');
+                     return;
+                  }
+                  if (h.horaApertura >= h.horaCierre) {
+                     showToast(`La hora de apertura debe ser anterior al cierre (${h.dia}).`, 'error');
+                     return;
+                  }
+               }
+            }
 
+            const elevRaw = document.getElementById("h-elev").value;
             const payload = {
                nombreH: document.getElementById("h-nombre").value.trim(),
                nombreP: document.getElementById("h-parroquia").value,
                nombreM: document.getElementById("h-municipio").value,
                nombreE: document.getElementById("h-estado-ter").value,
-               categorias: [document.getElementById("h-categoria").value],
+               categorias,
                latitud: Number(document.getElementById("h-lat").value),
                longitud: Number(document.getElementById("h-lon").value),
-               elevacion: document.getElementById("h-elev").value,
+               elevacion: elevRaw === "" ? null : Number(elevRaw),
                estadoOperativo: document.getElementById("h-estado-op").value,
                libreAcceso: libre,
                horarios,
@@ -611,8 +651,10 @@
 
          (async () => {
             await renderLayout("admin-hitos");
+            if (!guardPage(["Institucion"])) return;
             try {
                await initCatalogs();
+               setHorarios([{ dia: 'Lunes', horaApertura: '08:00', horaCierre: '17:00' }]);
                await loadAdminHitos();
             } catch (err) {
                showToast(err.message, "error");
