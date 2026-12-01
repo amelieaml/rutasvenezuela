@@ -8,6 +8,33 @@
 ALTER TRIGGER trg_parroquia_min_municipio DISABLE;
 ALTER TRIGGER trg_municipio_min_estado DISABLE;
 
+-- Limpieza defensiva de referencias de M2 hacia Hito/territorio de M1.
+-- Si M2 ya tiene datos, evita:
+--   ORA-20104 por trg_hito_politica_borrado (hito asociado a una ruta)
+--   ORA-02292 por FKs sin ON DELETE CASCADE (SeConformaPor, AllegadaA,
+--   Incidencia y Ruta -> Municipio)
+-- Se tolera ORA-00942 para poder correr este script antes de crear M2/M3.
+DECLARE
+    TYPE t_sentencias IS TABLE OF VARCHAR2(4000);
+    v_sentencias t_sentencias := t_sentencias(
+        'DELETE FROM Incidencia WHERE nombreH IS NOT NULL',
+        'DELETE FROM Recorrido',
+        'DELETE FROM Ruta',
+        'DELETE FROM AllegadaA',
+        'DELETE FROM SeConformaPor'
+    );
+BEGIN
+    FOR i IN v_sentencias.FIRST .. v_sentencias.LAST LOOP
+        BEGIN
+            EXECUTE IMMEDIATE v_sentencias(i);
+        EXCEPTION
+            WHEN OTHERS THEN
+            IF SQLCODE != -942 THEN RAISE; END IF;  -- ORA-00942: tabla no existe
+        END;
+    END LOOP;
+END;
+/
+
 DELETE FROM Hito;
 DELETE FROM Categoria;
 DELETE FROM Parroquia;
