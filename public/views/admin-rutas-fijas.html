@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rutas fijas · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span> <span>Administracion</span> <span>/</span> <span>Rutas fijas</span>
+    </div>
+
+    <section class="rv-hero">
+      <div class="rv-hero-row">
+        <div>
+          <h1>Rutas fijas</h1>
+          <p>Crea circuitos oficiales con mínimo 2 hitos, adscribe guías certificados y organiza su itinerario con seguridad.</p>
+        </div>
+        <button class="btn btn-accent" id="btn-nueva-fija">+ Nueva ruta fija</button>
+      </div>
+    </section>
+
+    <div class="rv-grid-split">
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Catalogo de rutas fijas</h2>
+          <input id="rf-search" class="rv-input" style="max-width:240px;" placeholder="Buscar ruta..." />
+        </div>
+        <div class="rv-table-wrap">
+          <table class="rv-table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Municipio</th>
+                <th>Hitos</th>
+                <th>Guias adscritos</th>
+                <th>Operativa</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="rf-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="rv-card">
+        <h2 class="rv-card-title mb-3" id="panel-rf-title">Nueva ruta fija</h2>
+
+        <form id="form-rf" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="rv-field">
+            <label for="rf-nombre">Nombre *</label>
+            <input id="rf-nombre" class="rv-input" required placeholder="Ej: Ruta Colonial de Caracas" />
+          </div>
+
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="rf-estado">Estado *</label>
+              <select id="rf-estado" class="rv-select"></select>
+            </div>
+            <div class="rv-field">
+              <label for="rf-municipio">Municipio *</label>
+              <select id="rf-municipio" class="rv-select"></select>
+            </div>
+          </div>
+
+          <div class="rv-cols-3">
+            <div class="rv-field">
+              <label for="rf-duracion">Duración (min) *</label>
+              <input type="number" id="rf-duracion" class="rv-input" value="120" min="15" required />
+            </div>
+            <div class="rv-field">
+              <label for="rf-hora">Mejor hora *</label>
+              <input id="rf-hora" class="rv-input" value="09:00" pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$" required />
+            </div>
+            <div class="rv-field">
+              <label for="rf-dificultad">Dificultad *</label>
+              <select id="rf-dificultad" class="rv-select">
+                <option value="bajo">Baja</option>
+                <option value="medio">Media</option>
+                <option value="alto">Alta</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="rv-field" id="wrap-rf-via">
+            <label for="rf-via">Vía principal *</label>
+            <select id="rf-via" class="rv-select"></select>
+          </div>
+
+          <div class="rv-field">
+            <label for="rf-guia">Guía adscrito</label>
+            <div class="rv-inline-group">
+              <select id="rf-guia" class="rv-select"></select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-adscribir-guia" style="display:none;">Adscribir</button>
+            </div>
+          </div>
+
+          <hr style="border:none; border-top:1px solid var(--border); margin:6px 0;" />
+
+          <div class="rv-field">
+            <label>Hitos de la ruta (mínimo 2)</label>
+            <div id="rf-hitos-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div class="rv-inline-group mt-2">
+              <select id="rf-add-hito-sel" class="rv-select"></select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-rf-add-hito">+ Agregar hito</button>
+            </div>
+          </div>
+
+          <div class="flex-row mt-2" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary" id="btn-rf-cancelar">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="btn-rf-guardar">Guardar ruta fija</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    let hitosCatalog = [];
+    let guiasCatalog = [];
+    let rfHitos = [];
+    let editKey = null;
+    let municipiosCatalog = [];
+    let rutasFijasList = [];
+
+    function syncRfMuns() {
+      const e = document.getElementById('rf-estado').value;
+      const muns = municipiosCatalog.filter((m) => m.nombreE === e);
+      const prev = document.getElementById('rf-municipio').value;
+      document.getElementById('rf-municipio').innerHTML = muns
+        .map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`)
+        .join('');
+      if (prev && muns.some((m) => m.nombreM === prev)) {
+        document.getElementById('rf-municipio').value = prev;
+      }
+    }
+
+    function renderRfHitos() {
+      const box = document.getElementById('rf-hitos-list');
+      if (!rfHitos.length) {
+        box.innerHTML = '<div class="empty-state" style="padding:12px;">Agrega al menos 2 hitos.</div>';
+        return;
+      }
+      box.innerHTML = rfHitos.map((h, i) => `
+        <div class="rv-timeline-item" style="padding:8px 10px;">
+          <div class="flex-row">
+            <div class="rv-order-num" style="width:26px; height:26px; font-size:0.8rem;">${i + 1}</div>
+            <div>
+              <strong style="font-size:0.88rem;">${escapeHtml(h.nombreH)}</strong>
+              <div style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(h.nombreP)}</div>
+            </div>
+          </div>
+          <div class="flex-row">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="moverRfHito(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Subir">${rvIcon('up', 13)}</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="moverRfHito(${i}, 1)" ${i === rfHitos.length - 1 ? 'disabled' : ''} title="Bajar">${rvIcon('down', 13)}</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="quitarRfHito(${i})" title="Quitar">${rvIcon('close', 13)}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.moverRfHito = async (i, dir) => {
+      const target = i + dir;
+      if (target < 0 || target >= rfHitos.length) return;
+      if (editKey) {
+        try {
+          await apiFetch('/api/rutas/hitos/reordenar', {
+            method: 'PATCH',
+            body: JSON.stringify({ ...editKey, ordenA: i + 1, ordenB: target + 1 }),
+          });
+          showToast('Itinerario reordenado correctamente.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+          return;
+        }
+      }
+      [rfHitos[i], rfHitos[target]] = [rfHitos[target], rfHitos[i]];
+      renderRfHitos();
+    };
+
+    window.quitarRfHito = async (i) => {
+      if (editKey) {
+        try {
+          await apiFetch('/api/rutas/hitos', {
+            method: 'DELETE',
+            body: JSON.stringify({ ...editKey, orden: i + 1 }),
+          });
+          showToast('Hito removido.', 'success');
+          await editarRutaFija(editKey.nombreR, editKey.nombreM, editKey.nombreE);
+          return;
+        } catch (err) {
+          showToast(err.message, 'error');
+          return;
+        }
+      }
+      rfHitos.splice(i, 1);
+      renderRfHitos();
+    };
+
+    document.getElementById('btn-rf-add-hito').addEventListener('click', async () => {
+      const h = hitosCatalog[Number(document.getElementById('rf-add-hito-sel').value)];
+      if (!h) return;
+      if (editKey) {
+        try {
+          await apiFetch('/api/rutas/hitos', {
+            method: 'POST',
+            body: JSON.stringify({
+              ...editKey,
+              nombreH: h.nombreH,
+              nombreP: h.nombreP,
+              nombreMH: h.nombreM,
+              nombreEH: h.nombreE,
+            }),
+          });
+          showToast('Hito agregado a la ruta.', 'success');
+          await editarRutaFija(editKey.nombreR, editKey.nombreM, editKey.nombreE);
+          await loadRutasFijas();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+        return;
+      }
+      if (!rfHitos.some((x) => x.nombreH === h.nombreH && x.nombreP === h.nombreP)) {
+        rfHitos.push(h);
+        renderRfHitos();
+      }
+    });
+
+    async function loadRutasFijas() {
+      const search = document.getElementById('rf-search').value.trim();
+      const params = new URLSearchParams({ tipo: 'Fija' });
+      if (search) params.set('search', search);
+      const list = await apiFetch('/api/rutas?' + params.toString());
+      rutasFijasList = list;
+      const tbody = document.getElementById('rf-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No hay rutas fijas registradas.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map((r, idx) => `
+        <tr>
+          <td><strong>${escapeHtml(r.nombreR)}</strong></td>
+          <td>${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</td>
+          <td>${r.numHitos}</td>
+          <td style="font-size:0.82rem;">${escapeHtml(r.guias || 'Sin guia')}</td>
+          <td>${r.operativa === 'S' ? '<span class="badge badge-emerald">Operativa</span>' : '<span class="badge badge-crimson">Con alerta</span>'}</td>
+          <td>
+            <div class="rv-actions-cell">
+              <a class="btn btn-secondary btn-sm" href="${routeDetailUrl(r)}">Ver</a>
+              <button class="btn btn-primary btn-sm" onclick="editarRutaFijaByIdx(${idx})">Editar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    window.editarRutaFijaByIdx = (idx) => {
+      const r = rutasFijasList[idx];
+      if (r) editarRutaFija(r.nombreR, r.nombreM, r.nombreE);
+    };
+
+    window.editarRutaFija = async (nombreR, nombreM, nombreE) => {
+      try {
+        const det = await apiFetch('/api/rutas/detalle?' + new URLSearchParams({ nombreR, nombreM, nombreE }).toString());
+        editKey = { nombreR, nombreM, nombreE };
+        document.getElementById('panel-rf-title').textContent = `Editando: ${nombreR}`;
+        document.getElementById('rf-nombre').value = det.ruta.nombreR;
+        document.getElementById('rf-nombre').readOnly = true;
+        document.getElementById('rf-estado').value = det.ruta.nombreE;
+        syncRfMuns();
+        document.getElementById('rf-municipio').value = det.ruta.nombreM;
+        document.getElementById('rf-duracion').value = det.ruta.duracion;
+        document.getElementById('rf-hora').value = det.ruta.mejorHoraInicio;
+        document.getElementById('rf-dificultad').value = det.ruta.nivelDificultad;
+        document.getElementById('wrap-rf-via').style.display = 'none';
+        document.getElementById('btn-adscribir-guia').style.display = 'inline-flex';
+        document.getElementById('btn-rf-guardar').textContent = 'Actualizar metadatos';
+        rfHitos = det.hitos.map((h) => ({ nombreH: h.nombreH, nombreP: h.nombreP, nombreM: h.nombreMH, nombreE: h.nombreEH }));
+        renderRfHitos();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    function resetFormRf() {
+      editKey = null;
+      rfHitos = [];
+      document.getElementById('panel-rf-title').textContent = 'Nueva ruta fija';
+      document.getElementById('rf-nombre').readOnly = false;
+      document.getElementById('wrap-rf-via').style.display = 'flex';
+      document.getElementById('btn-adscribir-guia').style.display = 'none';
+      document.getElementById('btn-rf-guardar').textContent = 'Guardar ruta fija';
+      document.getElementById('form-rf').reset();
+      syncRfMuns();
+      renderRfHitos();
+    }
+
+    document.getElementById('btn-nueva-fija').addEventListener('click', resetFormRf);
+    document.getElementById('btn-rf-cancelar').addEventListener('click', resetFormRf);
+    document.getElementById('rf-estado').addEventListener('change', syncRfMuns);
+    document.getElementById('rf-search').addEventListener('input', loadRutasFijas);
+
+    document.getElementById('btn-adscribir-guia').addEventListener('click', async () => {
+      if (!editKey) return;
+      const g = guiasCatalog[Number(document.getElementById('rf-guia').value)];
+      if (!g) return;
+      try {
+        const res = await apiFetch('/api/rutas/guias', {
+          method: 'POST',
+          body: JSON.stringify({ ...editKey, codLicencia: g.codLicencia, nroRegistro: g.nroRegistro }),
+        });
+        showToast(res.message, 'success');
+        await loadRutasFijas();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('form-rf').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        nombreR: document.getElementById('rf-nombre').value.trim(),
+        nombreM: document.getElementById('rf-municipio').value,
+        nombreE: document.getElementById('rf-estado').value,
+        duracion: Number(document.getElementById('rf-duracion').value),
+        mejorHoraInicio: document.getElementById('rf-hora').value.trim(),
+        nivelDificultad: document.getElementById('rf-dificultad').value,
+      };
+      try {
+        if (editKey) {
+          const res = await apiFetch('/api/rutas', { method: 'PATCH', body: JSON.stringify(body) });
+          showToast(res.message, 'success');
+        } else {
+          const guiaIdx = document.getElementById('rf-guia').value;
+          const g = guiaIdx !== '' ? guiasCatalog[Number(guiaIdx)] : null;
+          const res = await apiFetch('/api/rutas/fijas', {
+            method: 'POST',
+            body: JSON.stringify({
+              ...body,
+              idV: Number(document.getElementById('rf-via').value),
+              hitos: rfHitos,
+              codLicencia: g ? g.codLicencia : null,
+              nroRegistro: g ? g.nroRegistro : null,
+            }),
+          });
+          showToast(res.message, 'success');
+          resetFormRf();
+        }
+        await loadRutasFijas();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    (async () => {
+      await renderLayout('admin-rutas');
+      if (!guardPage(['Institucion'])) return;
+      try {
+        const [arbol, hitos, vias, guias] = await Promise.all([
+          apiFetch('/api/territorio/arbol'),
+          apiFetch('/api/hitos'),
+          apiFetch('/api/vias'),
+          apiFetch('/api/catalogos/guias'),
+        ]);
+        const estados = arbol.estados;
+        const municipios = arbol.municipios;
+        hitosCatalog = hitos;
+        guiasCatalog = guias;
+        municipiosCatalog = municipios;
+        document.getElementById('rf-estado').innerHTML = estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join('');
+        syncRfMuns();
+        document.getElementById('rf-via').innerHTML = vias.map((v) => `<option value="${v.idV}">${escapeHtml(v.nombre)}</option>`).join('');
+        document.getElementById('rf-add-hito-sel').innerHTML = hitos.map((h, i) => `<option value="${i}">${escapeHtml(h.nombreH)} (${escapeHtml(h.nombreP)})</option>`).join('');
+        document.getElementById('rf-guia').innerHTML = '<option value="">Sin guia</option>' + guias.map((g, i) => `<option value="${i}">${escapeHtml(g.codLicencia)} (${escapeHtml(g.nroRegistro)})</option>`).join('');
+        renderRfHitos();
+        await loadRutasFijas();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    })();
+  </script>
+</body>
+</html>

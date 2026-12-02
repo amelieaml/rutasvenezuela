@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reportar incidencia · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span> <span>Reportar incidencia</span>
+    </div>
+
+    <section class="rv-hero">
+      <h1>Reportar incidencia</h1>
+      <p>¿Viste algún inconveniente en un destino o carretera? Repórtalo para mantener informados a otros viajeros e instituciones.</p>
+    </section>
+
+    <div class="rv-grid-split-form-left">
+      <section class="rv-card">
+        <h2 class="rv-card-title mb-3">Nuevo reporte</h2>
+        <div class="rv-alert rv-alert-info" id="actor-info-banner"></div>
+
+        <form id="form-reportar" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="rv-field">
+            <label>Tipo de afectación *</label>
+            <div class="flex-row">
+              <label style="cursor:pointer;"><input type="radio" name="tipoAfec" value="Hito" checked /> Hito turístico</label>
+              <label style="cursor:pointer; margin-left:14px;"><input type="radio" name="tipoAfec" value="Via" /> Vía de acceso</label>
+            </div>
+          </div>
+
+          <div class="rv-field" id="wrap-hito">
+            <label for="inc-hito">Hito afectado *</label>
+            <select id="inc-hito" class="rv-select"></select>
+          </div>
+
+          <div class="rv-field" id="wrap-via" style="display:none;">
+            <label for="inc-via">Vía afectada *</label>
+            <select id="inc-via" class="rv-select"></select>
+          </div>
+
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="inc-fecha">Fecha estimada resolución *</label>
+              <input type="date" id="inc-fecha" class="rv-input" required />
+            </div>
+            <div class="rv-field">
+              <label for="inc-sev">Nivel de severidad *</label>
+              <select id="inc-sev" class="rv-select">
+                <option value="bajo">Bajo</option>
+                <option value="medio" selected>Medio</option>
+                <option value="critico">Crítico</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="rv-field">
+            <label for="inc-desc">Descripción *</label>
+            <textarea id="inc-desc" class="rv-textarea" required placeholder="Describe brevemente lo ocurrido..."></textarea>
+          </div>
+
+          <div class="flex-row" style="justify-content:flex-end;">
+            <button type="reset" class="btn btn-secondary">Cancelar</button>
+            <button type="submit" id="btn-enviar-reporte" class="btn btn-accent">Enviar reporte</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Mis reportes</h2>
+          <label style="font-size:0.82rem; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="chk-ver-todos" /> Ver todos los reportes
+          </label>
+        </div>
+        <div class="rv-table-wrap">
+          <table class="rv-table">
+            <thead>
+              <tr>
+                <th style="width:92px;">Código</th>
+                <th>Hito o vía</th>
+                <th style="width:110px;">Detección</th>
+                <th style="width:105px;">Estado</th>
+                <th style="width:90px;">Severidad</th>
+              </tr>
+            </thead>
+            <tbody id="mis-reportes-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    let hitosList = [];
+
+    function updateActorBanner() {
+      const actor = getActiveActor();
+      const isInst = actor.role === 'Institucion';
+      const isCom = actor.role.includes('Comercio');
+      const el = document.getElementById('actor-info-banner');
+      if (isCom) {
+        el.className = 'rv-alert rv-alert-danger';
+        el.innerHTML = `<div><strong>Perfil actual: ${escapeHtml(actor.label)}.</strong> Los comercios no tienen permisos para emitir reportes de incidencias (solo Visitantes, Guías e Instituciones).</div>`;
+      } else if (isInst) {
+        el.className = 'rv-alert rv-alert-info';
+        el.innerHTML = `<div><strong>Perfil actual: ${escapeHtml(actor.label)}.</strong> Como institución autorizada, tu reporte quedará confirmado y activo de inmediato.</div>`;
+      } else {
+        el.className = 'rv-alert rv-alert-info';
+        el.innerHTML = `<div><strong>Perfil actual: ${escapeHtml(actor.label)}.</strong> Tu reporte quedará en estado <strong>preliminar</strong> hasta que una institución lo verifique.</div>`;
+      }
+      const btn = document.getElementById('btn-enviar-reporte');
+      if (btn) {
+        btn.disabled = isCom;
+        btn.title = isCom ? 'Los comercios no tienen permisos para emitir reportes.' : '';
+      }
+    }
+
+    async function loadReportes() {
+      const actor = getActiveActor();
+      const verTodos = document.getElementById('chk-ver-todos').checked;
+      const url = verTodos ? '/api/incidencias' : `/api/incidencias?idUsuario=${actor.idUsuario}`;
+      const tbody = document.getElementById('mis-reportes-tbody');
+      try {
+        const list = await apiFetch(url);
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No hay reportes registrados para este usuario.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((i) => `
+          <tr>
+            <td class="mono">INC-${String(i.numReporte).padStart(3, '0')}</td>
+            <td>
+              <strong>${escapeHtml(i.afectado)}</strong>
+              <div style="font-size:0.79rem; color:var(--ink-muted); margin-top:2px;">${escapeHtml(i.descripcion)}</div>
+            </td>
+            <td>
+              <div>${escapeHtml(i.fechaDeteccion)}</div>
+              <div class="mono" style="font-size:0.76rem; color:var(--ink-muted);">${escapeHtml(i.horaDeteccion)}</div>
+            </td>
+            <td>${badgeEstadoOperativo(i.estadoOperativo)}</td>
+            <td>${badgeSeveridad(i.nivelSeveridad)}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    document.querySelectorAll('input[name="tipoAfec"]').forEach((r) => {
+      r.addEventListener('change', (e) => {
+        const esVia = e.target.value === 'Via';
+        document.getElementById('wrap-via').style.display = esVia ? 'flex' : 'none';
+        document.getElementById('wrap-hito').style.display = esVia ? 'none' : 'flex';
+      });
+    });
+
+    document.getElementById('chk-ver-todos').addEventListener('change', loadReportes);
+
+    document.getElementById('form-reportar').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const actor = getActiveActor();
+      if (actor.role.includes('Comercio')) {
+        showToast('Los comercios no tienen permisos para emitir reportes.', 'error');
+        return;
+      }
+      const tipo = document.querySelector('input[name="tipoAfec"]:checked').value;
+      const payload = {
+        tipoAfectacion: tipo,
+        descripcion: document.getElementById('inc-desc').value.trim(),
+        fechaEstimadaResolucion: document.getElementById('inc-fecha').value,
+        nivelSeveridad: document.getElementById('inc-sev').value,
+        idUsuario: actor.idUsuario,
+      };
+
+      if (tipo === 'Via') {
+        payload.idV = Number(document.getElementById('inc-via').value);
+      } else {
+        const h = hitosList[Number(document.getElementById('inc-hito').value)];
+        if (h) {
+          payload.nombreH = h.nombreH;
+          payload.nombreP = h.nombreP;
+          payload.nombreMH = h.nombreM;
+          payload.nombreEH = h.nombreE;
+        }
+      }
+
+      try {
+        const res = await apiFetch('/api/incidencias', { method: 'POST', body: JSON.stringify(payload) });
+        showToast(`${res.message} (Reporte #${res.numReporte})`, 'success');
+        document.getElementById('inc-desc').value = '';
+        await loadReportes();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    (async () => {
+      const tomorrow = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+      document.getElementById('inc-fecha').value = tomorrow;
+
+      await renderLayout('reportar', () => {
+        updateActorBanner();
+        loadReportes();
+      });
+      updateActorBanner();
+
+      try {
+        const [hitos, vias] = await Promise.all([
+          apiFetch('/api/catalogos/hitos'),
+          apiFetch('/api/vias'),
+        ]);
+        hitosList = hitos;
+        document.getElementById('inc-hito').innerHTML = hitos
+          .map((h, i) => `<option value="${i}">${escapeHtml(h.nombreH)} (${escapeHtml(h.nombreP)}, ${escapeHtml(h.nombreM)})</option>`)
+          .join('');
+        document.getElementById('inc-via').innerHTML = vias
+          .map((v) => `<option value="${v.idV}">${escapeHtml(v.nombre)} (${escapeHtml(v.estadoOperativo)})</option>`)
+          .join('');
+      } catch (_) {}
+      await loadReportes();
+    })();
+  </script>
+</body>
+</html>

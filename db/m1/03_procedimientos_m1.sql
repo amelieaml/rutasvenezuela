@@ -82,7 +82,7 @@ BEGIN
     -- Asignamos su primera categoria obligatoria (Regla 9)
     INSERT INTO Pertenece (nombreH, nombreP, nombreM, nombreE, nombreC)
         VALUES (p_nombreH, p_nombreP, p_nombreM, p_nombreE, p_nombreC);
-    COMMIT;
+    -- Sin COMMIT: el llamador controla la transaccion completa.
 EXCEPTION
     WHEN OTHERS THEN ROLLBACK;
     RAISE;
@@ -115,7 +115,7 @@ BEGIN
     IF SQL%ROWCOUNT = 0 THEN
         RAISE_APPLICATION_ERROR(-20110, 'RF-08: El hito especificado no existe.');
     END IF;
-    COMMIT;
+    -- Sin COMMIT: el llamador controla la transaccion completa.
 EXCEPTION
     WHEN OTHERS THEN ROLLBACK;
     RAISE;
@@ -160,32 +160,51 @@ CREATE OR REPLACE PROCEDURE sp_eliminar_o_baja_hito (
     p_nombreM IN Hito.nombreM%TYPE,
     p_nombreE IN Hito.nombreE%TYPE
 ) AS
+    CURSOR c_rutas_hito IS
+        SELECT nombreR
+        FROM SeConformaPor
+        WHERE nombreH = p_nombreH
+          AND nombreP = p_nombreP
+          AND nombreMH = p_nombreM
+          AND nombreEH = p_nombreE;
+
+    v_nombreR  SeConformaPor.nombreR%TYPE;
     v_en_rutas NUMBER := 0;
 BEGIN
-    SELECT COUNT(*)
-        INTO v_en_rutas
-    FROM SeConformaPor
-    WHERE nombreH = p_nombreH
-        AND nombreP = p_nombreP
-        AND nombreM = p_nombreM
-        AND nombreE = p_nombreE;
+    OPEN c_rutas_hito;
+    LOOP
+        FETCH c_rutas_hito INTO v_nombreR;
+        EXIT WHEN c_rutas_hito%NOTFOUND;
+        v_en_rutas := v_en_rutas + 1;
+    END LOOP;
+    CLOSE c_rutas_hito;
+
     IF v_en_rutas > 0 THEN
         UPDATE Hito
             SET estadoOperativo = 'cerrado permanentemente'
         WHERE nombreH = p_nombreH
-            AND nombreP = p_nombreP
-            AND nombreM = p_nombreM
-            AND nombreE = p_nombreE;
+          AND nombreP = p_nombreP
+          AND nombreM = p_nombreM
+          AND nombreE = p_nombreE;
     ELSE
         DELETE FROM Hito
         WHERE nombreH = p_nombreH
-            AND nombreP = p_nombreP
-            AND nombreM = p_nombreM
-            AND nombreE = p_nombreE;
+          AND nombreP = p_nombreP
+          AND nombreM = p_nombreM
+          AND nombreE = p_nombreE;
     END IF;
+
+    IF SQL%ROWCOUNT = 0 THEN
+        RAISE_APPLICATION_ERROR(-20112, 'RF-10: El hito especificado no existe.');
+    END IF;
+
     COMMIT;
 EXCEPTION
-    WHEN OTHERS THEN ROLLBACK;
-    RAISE;
+    WHEN OTHERS THEN
+        IF c_rutas_hito%ISOPEN THEN
+            CLOSE c_rutas_hito;
+        END IF;
+        ROLLBACK;
+        RAISE;
 END sp_eliminar_o_baja_hito;
 /
