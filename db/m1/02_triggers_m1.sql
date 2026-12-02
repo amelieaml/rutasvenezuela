@@ -1,0 +1,199 @@
+-- =====================================================================
+-- RutasVenezuela - MODULO 1: Hitos, Territorio y Realidad Aumentada
+-- Responsable: Juan Gonzalez
+-- Script 2: Triggers de integridad y reglas de negocio (M1)
+-- =====================================================================
+
+-- 1. Trigger compuesto (COMPOUND TRIGGER) en PERTENECE
+-- Garantiza la Regla 9 del Esquema Logico: todo hito debe pertenecer
+-- al menos a una categoria (1,n). Impide borrar la ultima categoria
+-- de un hito que sigue existiendo en la tabla HITO.
+CREATE OR REPLACE TRIGGER trg_pertenece_min_categoria
+FOR DELETE ON Pertenece
+COMPOUND TRIGGER
+    TYPE t_hito_rec IS RECORD (
+        nombreH Pertenece.nombreH%TYPE,
+        nombreP Pertenece.nombreP%TYPE,
+        nombreM Pertenece.nombreM%TYPE,
+        nombreE Pertenece.nombreE%TYPE
+    );
+    TYPE t_hitos_tab IS TABLE OF t_hito_rec INDEX BY PLS_INTEGER;
+    g_hitos t_hitos_tab;
+    g_idx   PLS_INTEGER := 0;
+    AFTER EACH ROW IS
+    BEGIN
+        g_idx := g_idx + 1;
+        g_hitos(g_idx).nombreH := :OLD.nombreH;
+        g_hitos(g_idx).nombreP := :OLD.nombreP;
+        g_hitos(g_idx).nombreM := :OLD.nombreM;
+        g_hitos(g_idx).nombreE := :OLD.nombreE;
+    END AFTER EACH ROW;
+    AFTER STATEMENT IS
+        v_existe_hito NUMBER;
+        v_cant_cats   NUMBER;
+    BEGIN
+        FOR i IN 1 .. g_idx LOOP
+            -- Verificamos si el hito aun existe (si se borro el hito por CASCADE, se permite)
+            SELECT COUNT(*) INTO v_existe_hito
+            FROM Hito
+            WHERE nombreH = g_hitos(i).nombreH
+                AND nombreP = g_hitos(i).nombreP
+                AND nombreM = g_hitos(i).nombreM
+                AND nombreE = g_hitos(i).nombreE;
+            IF v_existe_hito > 0 THEN
+                SELECT COUNT(*) INTO v_cant_cats
+                FROM Pertenece
+                WHERE nombreH = g_hitos(i).nombreH
+                    AND nombreP = g_hitos(i).nombreP
+                    AND nombreM = g_hitos(i).nombreM
+                    AND nombreE = g_hitos(i).nombreE;
+                IF v_cant_cats = 0 THEN
+                    RAISE_APPLICATION_ERROR(
+                        -20101,
+                        'Regla 9: El hito "' || g_hitos(i).nombreH || '" debe mantener al menos una categoria asignada.'
+                    );
+                END IF;
+            END IF;
+        END LOOP;
+    END AFTER STATEMENT;
+END trg_pertenece_min_categoria;
+/
+
+-- 2. Trigger compuesto en PARROQUIA
+-- Garantiza la Regla 6 del Esquema Logico: todo municipio debe tener
+-- al menos una parroquia (1,n) mientras exista.
+CREATE OR REPLACE TRIGGER trg_parroquia_min_municipio
+FOR DELETE ON Parroquia
+COMPOUND TRIGGER
+    TYPE t_mun_rec IS RECORD (
+        nombreM Parroquia.nombreM%TYPE,
+        nombreE Parroquia.nombreE%TYPE
+    );
+    TYPE t_mun_tab IS TABLE OF t_mun_rec INDEX BY PLS_INTEGER;
+    g_muns t_mun_tab;
+    g_idx  PLS_INTEGER := 0;
+    AFTER EACH ROW IS
+    BEGIN
+        g_idx := g_idx + 1;
+        g_muns(g_idx).nombreM := :OLD.nombreM;
+        g_muns(g_idx).nombreE := :OLD.nombreE;
+    END AFTER EACH ROW;
+    AFTER STATEMENT IS
+        v_existe_mun NUMBER;
+        v_cant_parr  NUMBER;
+    BEGIN
+        FOR i IN 1 .. g_idx LOOP
+            SELECT COUNT(*) 
+                INTO v_existe_mun
+            FROM Municipio
+            WHERE nombreM = g_muns(i).nombreM
+                AND nombreE = g_muns(i).nombreE;
+            IF v_existe_mun > 0 THEN
+                SELECT COUNT(*) 
+                    INTO v_cant_parr
+                FROM Parroquia
+                WHERE nombreM = g_muns(i).nombreM
+                    AND nombreE = g_muns(i).nombreE;
+                IF v_cant_parr = 0 THEN
+                    RAISE_APPLICATION_ERROR(
+                        -20102,
+                        'Regla 6: El municipio "' || g_muns(i).nombreM || '" (' || g_muns(i).nombreE || ') debe tener al menos una parroquia.'
+                    );
+                END IF;
+            END IF;
+        END LOOP;
+    END AFTER STATEMENT;
+END trg_parroquia_min_municipio;
+/
+
+-- 3. Trigger compuesto en MUNICIPIO
+-- Garantiza la Regla 5 del Esquema Logico: todo estado debe tener
+-- al menos un municipio (1,n) mientras exista.
+CREATE OR REPLACE TRIGGER trg_municipio_min_estado
+FOR DELETE ON Municipio
+COMPOUND TRIGGER
+    TYPE t_est_tab IS TABLE OF Municipio.nombreE%TYPE INDEX BY PLS_INTEGER;
+    g_ests t_est_tab;
+    g_idx  PLS_INTEGER := 0;
+    AFTER EACH ROW IS
+    BEGIN
+        g_idx := g_idx + 1;
+        g_ests(g_idx) := :OLD.nombreE;
+    END AFTER EACH ROW;
+    AFTER STATEMENT IS
+        v_existe_est NUMBER;
+        v_cant_mun   NUMBER;
+    BEGIN
+        FOR i IN 1 .. g_idx LOOP
+            SELECT COUNT(*) 
+                INTO v_existe_est
+            FROM Estado
+            WHERE nombreE = g_ests(i);
+            IF v_existe_est > 0 THEN
+                SELECT COUNT(*) 
+                    INTO v_cant_mun
+                FROM Municipio
+                WHERE nombreE = g_ests(i);
+                IF v_cant_mun = 0 THEN
+                    RAISE_APPLICATION_ERROR(
+                        -20103,
+                        'Regla 5: El estado "' || g_ests(i) || '" debe tener al menos un municipio registrado.'
+                    );
+                END IF;
+            END IF;
+        END LOOP;
+    END AFTER STATEMENT;
+END trg_municipio_min_estado;
+/
+
+-- 4. Trigger de politica de eliminacion de Hito (RF-10)
+-- Si el hito esta asociado a alguna ruta en SeConformaPor, impide su
+-- eliminacion fisica y exige darlo de baja logica ('cerrado permanentemente').
+CREATE OR REPLACE TRIGGER trg_hito_politica_borrado
+BEFORE DELETE ON Hito
+FOR EACH ROW
+DECLARE
+    v_en_rutas NUMBER := 0;
+BEGIN
+    SELECT COUNT(*)
+        INTO v_en_rutas
+    FROM SeConformaPor
+    WHERE nombreH = :OLD.nombreH
+        AND nombreP = :OLD.nombreP
+        AND nombreM = :OLD.nombreM
+        AND nombreE = :OLD.nombreE;
+    IF v_en_rutas > 0 THEN
+        RAISE_APPLICATION_ERROR(
+            -20104,
+            'RF-10: No se puede eliminar el hito "' || :OLD.nombreH || '" porque pertenece a ' ||
+            v_en_rutas || ' ruta(s). Debe darse de baja cambiando su estadoOperativo a "cerrado permanentemente".'
+        );
+    END IF;
+END trg_hito_politica_borrado;
+/
+
+-- 5. Trigger de validacion al registrar PuntoAnclaje (RF-04)
+-- Impide asociar nuevos recursos de realidad aumentada a un hito que
+-- ya fue cerrado permanentemente.
+CREATE OR REPLACE TRIGGER trg_anclaje_hito_activo
+BEFORE INSERT OR UPDATE OF nombreH, nombreP, nombreM, nombreE ON PuntoAnclaje
+FOR EACH ROW
+DECLARE
+    v_estado Hito.estadoOperativo%TYPE;
+BEGIN
+    SELECT estadoOperativo
+        INTO v_estado
+    FROM Hito
+    WHERE nombreH = :NEW.nombreH
+        AND nombreP = :NEW.nombreP
+        AND nombreM = :NEW.nombreM
+        AND nombreE = :NEW.nombreE;
+    IF v_estado = 'cerrado permanentemente' THEN
+        RAISE_APPLICATION_ERROR(
+            -20105,
+            'RF-04: No se puede asignar un punto de anclaje RA al hito "' || :NEW.nombreH ||
+            '" porque su estado operativo es cerrado permanentemente.'
+        );
+    END IF;
+END trg_anclaje_hito_activo;
+/
