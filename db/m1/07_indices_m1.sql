@@ -10,7 +10,8 @@ BEGIN
     FOR i IN (SELECT column_value AS nombre FROM TABLE(sys.odcivarchar2list(
                 'IDX_HITO_ESTADO_OP', 'IDX_HITO_NOMBRE_LOWER',
                 'IDX_HITO_UBICACION', 'IDX_HITO_PARROQUIA',
-                'IDX_HORARIO_HITO', 'IDX_ANCLAJE_HITO'))) LOOP
+                'IDX_HORARIO_HITO', 'IDX_ANCLAJE_HITO',
+                'IDX_ESSEDE_HITO'))) LOOP
     BEGIN
         EXECUTE IMMEDIATE 'DROP INDEX ' || i.nombre;
     EXCEPTION
@@ -41,6 +42,10 @@ CREATE INDEX idx_anclaje_hito
 -- fn_hito_disponible_hoy, que consulta Horario por hito y dia (RF-06).
 CREATE INDEX idx_horario_hito
     ON Horario (nombreH, nombreP, nombreM, nombreE, dia);
+
+-- 5. Cubre la FK esSedeDe -> Hito y las consultas de sedes por hito (Regla 8)
+CREATE INDEX idx_essede_hito
+    ON esSedeDe (nombreH, nombreP, nombreM, nombreE);
 
 -- Notas:
 -- * No se crea indice sobre estadoOperativo por su baja cardinalidad (4 valores).

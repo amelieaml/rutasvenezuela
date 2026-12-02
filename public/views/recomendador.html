@@ -91,6 +91,19 @@
       document.getElementById('rec-tiempo-lbl').textContent = `${e.target.value} min`;
     });
 
+    document.getElementById('rec-estado').addEventListener('change', syncRecMuns);
+
+    function syncRecMuns() {
+      const e = document.getElementById('rec-estado').value;
+      const muns = e ? allMun.filter((m) => m.nombreE === e) : allMun;
+      const prev = document.getElementById('rec-municipio').value;
+      document.getElementById('rec-municipio').innerHTML = '<option value="">Todos</option>' +
+        muns.map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`).join('');
+      if (prev && muns.some((m) => m.nombreM === prev)) {
+        document.getElementById('rec-municipio').value = prev;
+      }
+    }
+
     async function loadZonas() {
       try {
         const [estados, municipios] = await Promise.all([
@@ -100,8 +113,7 @@
         allMun = municipios;
         document.getElementById('rec-estado').innerHTML = '<option value="">Todos</option>' +
           estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join('');
-        document.getElementById('rec-municipio').innerHTML = '<option value="">Todos</option>' +
-          municipios.map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`).join('');
+        syncRecMuns();
       } catch (_) {}
     }
 

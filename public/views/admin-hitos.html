@@ -28,7 +28,7 @@
                      class="btn btn-primary btn-sm"
                      id="btn-nuevo-hito"
                   >
-                     + Agregar hito
+                     Nuevo hito
                   </button>
                </div>
 
@@ -43,10 +43,11 @@
                         placeholder="Buscar por nombre, municipio, parroquia o categoría..."
                      />
                   </div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-h-filtros" aria-expanded="false">Filtros</button>
                   <select
                      id="h-filter-estado"
                      class="rv-select"
-                     style="max-width: 220px"
+                     style="max-width: 220px; display: none"
                   >
                      <option value="">Estado operativo: Todos</option>
                      <option value="disponible">Disponible</option>
@@ -160,12 +161,13 @@
                         required
                         placeholder="Ej. Plaza Bolívar"
                      />
+                     <small>Nombre oficial del hito</small>
                   </div>
 
                   <div class="rv-field">
                      <label>Categoría(s) *</label>
                      <div id="h-categorias-list" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow:auto; padding:10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-sand);"></div>
-                     <small>Seleccione una o varias categorías (RF-03).</small>
+                     <small>Selecciona la categoría principal y, si aplica, otras adicionales (RF-03).</small>
                   </div>
 
                   <div class="rv-cols-2">
@@ -301,12 +303,12 @@
          function badgeHito(estado) {
             const e = (estado || "").toLowerCase();
             if (e === "disponible")
-               return `<span class="badge badge-emerald">${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-emerald">○ ${escapeHtml(estado)}</span>`;
             if (e === "en restauracion")
-               return `<span class="badge badge-amber">${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-amber">🔧 ${escapeHtml(estado)}</span>`;
             if (e === "clausurado temporalmente")
-               return `<span class="badge badge-coral">${escapeHtml(estado)}</span>`;
-            return `<span class="badge badge-crimson">${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-coral">⚠ ${escapeHtml(estado)}</span>`;
+            return `<span class="badge badge-crimson">🔒 ${escapeHtml(estado)}</span>`;
          }
 
          function getSelectedCategorias() {
@@ -477,8 +479,8 @@
            <td>${badgeHito(h.estadoOperativo)}</td>
            <td>
              <div class="rv-actions-cell">
-               <button type="button" class="btn btn-secondary btn-sm" title="Editar hito" aria-label="Editar hito" onclick="editHitoByIdx(${start + idx})">Editar</button>
-               <button type="button" class="btn btn-danger btn-sm" title="Dar de baja hito" aria-label="Dar de baja hito" onclick="bajaHitoByIdx(${start + idx})">Baja</button>
+               <button type="button" class="btn btn-secondary btn-sm" title="Editar hito" aria-label="Editar hito" onclick="editHitoByIdx(${start + idx})">✎</button>
+               <button type="button" class="btn btn-danger btn-sm" title="Dar de baja hito" aria-label="Dar de baja hito" onclick="bajaHitoByIdx(${start + idx})">⊘</button>
              </div>
            </td>
          </tr>
@@ -583,6 +585,12 @@
          };
          document.getElementById("btn-add-horario").onclick = () => addHorarioRow();
          document.getElementById("btn-nuevo-hito").onclick = resetHitoForm;
+         document.getElementById("btn-h-filtros").onclick = () => {
+            const s = document.getElementById("h-filter-estado");
+            const open = s.style.display === "none";
+            s.style.display = open ? "" : "none";
+            document.getElementById("btn-h-filtros").setAttribute("aria-expanded", String(open));
+         };
          document.getElementById("btn-h-cancelar").onclick = resetHitoForm;
          document.getElementById("h-search").oninput = applyFilter;
          document.getElementById("h-filter-estado").onchange = applyFilter;

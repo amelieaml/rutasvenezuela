@@ -447,12 +447,13 @@
     (async () => {
       await renderLayout('arma');
       try {
-        const [estados, municipios, hitos, vias] = await Promise.all([
-          apiFetch('/api/catalogos/estados'),
-          apiFetch('/api/catalogos/municipios'),
-          apiFetch('/api/catalogos/hitos'),
+        const [arbol, hitos, vias] = await Promise.all([
+          apiFetch('/api/territorio/arbol'),
+          apiFetch('/api/hitos'),
           apiFetch('/api/vias'),
         ]);
+        const estados = arbol.estados;
+        const municipios = arbol.municipios;
         allHitos = hitos;
         allMunicipios = municipios;
 

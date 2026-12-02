@@ -288,8 +288,11 @@
                return;
             }
 
-            const editBtn = (nivel, idx, extra = "") =>
-               `<button type="button" class="btn btn-secondary btn-sm" ${extra} title="Editar ${nivel}" aria-label="Editar ${nivel}" onclick="editUnidadByIdx('${nivel}', ${idx})">✎ Editar</button>`;
+            const editBtn = (nivel, idx, hijos = 0, extra = "") => {
+                const disabled = Number(hijos) > 0;
+                const reason = disabled ? `No se puede renombrar: tiene ${hijos} dependiente(s)` : `Editar ${nivel}`;
+                return `<button type="button" class="btn btn-secondary btn-sm" ${extra} title="${escapeHtml(reason)}" aria-label="${escapeHtml(reason)}" onclick="editUnidadByIdx('${nivel}', ${idx})" ${disabled ? "disabled" : ""}>? Editar</button>`;
+             };
 
             box.innerHTML = data.estados
                .map((e, ei) => {
@@ -300,7 +303,7 @@
           <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px;">
             <div class="flex-row" style="justify-content:space-between;">
               <strong style="color:var(--brand-deep); font-size:1rem;">${escapeHtml(e.nombreE)}</strong>
-              ${editBtn("estado", ei)}
+              ${editBtn("estado", ei, e.hijos)}
             </div>
             <div style="margin-top:8px; padding-left:16px; display:flex; flex-direction:column; gap:8px;">
               ${muns
@@ -313,7 +316,7 @@
                   <div>
                     <div class="flex-row" style="justify-content:space-between;">
                       <span style="font-weight:600; font-size:0.9rem;">Municipio ${escapeHtml(m.nombreM)}</span>
-                      ${editBtn("municipio", data.municipios.indexOf(m))}
+                      ${editBtn("municipio", data.municipios.indexOf(m), m.hijos)}
                     </div>
                     <div style="margin-top:4px; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
                       ${parrs
@@ -321,7 +324,7 @@
                             (p) => `
                         <div class="flex-row" style="justify-content:space-between; font-size:0.85rem; color:var(--ink-muted);">
                           <span>Parroquia ${escapeHtml(p.nombreP)}</span>
-                          ${editBtn("parroquia", data.parroquias.indexOf(p), 'style="padding:3px 9px;"')}
+                          ${editBtn("parroquia", data.parroquias.indexOf(p), p.hijos, 'style="padding:3px 9px;"')}
                         </div>
                       `,
                          )

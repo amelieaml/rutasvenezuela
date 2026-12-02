@@ -642,9 +642,13 @@
 
          async function loadRp02() {
             const estadoOp = document.getElementById("rp02-estado").value;
-            const municipio = document.getElementById("rp02-municipio").value;
+            const munOpt = document.getElementById("rp02-municipio")
+               .selectedOptions[0];
+            const municipio = munOpt ? munOpt.value : "";
+            const estado = munOpt ? munOpt.dataset.estado || "" : "";
             const params = new URLSearchParams();
             if (estadoOp) params.set("estadoOperativo", estadoOp);
+            if (estado) params.set("estado", estado);
             if (municipio) params.set("municipio", municipio);
 
             const rows = await apiFetch(
@@ -654,20 +658,20 @@
             state.rp02.page = 1;
 
             const enRest = rows.filter(
-               (r) => r.estadoOperativo === "en restauracion",
+               (r) =>
+                  r.estadoOperativo === "en restauracion" ||
+                  r.estadoOperativo === "clausurado temporalmente",
             ).length;
             const incAct = rows.reduce(
                (acc, r) => acc + Number(r.incidenciasActivas || 0),
                0,
             );
-            // Promedio solo sobre los hitos que han estado sin servicio
-            const afectados = rows.filter((r) => Number(r.diasSinServicio || 0) > 0);
-            const promDias = afectados.length
+            const promDias = rows.length
                ? (
-                    afectados.reduce(
+                    rows.reduce(
                        (acc, r) => acc + Number(r.diasSinServicio || 0),
                        0,
-                    ) / afectados.length
+                    ) / rows.length
                  ).toFixed(1)
                : 0;
 
@@ -808,15 +812,17 @@
                document.getElementById("rp01-estado").innerHTML = estOpts;
                document.getElementById("rp03-estado").innerHTML = estOpts;
 
-               const munsUnicos = [
-                  ...new Set(arb.municipios.map((m) => m.nombreM)),
-               ].sort();
+               const munsOrdenados = [...arb.municipios].sort(
+                  (a, b) =>
+                     a.nombreE.localeCompare(b.nombreE) ||
+                     a.nombreM.localeCompare(b.nombreM),
+               );
                document.getElementById("rp02-municipio").innerHTML =
                   '<option value="">Municipio: Todos</option>' +
-                  munsUnicos
+                  munsOrdenados
                      .map(
                         (m) =>
-                           `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`,
+                           `<option value="${escapeHtml(m.nombreM)}" data-estado="${escapeHtml(m.nombreE)}">${escapeHtml(m.nombreM)} (${escapeHtml(m.nombreE)})</option>`,
                      )
                      .join("");
 

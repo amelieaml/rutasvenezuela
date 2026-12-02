@@ -100,15 +100,18 @@ def get_hito_detalle():
                r.duracion AS "duracion",
                r.nivelDificultad AS "nivelDificultad",
                scp.orden AS "orden",
-               (SELECT COUNT(*) FROM SeConformaPor x
-                WHERE x.nombreR = r.nombreR AND x.nombreM = r.nombreM AND x.nombreE = r.nombreE) AS "totalHitos",
-               CASE
-                 WHEN EXISTS (SELECT 1 FROM RutaFija rf WHERE rf.nombreR = r.nombreR AND rf.nombreM = r.nombreM AND rf.nombreE = r.nombreE)
-                 THEN 'Fija' ELSE 'Dinamica'
-               END AS "tipo"
+               COUNT(scp2.nombreH) AS "totalHitos",
+               CASE WHEN rf.nombreR IS NOT NULL THEN 'Fija' ELSE 'Dinamica' END AS "tipo"
         FROM SeConformaPor scp
-        JOIN Ruta r ON r.nombreR = scp.nombreR AND r.nombreM = scp.nombreM AND r.nombreE = scp.nombreE
-        WHERE scp.nombreH = :nombreH AND scp.nombreP = :nombreP AND scp.nombreMH = :nombreM AND scp.nombreEH = :nombreE
+        JOIN Ruta r
+          ON r.nombreR = scp.nombreR AND r.nombreM = scp.nombreM AND r.nombreE = scp.nombreE
+        LEFT JOIN SeConformaPor scp2
+          ON scp2.nombreR = r.nombreR AND scp2.nombreM = r.nombreM AND scp2.nombreE = r.nombreE
+        LEFT JOIN RutaFija rf
+          ON rf.nombreR = r.nombreR AND rf.nombreM = r.nombreM AND rf.nombreE = r.nombreE
+        WHERE scp.nombreH = :nombreH AND scp.nombreP = :nombreP
+          AND scp.nombreMH = :nombreM AND scp.nombreEH = :nombreE
+        GROUP BY r.nombreR, r.nombreM, r.nombreE, r.duracion, r.nivelDificultad, scp.orden, rf.nombreR
         ORDER BY r.nombreR
         """,
         key,

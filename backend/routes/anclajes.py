@@ -1,8 +1,46 @@
+import os
+import time
+
 from flask import Blueprint, jsonify, request
+from werkzeug.utils import secure_filename
+
 from backend.db import db
-from backend.validation import parse_float
+from backend.validation import InvalidPayload, parse_float
 
 bp = Blueprint("anclajes", __name__, url_prefix="/api/anclajes")
+
+ALLOWED_MODEL_EXTS = {".glb", ".gltf"}
+MAX_MODEL_BYTES = 20 * 1024 * 1024
+
+
+@bp.post("/modelo")
+def subir_modelo_3d():
+    archivo = request.files.get("archivo")
+    if not archivo or not archivo.filename:
+        raise InvalidPayload("Debe seleccionar un archivo de modelo 3D (.glb o .gltf).")
+
+    filename = secure_filename(archivo.filename)
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in ALLOWED_MODEL_EXTS:
+        raise InvalidPayload("El modelo 3D debe ser .glb o .gltf.")
+
+    archivo.stream.seek(0, os.SEEK_END)
+    size = archivo.stream.tell()
+    archivo.stream.seek(0)
+    if size > MAX_MODEL_BYTES:
+        raise InvalidPayload("El modelo 3D no puede superar 20 MB.")
+
+    models_dir = os.path.join(os.getcwd(), "public", "assets", "models")
+    os.makedirs(models_dir, exist_ok=True)
+
+    dest = os.path.join(models_dir, filename)
+    if os.path.exists(dest):
+        stem = os.path.splitext(filename)[0]
+        filename = f"{stem}_{int(time.time())}{ext}"
+        dest = os.path.join(models_dir, filename)
+
+    archivo.save(dest)
+    return jsonify({"codRecurso3D": filename})
 
 
 @bp.get("")

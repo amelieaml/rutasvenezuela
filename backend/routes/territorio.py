@@ -7,13 +7,32 @@ bp = Blueprint("territorio", __name__, url_prefix="/api/territorio")
 
 @bp.get("/arbol")
 def get_arbol_territorial():
-    estados = db.query('SELECT nombreE AS "nombreE" FROM Estado ORDER BY nombreE')
+    estados = db.query(
+        """
+        SELECT e.nombreE AS "nombreE",
+               (SELECT COUNT(*) FROM Municipio m WHERE m.nombreE = e.nombreE) AS "hijos"
+        FROM Estado e
+        ORDER BY e.nombreE
+        """
+    )
     municipios = db.query(
-        'SELECT nombreM AS "nombreM", nombreE AS "nombreE" FROM Municipio ORDER BY nombreE, nombreM'
+        """
+        SELECT m.nombreM AS "nombreM",
+               m.nombreE AS "nombreE",
+               (SELECT COUNT(*) FROM Parroquia p WHERE p.nombreM = m.nombreM AND p.nombreE = m.nombreE) AS "hijos"
+        FROM Municipio m
+        ORDER BY m.nombreE, m.nombreM
+        """
     )
     parroquias = db.query(
-        'SELECT nombreP AS "nombreP", nombreM AS "nombreM", nombreE AS "nombreE" '
-        "FROM Parroquia ORDER BY nombreE, nombreM, nombreP"
+        """
+        SELECT p.nombreP AS "nombreP",
+               p.nombreM AS "nombreM",
+               p.nombreE AS "nombreE",
+               (SELECT COUNT(*) FROM Hito h WHERE h.nombreP = p.nombreP AND h.nombreM = p.nombreM AND h.nombreE = p.nombreE) AS "hijos"
+        FROM Parroquia p
+        ORDER BY p.nombreE, p.nombreM, p.nombreP
+        """
     )
     return jsonify({"estados": estados, "municipios": municipios, "parroquias": parroquias})
 
@@ -68,6 +87,20 @@ def renombrar_estado():
     nuevo = (body.get("nuevo") or "").strip()
     if not actual or not nuevo:
         raise InvalidPayload("Debe indicar el nombre actual y el nuevo nombre del estado.")
+    if actual == nuevo:
+        return jsonify({"message": "Estado actualizado correctamente."})
+    deps = db.query(
+        "SELECT COUNT(*) AS N FROM Municipio WHERE nombreE = :actual",
+        {"actual": actual},
+    )
+    n = int(deps[0]["N"]) if deps else 0
+    if n > 0:
+        return jsonify(
+            {
+                "statusCode": 409,
+                "message": f"No se puede renombrar: el estado tiene {n} municipio(s) dependiente(s).",
+            }
+        ), 409
     db.execute(
         "UPDATE Estado SET nombreE = :nuevo WHERE nombreE = :actual",
         {"nuevo": nuevo, "actual": actual},
@@ -83,6 +116,20 @@ def renombrar_municipio():
     nombre_e = (body.get("nombreE") or "").strip()
     if not actual or not nuevo or not nombre_e:
         raise InvalidPayload("Debe indicar el estado, el nombre actual y el nuevo nombre del municipio.")
+    if actual == nuevo:
+        return jsonify({"message": "Municipio actualizado correctamente."})
+    deps = db.query(
+        "SELECT COUNT(*) AS N FROM Parroquia WHERE nombreM = :actual AND nombreE = :nombreE",
+        {"actual": actual, "nombreE": nombre_e},
+    )
+    n = int(deps[0]["N"]) if deps else 0
+    if n > 0:
+        return jsonify(
+            {
+                "statusCode": 409,
+                "message": f"No se puede renombrar: el municipio tiene {n} parroquia(s) dependiente(s).",
+            }
+        ), 409
     db.execute(
         "UPDATE Municipio SET nombreM = :nuevo WHERE nombreM = :actual AND nombreE = :nombreE",
         {"nuevo": nuevo, "actual": actual, "nombreE": nombre_e},
@@ -99,6 +146,20 @@ def renombrar_parroquia():
     nombre_e = (body.get("nombreE") or "").strip()
     if not actual or not nuevo or not nombre_m or not nombre_e:
         raise InvalidPayload("Debe indicar estado, municipio, nombre actual y nuevo nombre de la parroquia.")
+    if actual == nuevo:
+        return jsonify({"message": "Parroquia actualizada correctamente."})
+    deps = db.query(
+        "SELECT COUNT(*) AS N FROM Hito WHERE nombreP = :actual AND nombreM = :nombreM AND nombreE = :nombreE",
+        {"actual": actual, "nombreM": nombre_m, "nombreE": nombre_e},
+    )
+    n = int(deps[0]["N"]) if deps else 0
+    if n > 0:
+        return jsonify(
+            {
+                "statusCode": 409,
+                "message": f"No se puede renombrar: la parroquia tiene {n} hito(s) dependiente(s).",
+            }
+        ), 409
     db.execute(
         "UPDATE Parroquia SET nombreP = :nuevo "
         "WHERE nombreP = :actual AND nombreM = :nombreM AND nombreE = :nombreE",

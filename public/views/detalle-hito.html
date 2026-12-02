@@ -162,20 +162,22 @@
     }
 
     function renderValoraciones(data) {
-      const valoraciones = data.valoraciones || data.evaluaciones || [];
-      const total = Number(data.valoracionesResumen?.total ?? data.totalEvaluaciones ?? valoraciones.length ?? 0);
-      const prom = data.valoracionesResumen?.promedio ?? data.promedioValoracion;
-      const seg = data.valoracionesResumen?.seguridadPromedio ?? data.seguridadPromedio;
+      const raw = data.valoraciones;
+      const items = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.items) ? raw.items : (data.evaluaciones || []));
+      const resumen = !Array.isArray(raw) && raw ? raw : (data.valoracionesResumen || {});
+      const total = Number(resumen.total ?? data.totalEvaluaciones ?? items.length ?? 0);
+      const prom = resumen.promedio ?? data.promedioValoracion;
+      const seg = resumen.seguridadPromedio ?? data.seguridadPromedio;
       document.getElementById('hito-val-count').textContent = `${total} evaluaciones`;
       document.getElementById('hito-val-total').textContent = String(total);
       document.getElementById('hito-val-prom').textContent = prom == null ? '--' : Number(prom).toFixed(1);
       document.getElementById('hito-val-seg').textContent = seg == null ? '--' : Number(seg).toFixed(1);
       const box = document.getElementById('hito-val-lista');
-      if (!valoraciones.length) {
+      if (!items.length) {
         box.innerHTML = '<div class="empty-state">Aún no hay valoraciones para este hito.</div>';
         return;
       }
-      box.innerHTML = valoraciones.map((v) => `
+      box.innerHTML = items.map((v) => `
         <article class="rv-card" style="padding:14px; background:var(--bg-sand);">
           <div class="flex-row" style="justify-content:space-between; margin-bottom:6px;">
             <strong style="font-size:0.86rem;">${fmtFecha(v.fecha || v.fechaEvaluacion)}</strong>

@@ -243,6 +243,7 @@
 
     (async () => {
       await renderLayout('gestion-inc');
+      if (!guardPage(['Institucion'])) return;
       await loadIncidencias();
     })();
   </script>

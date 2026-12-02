@@ -276,13 +276,12 @@ function showToast(message, type = "info") {
 }
 
 async function apiFetch(url, options = {}) {
-   const config = {
-      headers: {
-         "Content-Type": "application/json",
-         ...(options.headers || {}),
-      },
-      ...options,
-   };
+   const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+   const headers = { ...(options.headers || {}) };
+   if (!isFormData && !headers["Content-Type"]) {
+      headers["Content-Type"] = "application/json";
+   }
+   const config = { ...options, headers };
    const res = await fetch(url, config);
    const data = await res.json().catch(() => ({}));
    if (!res.ok) {

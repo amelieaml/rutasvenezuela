@@ -66,7 +66,7 @@
 
           <div class="flex-row" style="justify-content:flex-end;">
             <button type="reset" class="btn btn-secondary">Cancelar</button>
-            <button type="submit" class="btn btn-accent">Enviar reporte</button>
+            <button type="submit" id="btn-enviar-reporte" class="btn btn-accent">Enviar reporte</button>
           </div>
         </form>
       </section>
@@ -115,6 +115,11 @@
         el.className = 'rv-alert rv-alert-info';
         el.innerHTML = `<div><strong>Perfil actual: ${escapeHtml(actor.label)}.</strong> Tu reporte quedará en estado <strong>preliminar</strong> hasta que una institución lo verifique.</div>`;
       }
+      const btn = document.getElementById('btn-enviar-reporte');
+      if (btn) {
+        btn.disabled = isCom;
+        btn.title = isCom ? 'Los comercios no tienen permisos para emitir reportes.' : '';
+      }
     }
 
     async function loadReportes() {
@@ -161,6 +166,10 @@
     document.getElementById('form-reportar').addEventListener('submit', async (e) => {
       e.preventDefault();
       const actor = getActiveActor();
+      if (actor.role.includes('Comercio')) {
+        showToast('Los comercios no tienen permisos para emitir reportes.', 'error');
+        return;
+      }
       const tipo = document.querySelector('input[name="tipoAfec"]:checked').value;
       const payload = {
         tipoAfectacion: tipo,

@@ -360,14 +360,16 @@
 
     (async () => {
       await renderLayout('admin-rutas');
+      if (!guardPage(['Institucion'])) return;
       try {
-        const [estados, municipios, hitos, vias, guias] = await Promise.all([
-          apiFetch('/api/catalogos/estados'),
-          apiFetch('/api/catalogos/municipios'),
-          apiFetch('/api/catalogos/hitos'),
+        const [arbol, hitos, vias, guias] = await Promise.all([
+          apiFetch('/api/territorio/arbol'),
+          apiFetch('/api/hitos'),
           apiFetch('/api/vias'),
           apiFetch('/api/catalogos/guias'),
         ]);
+        const estados = arbol.estados;
+        const municipios = arbol.municipios;
         hitosCatalog = hitos;
         guiasCatalog = guias;
         municipiosCatalog = municipios;

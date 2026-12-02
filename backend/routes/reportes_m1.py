@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 from backend.db import db
+from backend.validation import parse_date
 
 bp = Blueprint("reportes_m1", __name__, url_prefix="/api/reportes-m1")
 
@@ -40,12 +41,16 @@ def get_rp01():
 @bp.get("/rp02")
 def get_rp02():
     estado_op = request.args.get("estadoOperativo")
+    estado = request.args.get("estado")
     municipio = request.args.get("municipio")
     conds = []
     binds = {}
     if estado_op:
         conds.append("estado_operativo = :estadoOp")
         binds["estadoOp"] = estado_op
+    if estado:
+        conds.append("estado = :estado")
+        binds["estado"] = estado
     if municipio:
         conds.append("municipio = :municipio")
         binds["municipio"] = municipio
@@ -122,11 +127,11 @@ def get_mapa_afluencia():
 
     visit_conds = []
     if fecha_desde:
-        visit_conds.append("TRUNC(r.fechaInicio) >= TO_DATE(:fechaDesde, 'YYYY-MM-DD')")
-        binds["fechaDesde"] = fecha_desde
+        visit_conds.append("TRUNC(r.fechaInicio) >= :fechaDesde")
+        binds["fechaDesde"] = parse_date(fecha_desde, "fechaDesde")
     if fecha_hasta:
-        visit_conds.append("TRUNC(r.fechaInicio) <= TO_DATE(:fechaHasta, 'YYYY-MM-DD')")
-        binds["fechaHasta"] = fecha_hasta
+        visit_conds.append("TRUNC(r.fechaInicio) <= :fechaHasta")
+        binds["fechaHasta"] = parse_date(fecha_hasta, "fechaHasta")
     visit_where = f"WHERE {' AND '.join(visit_conds)}" if visit_conds else ""
 
     rows = db.query(

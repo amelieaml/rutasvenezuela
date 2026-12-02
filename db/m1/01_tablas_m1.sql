@@ -6,6 +6,7 @@
 
 BEGIN
     FOR t IN (SELECT column_value AS nombre FROM TABLE(sys.odcivarchar2list(
+                'ESSEDEDE', 'EVENTO',
                 'PUNTOANCLAJE', 'PERTENECE', 'CATEGORIA',
                 'HORARIO', 'HITO', 'PARROQUIA', 'MUNICIPIO', 'ESTADO'))) LOOP
     BEGIN
@@ -108,6 +109,33 @@ CREATE TABLE Horario (
         ),
     CONSTRAINT exp_horario_horas 
         CHECK (horaApertura < horaCierre)
+);
+
+CREATE TABLE Evento (
+    idE         NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre      VARCHAR2(150) NOT NULL,
+    descripcion VARCHAR2(500),
+    fechaInicio DATE          NOT NULL,
+    fechaFin    DATE,
+    CONSTRAINT pk_evento 
+        PRIMARY KEY (idE)
+);
+
+-- Evento <-> Hito (Regla 8: todo evento tiene al menos un hito como sede)
+CREATE TABLE esSedeDe (
+    idE     NUMBER        NOT NULL,
+    nombreH VARCHAR2(100) NOT NULL,
+    nombreP VARCHAR2(100) NOT NULL,
+    nombreM VARCHAR2(100) NOT NULL,
+    nombreE VARCHAR2(100) NOT NULL,
+    CONSTRAINT pk_essede 
+        PRIMARY KEY (idE, nombreH, nombreP, nombreM, nombreE),
+    CONSTRAINT fk_essede_evento 
+        FOREIGN KEY (idE)
+        REFERENCES Evento (idE) ON DELETE CASCADE,
+    CONSTRAINT fk_essede_hito 
+        FOREIGN KEY (nombreH, nombreP, nombreM, nombreE)
+        REFERENCES Hito (nombreH, nombreP, nombreM, nombreE) ON DELETE CASCADE
 );
 
 CREATE TABLE Categoria (

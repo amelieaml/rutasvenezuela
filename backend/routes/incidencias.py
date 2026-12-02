@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify, request
 import oracledb
 from backend.db import db
+from backend.validation import parse_date, parse_int
 
 bp = Blueprint("incidencias", __name__, url_prefix="/api/incidencias")
 
@@ -54,13 +55,16 @@ def listar():
                CASE WHEN i.idV IS NOT NULL THEN 'Via' ELSE 'Hito' END AS "tipoAfectacion",
                CASE WHEN i.idV IS NOT NULL THEN v.nombre ELSE i.nombreH || ' (' || i.nombreP || ')' END AS "afectado",
                COALESCE(
-                 (SELECT vis.nombres || ' ' || vis.apellidos FROM Visitante vis WHERE vis.idUsuario = i.idUsuario),
-                 (SELECT inst.denomOf FROM Institucion inst WHERE inst.idUsuario = i.idUsuario),
-                 (SELECT 'Guia ' || g.codLicencia FROM Guia g WHERE g.idUsuario = i.idUsuario),
+                 vis.nombres || ' ' || vis.apellidos,
+                 inst.denomOf,
+                 'Guia ' || g.codLicencia,
                  'Usuario #' || i.idUsuario
                ) AS "reportadoPor"
         FROM Incidencia i
         LEFT JOIN Via v ON v.idV = i.idV
+        LEFT JOIN Visitante vis ON vis.idUsuario = i.idUsuario
+        LEFT JOIN Institucion inst ON inst.idUsuario = i.idUsuario
+        LEFT JOIN Guia g ON g.idUsuario = i.idUsuario
         {where}
         ORDER BY i.numReporte DESC
         """,
@@ -82,7 +86,7 @@ def reportar():
                 BEGIN
                   sp_reportar_incidencia(
                     p_descripcion             => :descripcion,
-                    p_fechaEstimadaResolucion => TO_DATE(:fechaEstimadaResolucion, 'YYYY-MM-DD'),
+                    p_fechaEstimadaResolucion => :fechaEstimadaResolucion,
                     p_nivelSeveridad          => :nivelSeveridad,
                     p_idUsuario               => :idUsuario,
                     p_idV                     => :idV,
@@ -96,10 +100,14 @@ def reportar():
                 """,
                 {
                     "descripcion": body.get("descripcion"),
-                    "fechaEstimadaResolucion": body.get("fechaEstimadaResolucion"),
+                    "fechaEstimadaResolucion": parse_date(
+                        body.get("fechaEstimadaResolucion"),
+                        "fechaEstimadaResolucion",
+                        required=True,
+                    ),
                     "nivelSeveridad": body.get("nivelSeveridad") or "medio",
-                    "idUsuario": int(body.get("idUsuario")),
-                    "idV": int(body["idV"]) if es_via else None,
+                    "idUsuario": parse_int(body.get("idUsuario"), "idUsuario", required=True),
+                    "idV": parse_int(body.get("idV"), "idV", required=True) if es_via else None,
                     "nombreH": None if es_via else body.get("nombreH"),
                     "nombreP": None if es_via else body.get("nombreP"),
                     "nombreMH": None if es_via else body.get("nombreMH"),
@@ -141,14 +149,16 @@ def prorrogar(num_reporte: int):
         BEGIN
           sp_prorrogar_incidencia(
             p_numReporte            => :numReporte,
-            p_fechaNuevaProrroga    => TO_DATE(:fechaNuevaProrroga, 'YYYY-MM-DD'),
+            p_fechaNuevaProrroga    => :fechaNuevaProrroga,
             p_justificacionProrroga => :justificacionProrroga
           );
         END;
         """,
         {
             "numReporte": num_reporte,
-            "fechaNuevaProrroga": body.get("fechaNuevaProrroga"),
+            "fechaNuevaProrroga": parse_date(
+                body.get("fechaNuevaProrroga"), "fechaNuevaProrroga", required=True
+            ),
             "justificacionProrroga": body.get("justificacionProrroga"),
         },
     )

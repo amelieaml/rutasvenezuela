@@ -214,6 +214,63 @@ def get_ficha_hito():
         key,
     )
 
+    eventos = db.query(
+        """
+        SELECT e.idE AS "idE",
+               e.nombre AS "nombre",
+               e.descripcion AS "descripcion",
+               TO_CHAR(e.fechaInicio, 'YYYY-MM-DD') AS "fechaInicio",
+               TO_CHAR(e.fechaFin, 'YYYY-MM-DD') AS "fechaFin"
+        FROM Evento e
+        JOIN esSedeDe s ON s.idE = e.idE
+        WHERE s.nombreH = :nombreH AND s.nombreP = :nombreP
+          AND s.nombreM = :nombreM AND s.nombreE = :nombreE
+        ORDER BY e.fechaInicio DESC, e.idE
+        """,
+        key,
+    )
+
+    # Valoraciones: la tabla Evaluacion (M3) aun no existe; se intenta leer
+    # defensivamente para activarse automaticamente cuando Marcello la cree.
+    valoraciones = {"promedio": None, "total": 0, "items": []}
+    try:
+        val_rows = db.query(
+            """
+            SELECT AVG(e.puntuacion) AS "promedio",
+                   COUNT(*) AS "total"
+            FROM Evaluacion e
+            JOIN Recorrido r ON r.idR = e.idR
+            JOIN SeConformaPor scp
+              ON scp.nombreR = r.nombreR AND scp.nombreM = r.nombreM AND scp.nombreE = r.nombreE
+            WHERE scp.nombreH = :nombreH AND scp.nombreP = :nombreP
+              AND scp.nombreMH = :nombreM AND scp.nombreEH = :nombreE
+            """,
+            key,
+        )
+        if val_rows:
+            total = int(val_rows[0].get("total") or 0)
+            prom = val_rows[0].get("promedio")
+            items = []
+            if total > 0:
+                items = db.query(
+                    """
+                    SELECT e.puntuacion AS "calificacion",
+                           e.comentario AS "opinion",
+                           TO_CHAR(e.fechaEvaluacion, 'YYYY-MM-DD') AS "fecha"
+                    FROM Evaluacion e
+                    JOIN Recorrido r ON r.idR = e.idR
+                    JOIN SeConformaPor scp
+                      ON scp.nombreR = r.nombreR AND scp.nombreM = r.nombreM AND scp.nombreE = r.nombreE
+                    WHERE scp.nombreH = :nombreH AND scp.nombreP = :nombreP
+                      AND scp.nombreMH = :nombreM AND scp.nombreEH = :nombreE
+                    ORDER BY e.fechaEvaluacion DESC FETCH FIRST 10 ROWS ONLY
+                    """,
+                    key,
+                )
+            valoraciones = {"promedio": float(prom) if prom is not None else None, "total": total, "items": items}
+    except Exception:
+        pass
+
     return jsonify(
         {
             "hito": rows[0],
@@ -222,8 +279,8 @@ def get_ficha_hito():
             "rutas": rutas,
             "paradas": paradas,
             "incidencias": incidencias,
-            # Pendiente: consultar Evento + esSedeDe cuando M3 defina sus tablas/columnas.
-            "eventos": [],
+            "eventos": eventos,
+            "valoraciones": valoraciones,
         }
     )
 

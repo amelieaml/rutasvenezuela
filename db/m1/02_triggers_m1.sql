@@ -197,3 +197,44 @@ BEGIN
     END IF;
 END trg_anclaje_hito_activo;
 /
+
+-- 6. Trigger compuesto en ESSEDEDE
+-- Garantiza la Regla 8 del Esquema Logico: todo evento debe tener al
+-- menos un hito como sede (1,n). Impide borrar la ultima sede de un
+-- evento que sigue existiendo en la tabla Evento.
+CREATE OR REPLACE TRIGGER trg_essede_min_hito
+FOR DELETE ON esSedeDe
+COMPOUND TRIGGER
+    TYPE t_evento_tab IS TABLE OF esSedeDe.idE%TYPE INDEX BY PLS_INTEGER;
+    g_eventos t_evento_tab;
+    g_idx     PLS_INTEGER := 0;
+    AFTER EACH ROW IS
+    BEGIN
+        g_idx := g_idx + 1;
+        g_eventos(g_idx) := :OLD.idE;
+    END AFTER EACH ROW;
+    AFTER STATEMENT IS
+        v_existe_evento NUMBER;
+        v_cant_sedes    NUMBER;
+    BEGIN
+        FOR i IN 1 .. g_idx LOOP
+            -- Si el evento se borro por CASCADE, se permite.
+            SELECT COUNT(*) INTO v_existe_evento
+            FROM Evento
+            WHERE idE = g_eventos(i);
+            IF v_existe_evento > 0 THEN
+                SELECT COUNT(*) INTO v_cant_sedes
+                FROM esSedeDe
+                WHERE idE = g_eventos(i);
+                IF v_cant_sedes = 0 THEN
+                    RAISE_APPLICATION_ERROR(
+                        -20113,
+                        'Regla 8: El evento con id ' || g_eventos(i) ||
+                        ' debe mantener al menos un hito como sede.'
+                    );
+                END IF;
+            END IF;
+        END LOOP;
+    END AFTER STATEMENT;
+END trg_essede_min_hito;
+/
