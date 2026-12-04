@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arma tu ruta · RutasVenezuela</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <div id="rv-navbar-host"></div>
+
+  <main class="rv-container">
+    <div class="rv-breadcrumb">
+      <a href="/index.html">Inicio</a> <span>/</span> <span>Arma tu ruta</span>
+    </div>
+
+    <section class="rv-hero">
+      <h1>Arma tu ruta personalizada</h1>
+      <p>Selecciona al menos 2 hitos turísticos, ordena tu itinerario, elige preferencias de movilidad y guarda tu propia expedición.</p>
+    </section>
+
+    <div class="rv-grid-2">
+      <!-- Explorador de hitos -->
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">1. Elige tus hitos</h2>
+        </div>
+        <div class="rv-cols-3 mb-3">
+          <div class="rv-field">
+            <label for="h-search">Buscar hito</label>
+            <input id="h-search" class="rv-input" placeholder="Ej: Plaza Bolivar" />
+          </div>
+          <div class="rv-field">
+            <label for="h-estado">Estado</label>
+            <select id="h-estado" class="rv-select"><option value="">Todos</option></select>
+          </div>
+          <div class="rv-field">
+            <label for="h-municipio">Municipio</label>
+            <select id="h-municipio" class="rv-select"><option value="">Todos</option></select>
+          </div>
+        </div>
+        <div id="hitos-disponibles" style="display:flex; flex-direction:column; gap:10px; max-height:460px; overflow:auto;"></div>
+      </section>
+
+      <!-- Constructor de Mi Ruta -->
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title" id="builder-title">2. Mi ruta (<span id="sel-count">0</span> hitos)</h2>
+          <span class="badge badge-amber">Minimo 2 hitos</span>
+        </div>
+
+        <div id="selected-hitos" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
+          <div class="empty-state" style="padding:18px;">Agrega hitos desde la columna izquierda.</div>
+        </div>
+
+        <form id="form-dinamica" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="rv-field">
+            <label for="d-nombreR">Nombre de la ruta *</label>
+            <input id="d-nombreR" class="rv-input" required placeholder="Ej: Mi ruta por Caracas" />
+          </div>
+
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="d-estado">Estado de origen *</label>
+              <select id="d-estado" class="rv-select" required></select>
+            </div>
+            <div class="rv-field">
+              <label for="d-municipio">Municipio de origen *</label>
+              <select id="d-municipio" class="rv-select" required></select>
+            </div>
+          </div>
+
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="d-via">Vía principal *</label>
+              <select id="d-via" class="rv-select" required></select>
+            </div>
+            <div class="rv-field">
+              <label for="d-duracion">Duración estimada (min) *</label>
+              <input id="d-duracion" type="number" min="15" value="120" class="rv-input" required />
+            </div>
+          </div>
+
+          <div class="rv-cols-2">
+            <div class="rv-field">
+              <label for="d-hora">Mejor hora inicio (HH:MM) *</label>
+              <input id="d-hora" value="09:00" pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$" class="rv-input" required />
+            </div>
+            <div class="rv-field">
+              <label for="d-dificultad">Dificultad *</label>
+              <select id="d-dificultad" class="rv-select">
+                <option value="bajo">Baja</option>
+                <option value="medio">Media</option>
+                <option value="alto">Alta</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="rv-field">
+            <label>Preferencias de transporte</label>
+            <div class="flex-row" style="font-size:0.86rem;">
+              <label><input type="checkbox" name="pref" value="caminata" checked /> A pie / Caminata</label>
+              <label><input type="checkbox" name="pref" value="bicicleta" /> Bicicleta</label>
+              <label><input type="checkbox" name="pref" value="metro" /> Transporte publico / Metro</label>
+              <label><input type="checkbox" name="pref" value="vehiculo adaptado" /> Vehiculo adaptado</label>
+            </div>
+          </div>
+
+          <div class="flex-row mt-2" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary" id="btn-descartar">Descartar</button>
+            <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar ruta dinamica</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section class="rv-card mt-4">
+      <div class="rv-card-header">
+        <h2 class="rv-card-title">Tus rutas dinamicas guardadas</h2>
+      </div>
+      <div class="rv-table-wrap">
+        <table class="rv-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Municipio y Estado</th>
+              <th>Creador</th>
+              <th>N° hitos</th>
+              <th>Duracion</th>
+              <th>Dificultad</th>
+              <th>Preferencias</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="mis-dinamicas-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    let allHitos = [];
+    let allMunicipios = [];
+    let selectedHitos = [];
+    let dinamicasList = [];
+    let editingMode = false;
+
+    function syncExploreMuns() {
+      const e = document.getElementById('h-estado').value;
+      const muns = e ? allMunicipios.filter((m) => m.nombreE === e) : allMunicipios;
+      const prev = document.getElementById('h-municipio').value;
+      document.getElementById('h-municipio').innerHTML = '<option value="">Todos</option>' +
+        muns.map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`).join('');
+      if (prev && muns.some((m) => m.nombreM === prev)) {
+        document.getElementById('h-municipio').value = prev;
+      }
+    }
+
+    function syncOrigenMuns() {
+      const e = document.getElementById('d-estado').value;
+      const muns = allMunicipios.filter((m) => m.nombreE === e);
+      const prev = document.getElementById('d-municipio').value;
+      document.getElementById('d-municipio').innerHTML = muns
+        .map((m) => `<option value="${escapeHtml(m.nombreM)}">${escapeHtml(m.nombreM)}</option>`)
+        .join('');
+      if (prev && muns.some((m) => m.nombreM === prev)) {
+        document.getElementById('d-municipio').value = prev;
+      }
+    }
+
+    function renderSelected() {
+      document.getElementById('sel-count').textContent = selectedHitos.length;
+      const box = document.getElementById('selected-hitos');
+      if (!selectedHitos.length) {
+        box.innerHTML = '<div class="empty-state" style="padding:18px;">Agrega hitos desde la columna izquierda.</div>';
+        return;
+      }
+      box.innerHTML = selectedHitos.map((h, i) => `
+        <div class="rv-timeline-item" style="padding:10px 12px;">
+          <div class="flex-row">
+            <div class="rv-order-num" style="width:28px; height:28px; font-size:0.82rem;">${i + 1}</div>
+            <div>
+              <strong>${escapeHtml(h.nombreH)}</strong>
+              <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(h.nombreP)} · ${escapeHtml(h.nombreM)}</div>
+            </div>
+          </div>
+          <div class="flex-row">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="moverHito(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="Subir">${rvIcon('up', 13)}</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="moverHito(${i}, 1)" ${i === selectedHitos.length - 1 ? 'disabled' : ''} title="Bajar">${rvIcon('down', 13)}</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="quitarHito(${i})" title="Quitar">${rvIcon('close', 13)}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.agregarHito = async (idx) => {
+      const h = allHitos[idx];
+      if (!h) return;
+      if (selectedHitos.some((x) => x.nombreH === h.nombreH && x.nombreP === h.nombreP)) {
+        showToast('Ese hito ya esta en tu lista.', 'info');
+        return;
+      }
+      if (editingMode) {
+        try {
+          await apiFetch('/api/rutas/hitos', {
+            method: 'POST',
+            body: JSON.stringify({
+              nombreR: document.getElementById('d-nombreR').value,
+              nombreM: document.getElementById('d-municipio').value,
+              nombreE: document.getElementById('d-estado').value,
+              nombreH: h.nombreH,
+              nombreP: h.nombreP,
+              nombreMH: h.nombreM,
+              nombreEH: h.nombreE,
+            }),
+          });
+          showToast('Hito agregado a tu itinerario.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+          return;
+        }
+      }
+      selectedHitos.push(h);
+      renderSelected();
+    };
+
+    window.moverHito = async (i, dir) => {
+      const target = i + dir;
+      if (target < 0 || target >= selectedHitos.length) return;
+      if (editingMode) {
+        try {
+          await apiFetch('/api/rutas/hitos/reordenar', {
+            method: 'PATCH',
+            body: JSON.stringify({
+              nombreR: document.getElementById('d-nombreR').value,
+              nombreM: document.getElementById('d-municipio').value,
+              nombreE: document.getElementById('d-estado').value,
+              ordenA: i + 1,
+              ordenB: target + 1,
+            }),
+          });
+          showToast('Orden del itinerario actualizado.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+          return;
+        }
+      }
+      [selectedHitos[i], selectedHitos[target]] = [selectedHitos[target], selectedHitos[i]];
+      renderSelected();
+    };
+
+    window.quitarHito = async (i) => {
+      if (editingMode) {
+        try {
+          await apiFetch('/api/rutas/hitos', {
+            method: 'DELETE',
+            body: JSON.stringify({
+              nombreR: document.getElementById('d-nombreR').value,
+              nombreM: document.getElementById('d-municipio').value,
+              nombreE: document.getElementById('d-estado').value,
+              orden: i + 1,
+            }),
+          });
+          showToast('Hito removido de tu ruta.', 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+          return;
+        }
+      }
+      selectedHitos.splice(i, 1);
+      renderSelected();
+    };
+
+    function renderHitosList() {
+      const q = document.getElementById('h-search').value.trim().toLowerCase();
+      const est = document.getElementById('h-estado').value;
+      const mun = document.getElementById('h-municipio').value;
+
+      const box = document.getElementById('hitos-disponibles');
+      const items = allHitos
+        .map((h, idx) => ({ h, idx }))
+        .filter(({ h }) => (!est || h.nombreE === est) && (!mun || h.nombreM === mun) && (!q || h.nombreH.toLowerCase().includes(q) || h.nombreP.toLowerCase().includes(q)));
+
+      if (!items.length) {
+        box.innerHTML = '<div class="empty-state">No hay hitos que coincidan.</div>';
+        return;
+      }
+      box.innerHTML = items.map(({ h, idx }) => `
+        <div class="rv-timeline-item" style="padding:10px 12px;">
+          <div>
+            <strong>${escapeHtml(h.nombreH)}</strong>
+            <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(h.nombreP)}, ${escapeHtml(h.nombreM)}</div>
+          </div>
+          <div class="flex-row">
+            ${badgeEstadoOperativo(h.estadoOperativo)}
+            <button type="button" class="btn btn-primary btn-sm" onclick="agregarHito(${idx})">+ Agregar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadMisDinamicas() {
+      const tbody = document.getElementById('mis-dinamicas-tbody');
+      try {
+        const list = await apiFetch('/api/rutas?tipo=Dinamica');
+        dinamicasList = list;
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No tienes rutas dinamicas guardadas aun.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((r, idx) => `
+          <tr>
+            <td><strong>${escapeHtml(r.nombreR)}</strong></td>
+            <td>${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)}</td>
+            <td class="mono">${escapeHtml(r.creadorVis || '--')}</td>
+            <td>${r.numHitos}</td>
+            <td>${r.duracion} min</td>
+            <td>${badgeDificultad(r.nivelDificultad)}</td>
+            <td>${escapeHtml(r.prefTransporte || '--')}</td>
+            <td>
+              <div class="rv-actions-cell">
+                <a class="btn btn-secondary btn-sm" href="${routeDetailUrl(r)}">Ver</a>
+                <button class="btn btn-primary btn-sm" onclick="cargarParaEditarByIdx(${idx})">Editar</button>
+                <button class="btn btn-danger btn-sm" onclick="eliminarDinamicaByIdx(${idx})">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    window.cargarParaEditar = async (nombreR, nombreM, nombreE, comoClon = false) => {
+      try {
+        const det = await apiFetch('/api/rutas/detalle?' + new URLSearchParams({ nombreR, nombreM, nombreE }).toString());
+        editingMode = !comoClon;
+        document.getElementById('builder-title').innerHTML = comoClon
+          ? '2. Clonar como nueva ruta dinamica (<span id="sel-count">0</span> hitos)'
+          : `2. Editando "${escapeHtml(nombreR)}" (<span id="sel-count">0</span> hitos)`;
+        document.getElementById('d-nombreR').value = comoClon ? `${det.ruta.nombreR} (Copia)` : det.ruta.nombreR;
+        document.getElementById('d-nombreR').readOnly = editingMode;
+        document.getElementById('d-estado').value = det.ruta.nombreE;
+        syncOrigenMuns();
+        document.getElementById('d-municipio').value = det.ruta.nombreM;
+        document.getElementById('d-duracion').value = det.ruta.duracion;
+        document.getElementById('d-hora').value = det.ruta.mejorHoraInicio;
+        document.getElementById('d-dificultad').value = det.ruta.nivelDificultad;
+        if (det.vias && det.vias[0]) document.getElementById('d-via').value = det.vias[0].idV;
+        selectedHitos = det.hitos.map((h) => ({
+          nombreH: h.nombreH,
+          nombreP: h.nombreP,
+          nombreM: h.nombreMH,
+          nombreE: h.nombreEH,
+        }));
+        renderSelected();
+        document.getElementById('btn-guardar').textContent = editingMode ? 'Actualizar metadatos' : 'Guardar ruta dinamica';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    window.cargarParaEditarByIdx = (idx) => {
+      const r = dinamicasList[idx];
+      if (r) cargarParaEditar(r.nombreR, r.nombreM, r.nombreE);
+    };
+
+    window.eliminarDinamicaByIdx = (idx) => {
+      const r = dinamicasList[idx];
+      if (r) eliminarDinamica(r.nombreR, r.nombreM, r.nombreE);
+    };
+
+    window.eliminarDinamica = async (nombreR, nombreM, nombreE) => {
+      try {
+        const res = await apiFetch('/api/rutas/dinamicas', {
+          method: 'DELETE',
+          body: JSON.stringify({ nombreR, nombreM, nombreE }),
+        });
+        showToast(res.message, 'success');
+        await loadMisDinamicas();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    function resetBuilder() {
+      editingMode = false;
+      selectedHitos = [];
+      document.getElementById('builder-title').innerHTML = '2. Mi ruta (<span id="sel-count">0</span> hitos)';
+      document.getElementById('d-nombreR').readOnly = false;
+      document.getElementById('form-dinamica').reset();
+      syncOrigenMuns();
+      document.getElementById('btn-guardar').textContent = 'Guardar ruta dinamica';
+      renderSelected();
+    }
+
+    document.getElementById('btn-descartar').addEventListener('click', resetBuilder);
+    document.getElementById('h-search').addEventListener('input', renderHitosList);
+    document.getElementById('h-estado').addEventListener('change', () => {
+      syncExploreMuns();
+      renderHitosList();
+    });
+    document.getElementById('h-municipio').addEventListener('change', renderHitosList);
+    document.getElementById('d-estado').addEventListener('change', syncOrigenMuns);
+
+    document.getElementById('form-dinamica').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const actor = getActiveActor();
+      const payload = {
+        nombreR: document.getElementById('d-nombreR').value.trim(),
+        nombreM: document.getElementById('d-municipio').value,
+        nombreE: document.getElementById('d-estado').value,
+        duracion: Number(document.getElementById('d-duracion').value),
+        mejorHoraInicio: document.getElementById('d-hora').value.trim(),
+        nivelDificultad: document.getElementById('d-dificultad').value,
+      };
+
+      try {
+        if (editingMode) {
+          const res = await apiFetch('/api/rutas', { method: 'PATCH', body: JSON.stringify(payload) });
+          showToast(res.message, 'success');
+          resetBuilder();
+        } else {
+          const prefs = Array.from(document.querySelectorAll('input[name="pref"]:checked')).map((el) => el.value);
+          const res = await apiFetch('/api/rutas/dinamicas', {
+            method: 'POST',
+            body: JSON.stringify({
+              ...payload,
+              docIdentidadVis: actor.docIdentidadVis || 'V-20111222',
+              idV: Number(document.getElementById('d-via').value),
+              preferencias: prefs,
+              hitos: selectedHitos,
+            }),
+          });
+          showToast(res.message, 'success');
+          resetBuilder();
+        }
+        await loadMisDinamicas();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    (async () => {
+      await renderLayout('arma');
+      try {
+        const [arbol, hitos, vias] = await Promise.all([
+          apiFetch('/api/territorio/arbol'),
+          apiFetch('/api/hitos'),
+          apiFetch('/api/vias'),
+        ]);
+        const estados = arbol.estados;
+        const municipios = arbol.municipios;
+        allHitos = hitos;
+        allMunicipios = municipios;
+
+        const estOpts = estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join('');
+
+        document.getElementById('h-estado').innerHTML = '<option value="">Todos</option>' + estOpts;
+        document.getElementById('d-estado').innerHTML = estOpts;
+        syncExploreMuns();
+        syncOrigenMuns();
+        document.getElementById('d-via').innerHTML = vias.map((v) => `<option value="${v.idV}">${escapeHtml(v.nombre)} (${escapeHtml(v.estadoOperativo)})</option>`).join('');
+
+        renderHitosList();
+        await loadMisDinamicas();
+
+        const addH = qs('addHito');
+        if (addH) {
+          const h = allHitos.find(
+            (x) =>
+              x.nombreH === addH &&
+              x.nombreP === qs('addP') &&
+              x.nombreM === qs('addM') &&
+              x.nombreE === qs('addE'),
+          );
+          if (h) await agregarHito(allHitos.indexOf(h));
+        }
+
+        const clonarR = qs('clonarR');
+        if (clonarR) {
+          await cargarParaEditar(clonarR, qs('clonarM'), qs('clonarE'), true);
+        }
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    })();
+  </script>
+</body>
+</html>

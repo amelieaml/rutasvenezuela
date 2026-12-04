@@ -1,11 +1,12 @@
 -- =====================================================================
--- RutasVenezuela - MODULO 1: Hitos, Territorio y Realidad Aumentada
+-- RutasVenezuela - MODULO 1: Hitos
 -- Responsable: Juan Gonzalez
 -- Script 1: DROP y CREATE de tablas
 -- =====================================================================
 
 BEGIN
     FOR t IN (SELECT column_value AS nombre FROM TABLE(sys.odcivarchar2list(
+                'ESSEDEDE', 'EVENTO',
                 'PUNTOANCLAJE', 'PERTENECE', 'CATEGORIA',
                 'HORARIO', 'HITO', 'PARROQUIA', 'MUNICIPIO', 'ESTADO'))) LOOP
     BEGIN
@@ -61,20 +62,20 @@ CREATE TABLE Hito (
     CONSTRAINT fk_hito_parroquia 
         FOREIGN KEY (nombreP, nombreM, nombreE)
         REFERENCES Parroquia (nombreP, nombreM, nombreE),
-    CONSTRAINT ck_hito_estado 
+    CONSTRAINT dom_hito_estado 
         CHECK (
             estadoOperativo IN ('disponible', 'en restauracion', 'clausurado temporalmente', 'cerrado permanentemente')
         ),
-    CONSTRAINT ck_hito_libre_acceso 
+    CONSTRAINT dom_hito_libre_acceso 
         CHECK (
             libreAcceso IN ('S', 'N')
         ),
-    CONSTRAINT ck_hito_latitud 
+    CONSTRAINT dom_hito_latitud 
         CHECK (
             latitud BETWEEN -90 
                 AND 90
         ),
-    CONSTRAINT ck_hito_longitud 
+    CONSTRAINT dom_hito_longitud 
         CHECK (
             longitud BETWEEN -180 
                 AND 180
@@ -94,20 +95,48 @@ CREATE TABLE Horario (
     CONSTRAINT fk_horario_hito 
         FOREIGN KEY (nombreH, nombreP, nombreM, nombreE)
         REFERENCES Hito (nombreH, nombreP, nombreM, nombreE) ON DELETE CASCADE,
-    CONSTRAINT ck_horario_dia 
+    CONSTRAINT dom_horario_dia 
         CHECK (
             dia IN ('Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo')
         ),
-    CONSTRAINT ck_horario_apertura_fmt 
+    CONSTRAINT dom_horario_apertura_fmt 
         CHECK (
             REGEXP_LIKE(horaApertura, '^([01][0-9]|2[0-3]):[0-5][0-9]$')
         ),
-    CONSTRAINT ck_horario_cierre_fmt 
+    CONSTRAINT dom_horario_cierre_fmt 
         CHECK (
             REGEXP_LIKE(horaCierre, '^([01][0-9]|2[0-3]):[0-5][0-9]$')
         ),
-    CONSTRAINT ck_horario_horas 
+    CONSTRAINT exp_horario_horas 
         CHECK (horaApertura < horaCierre)
+);
+
+CREATE TABLE Evento (
+    idE         NUMBER GENERATED ALWAYS AS IDENTITY,
+    nombre      VARCHAR2(150) NOT NULL,
+    descripcion VARCHAR2(500),
+    fechaInicio DATE          NOT NULL,
+    fechaFin    DATE,
+    CONSTRAINT pk_evento 
+        PRIMARY KEY (idE),
+    CONSTRAINT ck_evento_fechas CHECK (fechaFin IS NULL OR fechaFin >= fechaInicio)
+);
+
+-- Evento <-> Hito (Regla 8: todo evento tiene al menos un hito como sede)
+CREATE TABLE esSedeDe (
+    idE     NUMBER        NOT NULL,
+    nombreH VARCHAR2(100) NOT NULL,
+    nombreP VARCHAR2(100) NOT NULL,
+    nombreM VARCHAR2(100) NOT NULL,
+    nombreE VARCHAR2(100) NOT NULL,
+    CONSTRAINT pk_essede 
+        PRIMARY KEY (idE, nombreH, nombreP, nombreM, nombreE),
+    CONSTRAINT fk_essede_evento 
+        FOREIGN KEY (idE)
+        REFERENCES Evento (idE) ON DELETE CASCADE,
+    CONSTRAINT fk_essede_hito 
+        FOREIGN KEY (nombreH, nombreP, nombreM, nombreE)
+        REFERENCES Hito (nombreH, nombreP, nombreM, nombreE) ON DELETE CASCADE
 );
 
 CREATE TABLE Categoria (
@@ -154,22 +183,12 @@ CREATE TABLE PuntoAnclaje (
         FOREIGN KEY (nombreH, nombreP, nombreM, nombreE)
         REFERENCES Hito (nombreH, nombreP, nombreM, nombreE) 
         ON DELETE CASCADE,
-    CONSTRAINT ck_anclaje_escala 
-        CHECK (
-            escalaVisualizacion > 0
-        ),
-    CONSTRAINT ck_anclaje_radio 
-        CHECK (
-            radio > 0
-        ),
-    CONSTRAINT ck_anclaje_latitud 
-        CHECK (
-            latitud BETWEEN -90 
-                AND 90
-        ),
-    CONSTRAINT ck_anclaje_longitud 
-        CHECK (
-            longitud BETWEEN -180 
-                AND 180
-        )
+    CONSTRAINT dom_anclaje_escala      CHECK (escalaVisualizacion > 0),
+    CONSTRAINT dom_anclaje_rotacion    CHECK (rotacion BETWEEN -180 AND 180),
+    CONSTRAINT dom_anclaje_azimut      CHECK (azimut >= 0 AND azimut < 360),
+    CONSTRAINT dom_anclaje_latitud     CHECK (latitud BETWEEN -90 AND 90),
+    CONSTRAINT dom_anclaje_longitud    CHECK (longitud BETWEEN -180 AND 180),
+    CONSTRAINT dom_anclaje_altitud     CHECK (altitud >= 0),
+    CONSTRAINT dom_anclaje_inclinacion CHECK (inclinacion BETWEEN -90 AND 90),
+    CONSTRAINT dom_anclaje_radio       CHECK (radio > 0)
 );

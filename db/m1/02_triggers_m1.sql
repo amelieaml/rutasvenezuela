@@ -1,7 +1,7 @@
 -- =====================================================================
--- RutasVenezuela - MODULO 1: Hitos, Territorio y Realidad Aumentada
+-- RutasVenezuela - MODULO 1: Hitos
 -- Responsable: Juan Gonzalez
--- Script 2: Triggers de integridad y reglas de negocio (M1)
+-- Script 2: TRIGGERS
 -- =====================================================================
 
 -- 1. Trigger compuesto (COMPOUND TRIGGER) en PERTENECE
@@ -160,8 +160,8 @@ BEGIN
     FROM SeConformaPor
     WHERE nombreH = :OLD.nombreH
         AND nombreP = :OLD.nombreP
-        AND nombreM = :OLD.nombreM
-        AND nombreE = :OLD.nombreE;
+        AND nombreMH = :OLD.nombreM
+        AND nombreEH = :OLD.nombreE;
     IF v_en_rutas > 0 THEN
         RAISE_APPLICATION_ERROR(
             -20104,
@@ -196,4 +196,90 @@ BEGIN
         );
     END IF;
 END trg_anclaje_hito_activo;
+/
+
+-- 6. Trigger compuesto en ESSEDEDE
+-- Garantiza la Regla 8 del Esquema Logico: todo evento debe tener al
+-- menos un hito como sede (1,n). Impide borrar la ultima sede de un
+-- evento que sigue existiendo en la tabla Evento.
+CREATE OR REPLACE TRIGGER trg_essede_min_hito
+FOR DELETE ON esSedeDe
+COMPOUND TRIGGER
+    TYPE t_evento_tab IS TABLE OF esSedeDe.idE%TYPE INDEX BY PLS_INTEGER;
+    g_eventos t_evento_tab;
+    g_idx     PLS_INTEGER := 0;
+    AFTER EACH ROW IS
+    BEGIN
+        g_idx := g_idx + 1;
+        g_eventos(g_idx) := :OLD.idE;
+    END AFTER EACH ROW;
+    AFTER STATEMENT IS
+        v_existe_evento NUMBER;
+        v_cant_sedes    NUMBER;
+    BEGIN
+        FOR i IN 1 .. g_idx LOOP
+            -- Si el evento se borro por CASCADE, se permite.
+            SELECT COUNT(*) INTO v_existe_evento
+            FROM Evento
+            WHERE idE = g_eventos(i);
+            IF v_existe_evento > 0 THEN
+                SELECT COUNT(*) INTO v_cant_sedes
+                FROM esSedeDe
+                WHERE idE = g_eventos(i);
+                IF v_cant_sedes = 0 THEN
+                    RAISE_APPLICATION_ERROR(
+                        -20113,
+                        'Regla 8: El evento con id ' || g_eventos(i) ||
+                        ' debe mantener al menos un hito como sede.'
+                    );
+                END IF;
+            END IF;
+        END LOOP;
+    END AFTER STATEMENT;
+END trg_essede_min_hito;
+/
+
+-- 7. Un hito con libreAcceso = 'S' no puede tener horarios asociados
+CREATE OR REPLACE TRIGGER trg_horario_solo_no_libre
+BEFORE INSERT OR UPDATE ON Horario
+FOR EACH ROW
+DECLARE
+    v_libre Hito.libreAcceso%TYPE;
+BEGIN
+    SELECT libreAcceso INTO v_libre
+    FROM Hito
+    WHERE nombreH = :NEW.nombreH
+      AND nombreP = :NEW.nombreP
+      AND nombreM = :NEW.nombreM
+      AND nombreE = :NEW.nombreE;
+    IF v_libre = 'S' THEN
+        RAISE_APPLICATION_ERROR(-20106,
+            'Un hito de libre acceso no debe tener horarios registrados.');
+    END IF;
+END;
+/
+
+-- 8. Un hito con libreAcceso = 'N' debe tener al menos un horario asociado
+CREATE OR REPLACE TRIGGER trg_horario_min_no_libre
+AFTER DELETE ON Horario
+DECLARE
+    v_sin_horario NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_sin_horario
+    FROM Hito h
+    WHERE h.libreAcceso = 'N'
+      AND NOT EXISTS (
+          SELECT 1
+          FROM Horario ho
+          WHERE ho.nombreH = h.nombreH
+            AND ho.nombreP = h.nombreP
+            AND ho.nombreM = h.nombreM
+            AND ho.nombreE = h.nombreE
+      );
+
+    IF v_sin_horario > 0 THEN
+        RAISE_APPLICATION_ERROR(-20107,
+            'Todo hito que no es de libre acceso debe mantener al menos un horario.');
+    END IF;
+END;
 /

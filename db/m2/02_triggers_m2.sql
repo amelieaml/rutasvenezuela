@@ -28,7 +28,7 @@ BEGIN
     WHERE idUsuario = :NEW.idUsuario;
 
     IF (v_vis + v_guia + v_inst) = 0 THEN
-        RAISE_APPLICATION_ERROR(-20101,
+        RAISE_APPLICATION_ERROR(-20201,
             'Solo un visitante, un guia o una institucion pueden reportar incidencias.');
     END IF;
 END;
@@ -51,8 +51,13 @@ BEGIN
     IF v_inst = 0 THEN  -- reporto un visitante o un guia
         IF :NEW.fechaVerificacion IS NULL
             AND :NEW.estadoOperativo <> 'preliminar' THEN
-            RAISE_APPLICATION_ERROR(-20102,
+            RAISE_APPLICATION_ERROR(-20202,
                 'Una incidencia reportada por un visitante o guia sin verificar debe estar en estado preliminar.');
+        END IF;
+    ELSE                -- reporto una institucion: confirmada desde el inicio
+        IF :NEW.estadoOperativo = 'preliminar' THEN
+            RAISE_APPLICATION_ERROR(-20216,
+                'Una incidencia reportada por una institucion nace confirmada (activo o resuelto), no preliminar.');
         END IF;
     END IF;
 END;
@@ -69,7 +74,7 @@ BEGIN
         AND NOT (:NEW.fechaNuevaProrroga IS NOT NULL
                 AND :NEW.justificacionProrroga IS NOT NULL
                 AND :NEW.fechaNuevaProrroga >= TRUNC(SYSDATE)) THEN
-        RAISE_APPLICATION_ERROR(-20103,
+        RAISE_APPLICATION_ERROR(-20203,
             'Incidencia activa vencida: debe prorrogarse con justificacion o cerrarse.');
     END IF;
 END;
@@ -85,7 +90,7 @@ BEGIN
     SELECT COUNT(*) INTO v_n FROM RutaDinamica
     WHERE nombreR = :NEW.nombreR AND nombreM = :NEW.nombreM AND nombreE = :NEW.nombreE;
     IF v_n > 0 THEN
-        RAISE_APPLICATION_ERROR(-20104, 'La ruta ya es dinamica; no puede ser fija.');
+        RAISE_APPLICATION_ERROR(-20204, 'La ruta ya es dinamica; no puede ser fija.');
     END IF;
 END;
 /
@@ -99,7 +104,7 @@ BEGIN
     SELECT COUNT(*) INTO v_n FROM RutaFija
     WHERE nombreR = :NEW.nombreR AND nombreM = :NEW.nombreM AND nombreE = :NEW.nombreE;
     IF v_n > 0 THEN
-        RAISE_APPLICATION_ERROR(-20105, 'La ruta ya es fija; no puede ser dinamica.');
+        RAISE_APPLICATION_ERROR(-20205, 'La ruta ya es fija; no puede ser dinamica.');
     END IF;
 END;
 /
@@ -146,12 +151,12 @@ COMPOUND TRIGGER
               AND nombreE = g_rutas(i).e;
 
             IF v_n > 0 AND v_max <> v_n THEN
-                RAISE_APPLICATION_ERROR(-20106,
+                RAISE_APPLICATION_ERROR(-20206,
                     'El orden de los hitos de la ruta ' || g_rutas(i).r ||
                     ' tiene huecos: debe ir de 1 a n sin saltos.');
             END IF;
             IF g_hubo_baja AND v_n = 1 THEN
-                RAISE_APPLICATION_ERROR(-20107,
+                RAISE_APPLICATION_ERROR(-20207,
                     'Una ruta debe tener al menos dos hitos (ruta ' || g_rutas(i).r || ').');
             END IF;
         END LOOP;
@@ -175,7 +180,7 @@ BEGIN
     FROM ParadaTransporte WHERE codPT = :NEW.codPT;
 
     IF v_estado <> 'activa' THEN
-        RAISE_APPLICATION_ERROR(-20108,
+        RAISE_APPLICATION_ERROR(-20208,
             'La parada ' || :NEW.codPT || ' no esta activa; no puede ser punto de transbordo.');
     END IF;
 
@@ -185,7 +190,7 @@ BEGIN
       AND v.estadoOperativo = 'cierre total por mantenimiento';
 
     IF v_cierre > 0 THEN
-        RAISE_APPLICATION_ERROR(-20109,
+        RAISE_APPLICATION_ERROR(-20209,
             'La parada ' || :NEW.codPT || ' tiene una via con cierre total; no puede ser transbordo.');
     END IF;
 EXCEPTION
@@ -203,7 +208,7 @@ DECLARE
 BEGIN
     SELECT COUNT(*) INTO v_n FROM EsTransbordoDe WHERE codPT = :NEW.codPT;
     IF v_n > 0 THEN
-        RAISE_APPLICATION_ERROR(-20110,
+        RAISE_APPLICATION_ERROR(-20210,
             'La parada ' || :NEW.codPT || ' es punto de transbordo de alguna ruta; debe seguir activa. Quitala primero de esas rutas.');
     END IF;
 END;
@@ -221,7 +226,7 @@ BEGIN
     FROM LocalizadaEn l JOIN EsTransbordoDe t ON t.codPT = l.codPT
     WHERE l.idV = :NEW.idV;
     IF v_n > 0 THEN
-        RAISE_APPLICATION_ERROR(-20111,
+        RAISE_APPLICATION_ERROR(-20211,
             'La via tiene paradas que son puntos de transbordo; no puede tener cierre total.');
     END IF;
 END;
@@ -239,11 +244,52 @@ BEGIN
     IF v_estado = 'cierre total por mantenimiento' THEN
         SELECT COUNT(*) INTO v_n FROM EsTransbordoDe WHERE codPT = :NEW.codPT;
         IF v_n > 0 THEN
-            RAISE_APPLICATION_ERROR(-20112,
+            RAISE_APPLICATION_ERROR(-20212,
                 'La parada es punto de transbordo; no puede ubicarse en una via con cierre total.');
         END IF;
     END IF;
 EXCEPTION
     WHEN NO_DATA_FOUND THEN NULL;  -- para que la FK reporte la via inexistente
+END;
+/
+
+-- 7. Una parada siempre tiene que estar localizada en al menos una via.
+CREATE OR REPLACE TRIGGER trg_localizadaen_min_via
+AFTER DELETE ON LocalizadaEn
+DECLARE
+    v_huerfanas NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_huerfanas
+    FROM ParadaTransporte p
+    WHERE NOT EXISTS (
+        SELECT 1 FROM LocalizadaEn l WHERE l.codPT = p.codPT
+    );
+
+    IF v_huerfanas > 0 THEN
+        RAISE_APPLICATION_ERROR(-20214,
+            'Toda parada debe permanecer localizada en al menos una via.');
+    END IF;
+END;
+/
+
+-- 8. Una ruta siempre tiene que estar localizada en al menos una via.
+CREATE OR REPLACE TRIGGER trg_sedesplegaen_min_via
+AFTER DELETE ON SeDesplegaEn
+DECLARE
+    v_huerfanas NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_huerfanas
+    FROM Ruta r
+    WHERE NOT EXISTS (
+        SELECT 1 FROM SeDesplegaEn s
+        WHERE s.nombreR = r.nombreR
+          AND s.nombreM = r.nombreM
+          AND s.nombreE = r.nombreE
+    );
+
+    IF v_huerfanas > 0 THEN
+        RAISE_APPLICATION_ERROR(-20215,
+            'Toda ruta debe desplegarse en al menos una via.');
+    END IF;
 END;
 /
