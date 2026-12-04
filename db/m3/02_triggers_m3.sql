@@ -93,7 +93,7 @@ BEGIN
     IF :NEW.nombreR IS NOT NULL THEN
         SELECT COUNT(*) INTO v_cuenta
           FROM Recorrido
-         WHERE docIdentidadVis = :NEW.docIdentidadVis 
+         WHERE docIdentidadVis = :NEW.docIdentidad
            AND nombreR = :NEW.nombreR AND nombreM = :NEW.nombreM AND nombreE = :NEW.nombreE
            AND completado = 'S';
         IF v_cuenta = 0 THEN

@@ -143,6 +143,7 @@ BEGIN
     INSERT INTO Institucion (rifI, denomOf, nivelTerritorial, decretoAP, idUsuario, nomFuncionario)
     VALUES (p_rifI, p_denomOf, p_nivelTerritorial, p_decretoAP, v_idUsuario, p_nomFuncionario);
 END registrar_institucion;
+/
 
 -- 3.6 RF-30: Crear una experiencia promocional 
 CREATE OR REPLACE PROCEDURE crear_experiencia (
