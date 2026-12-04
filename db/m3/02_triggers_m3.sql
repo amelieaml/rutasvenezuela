@@ -1,8 +1,8 @@
--- =====================================================================
--- RutasVenezuela - MODULO 3: actores, experiencias, credenciales y evaluaciones
+-- =========================================================================
+-- RutasVenezuela - MODULO 3: Actores, Experiencia, Credencial y Evaluación
 -- Responsable: Marcello Fasano
--- Script 3: TRIGGERS
--- =====================================================================
+-- Script 2: TRIGGERS
+-- =========================================================================
 
 -- 1. RESTRICCIÓN 1 (Disyunción de Usuario):
 -- Impide que un mismo idUsuario pertenezca a más de un rol (Visitante, Guia, Comercio, Institucion).
@@ -93,9 +93,9 @@ BEGIN
     IF :NEW.nombreR IS NOT NULL THEN
         SELECT COUNT(*) INTO v_cuenta
           FROM Recorrido
-         WHERE docIdentidad = :NEW.docIdentidad
+         WHERE docIdentidadVis = :NEW.docIdentidadVis 
            AND nombreR = :NEW.nombreR AND nombreM = :NEW.nombreM AND nombreE = :NEW.nombreE
-           AND completado = 1;
+           AND completado = 'S';
         IF v_cuenta = 0 THEN
             RAISE_APPLICATION_ERROR(-20044, 'No puede evaluar una ruta sin recorrido completado');
         END IF;
@@ -136,7 +136,7 @@ BEGIN
          WHERE nombreH = :NEW.nombreH AND nombreP = :NEW.nombreP
            AND nombreM = :NEW.nombreMH AND nombreE = :NEW.nombreEH;
 
-        IF v_libre = 0 THEN
+        IF v_libre = 'N' THEN
             v_dia := CASE TO_CHAR(:NEW.fecha, 'DY', 'NLS_DATE_LANGUAGE=ENGLISH')
                          WHEN 'MON' THEN 'Lunes' WHEN 'TUE' THEN 'Martes' WHEN 'WED' THEN 'Miercoles'
                          WHEN 'THU' THEN 'Jueves' WHEN 'FRI' THEN 'Viernes' WHEN 'SAT' THEN 'Sabado' ELSE 'Domingo'

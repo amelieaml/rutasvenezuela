@@ -1,7 +1,7 @@
 -- =====================================================================
--- RutasVenezuela - MODULO 1: Hitos, Territorio y Realidad Aumentada
+-- RutasVenezuela - MODULO 1: Hitos
 -- Responsable: Juan Gonzalez
--- Script 2: Triggers de integridad y reglas de negocio (M1)
+-- Script 2: TRIGGERS
 -- =====================================================================
 
 -- 1. Trigger compuesto (COMPOUND TRIGGER) en PERTENECE
@@ -237,4 +237,49 @@ COMPOUND TRIGGER
         END LOOP;
     END AFTER STATEMENT;
 END trg_essede_min_hito;
+/
+
+-- 7. Un hito con libreAcceso = 'S' no puede tener horarios asociados
+CREATE OR REPLACE TRIGGER trg_horario_solo_no_libre
+BEFORE INSERT OR UPDATE ON Horario
+FOR EACH ROW
+DECLARE
+    v_libre Hito.libreAcceso%TYPE;
+BEGIN
+    SELECT libreAcceso INTO v_libre
+    FROM Hito
+    WHERE nombreH = :NEW.nombreH
+      AND nombreP = :NEW.nombreP
+      AND nombreM = :NEW.nombreM
+      AND nombreE = :NEW.nombreE;
+    IF v_libre = 'S' THEN
+        RAISE_APPLICATION_ERROR(-20106,
+            'Un hito de libre acceso no debe tener horarios registrados.');
+    END IF;
+END;
+/
+
+-- 8. Un hito con libreAcceso = 'N' debe tener al menos un horario asociado
+CREATE OR REPLACE TRIGGER trg_horario_min_no_libre
+AFTER DELETE ON Horario
+DECLARE
+    v_sin_horario NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_sin_horario
+    FROM Hito h
+    WHERE h.libreAcceso = 'N'
+      AND NOT EXISTS (
+          SELECT 1
+          FROM Horario ho
+          WHERE ho.nombreH = h.nombreH
+            AND ho.nombreP = h.nombreP
+            AND ho.nombreM = h.nombreM
+            AND ho.nombreE = h.nombreE
+      );
+
+    IF v_sin_horario > 0 THEN
+        RAISE_APPLICATION_ERROR(-20107,
+            'Todo hito que no es de libre acceso debe mantener al menos un horario.');
+    END IF;
+END;
 /

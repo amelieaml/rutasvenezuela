@@ -4,16 +4,6 @@
 -- Script 4: FUNCIONES
 -- =====================================================================
 
--- Hacer diferible la restriccion unica de orden para permitir reordenamiento
--- atomico dentro de transacciones PL/SQL sin colision intermedia (ORA-00001).
-BEGIN
-    EXECUTE IMMEDIATE 'ALTER TABLE SeConformaPor DROP CONSTRAINT uq_seconformapor_orden';
-    EXECUTE IMMEDIATE 'ALTER TABLE SeConformaPor ADD CONSTRAINT uq_seconformapor_orden UNIQUE (nombreR, nombreM, nombreE, orden) DEFERRABLE INITIALLY DEFERRED';
-EXCEPTION
-    WHEN OTHERS THEN NULL;
-END;
-/
-
 -- 1.1. Verifica si una ruta tiene todas sus vias operativas y sin incidencias
 --      activas en sus vias ni en sus hitos (RF-18, RF-42).
 CREATE OR REPLACE FUNCTION fn_ruta_operativa (

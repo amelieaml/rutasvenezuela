@@ -306,3 +306,13 @@ CREATE TABLE Incidencia (
     CONSTRAINT ck_inc_prorroga_fecha CHECK
         (fechaNuevaProrroga IS NULL OR fechaNuevaProrroga > fechaEstimadaResolucion)
 );
+
+-- Hace una excepcion a la restriccion unica de orden para permitir reordenamiento en sp_reordenar_hito_ruta
+BEGIN
+    EXECUTE IMMEDIATE 'ALTER TABLE SeConformaPor DROP CONSTRAINT uq_seconformapor_orden';
+EXCEPTION
+    WHEN OTHERS THEN NULL;
+END;
+/
+ALTER TABLE SeConformaPor ADD CONSTRAINT uq_seconformapor_orden
+    UNIQUE (nombreR, nombreM, nombreE, orden) DEFERRABLE INITIALLY DEFERRED;

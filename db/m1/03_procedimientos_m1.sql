@@ -1,7 +1,7 @@
 -- =====================================================================
--- RutasVenezuela - MODULO 1: Hitos, Territorio y Realidad Aumentada
+-- RutasVenezuela - MODULO 1: Hitos
 -- Responsable: Juan Gonzalez
--- Script 3: Procedimientos almacenados (M1)
+-- Script 3: PROCEDIMIENTOS
 -- =====================================================================
 
 -- 1. Registrar territorio completo (Estado -> Municipio -> Parroquia)

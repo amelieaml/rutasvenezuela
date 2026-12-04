@@ -471,7 +471,7 @@ BEGIN
         fechaCierre     = TRUNC(SYSDATE),
         rifICierra      = p_rifICierra
     WHERE numReporte = p_numReporte
-      AND estadoOperativo <> 'resuelto';
+      AND estadoOperativo = 'activo';
 
     IF SQL%ROWCOUNT = 0 THEN
         RAISE_APPLICATION_ERROR(-20131, 'La incidencia no existe o ya esta resuelta.');

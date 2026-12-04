@@ -1,5 +1,5 @@
 -- =====================================================================
--- RutasVenezuela - MODULO 1: Hitos, Territorio y Realidad Aumentada
+-- RutasVenezuela - MODULO 1: Hitos
 -- Responsable: Juan Gonzalez
 -- Script 1: DROP y CREATE de tablas
 -- =====================================================================
@@ -118,7 +118,8 @@ CREATE TABLE Evento (
     fechaInicio DATE          NOT NULL,
     fechaFin    DATE,
     CONSTRAINT pk_evento 
-        PRIMARY KEY (idE)
+        PRIMARY KEY (idE),
+    CONSTRAINT ck_evento_fechas CHECK (fechaFin IS NULL OR fechaFin >= fechaInicio)
 );
 
 -- Evento <-> Hito (Regla 8: todo evento tiene al menos un hito como sede)
@@ -182,22 +183,12 @@ CREATE TABLE PuntoAnclaje (
         FOREIGN KEY (nombreH, nombreP, nombreM, nombreE)
         REFERENCES Hito (nombreH, nombreP, nombreM, nombreE) 
         ON DELETE CASCADE,
-    CONSTRAINT dom_anclaje_escala 
-        CHECK (
-            escalaVisualizacion > 0
-        ),
-    CONSTRAINT dom_anclaje_radio 
-        CHECK (
-            radio > 0
-        ),
-    CONSTRAINT dom_anclaje_latitud 
-        CHECK (
-            latitud BETWEEN -90 
-                AND 90
-        ),
-    CONSTRAINT dom_anclaje_longitud 
-        CHECK (
-            longitud BETWEEN -180 
-                AND 180
-        )
+    CONSTRAINT dom_anclaje_escala      CHECK (escalaVisualizacion > 0),
+    CONSTRAINT dom_anclaje_rotacion    CHECK (rotacion BETWEEN -180 AND 180),
+    CONSTRAINT dom_anclaje_azimut      CHECK (azimut >= 0 AND azimut < 360),
+    CONSTRAINT dom_anclaje_latitud     CHECK (latitud BETWEEN -90 AND 90),
+    CONSTRAINT dom_anclaje_longitud    CHECK (longitud BETWEEN -180 AND 180),
+    CONSTRAINT dom_anclaje_altitud     CHECK (altitud >= 0),
+    CONSTRAINT dom_anclaje_inclinacion CHECK (inclinacion BETWEEN -90 AND 90),
+    CONSTRAINT dom_anclaje_radio       CHECK (radio > 0)
 );

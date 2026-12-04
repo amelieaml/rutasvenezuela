@@ -1,7 +1,7 @@
 -- =====================================================================
--- RutasVenezuela - MODULO 1: Hitos, Territorio y Realidad Aumentada
+-- RutasVenezuela - MODULO 1: Hitos
 -- Responsable: Juan Gonzalez
--- Script 4: Funciones PL/SQL (M1)
+-- Script 4: FUNCIONES
 -- =====================================================================
 
 -- 1. Funcion de calculo de distancia tridimensional en metros (RF-07, RF-43)

@@ -1,8 +1,8 @@
--- =====================================================================
--- RutasVenezuela - MODULO 3: actores, experiencias, credenciales y evaluaciones
+-- =========================================================================
+-- RutasVenezuela - MODULO 3: Actores, Experiencia, Credencial y Evaluación
 -- Responsable: Marcello Fasano
 -- Script 3: PROCEDIMIENTOS
--- =====================================================================
+-- =========================================================================
 
 -- 3.1 RF-29: Crear la cuenta de acceso y devolver el id generado
 CREATE OR REPLACE PROCEDURE crear_usuario (
@@ -109,16 +109,17 @@ CREATE OR REPLACE PROCEDURE registrar_comercio (
     p_horario         IN VARCHAR2,
     p_aforo           IN NUMBER,
     p_nroPSanitario   IN VARCHAR2,
-    p_cuentaBancaria IN VARCHAR2,
+    p_cuentaBancaria  IN VARCHAR2,
     p_contrasena      IN VARCHAR2
 )
 IS
+    v_idUsuario Usuario.id%TYPE;
 BEGIN
     -- Primero creo el Usuario, porque Comercio.idUsuario es una FK obligatoria
     crear_usuario(p_contrasena, v_idUsuario);
     
     INSERT INTO Comercio (rifJ, razonSocial, categoria, horario, aforo,
-                          nroPSanitario, cuentaBancaria, idUsuario)
+                          nroPSanitario, cuentaBancariaI, idUsuario)
     VALUES (p_rifJ, p_razonSocial, p_categoria, p_horario, p_aforo,
             p_nroPSanitario, p_cuentaBancaria, v_idUsuario);
 END registrar_comercio;
@@ -126,19 +127,21 @@ END registrar_comercio;
 
 -- 3.5 RF-28: Registrar instituciones 
 CREATE OR REPLACE PROCEDURE registrar_institucion (
-    p_rifI          IN VARCHAR2,
-    p_denomOf       IN VARCHAR2,
-    p_nivelTerritorial IN VARCHAR2,
-    p_decretoAP     IN VARCHAR2,
-    p_contrasena    IN VARCHAR2
+    p_rifI              IN VARCHAR2,
+    p_denomOf           IN VARCHAR2,
+    p_nivelTerritorial  IN VARCHAR2,
+    p_decretoAP         IN VARCHAR2,
+    p_contrasena        IN VARCHAR2,
+    p_nomFuncionario    IN VARCHAR2
 )
-IS 
+IS
+    v_idUsuario Usuario.id%TYPE;
 BEGIN
     -- Primero creo el Usuario, porque Institucion.idUsuario es una FK obligatoria
     crear_usuario(p_contrasena, v_idUsuario);
     
-    INSERT INTO Institucion (rifI, denomOf, nivelTerritorial, decretoAP, idUsuario)
-    VALUES (p_rifI, p_denomOf, p_nivelTerritorial, p_decretoAP, v_idUsuario);
+    INSERT INTO Institucion (rifI, denomOf, nivelTerritorial, decretoAP, idUsuario, nomFuncionario)
+    VALUES (p_rifI, p_denomOf, p_nivelTerritorial, p_decretoAP, v_idUsuario, p_nomFuncionario);
 END registrar_institucion;
 
 -- 3.6 RF-30: Crear una experiencia promocional 
@@ -197,7 +200,7 @@ BEGIN
                                   cantBeneficiarios, docIdentidad,
                                   codLicencia, nroRegistro, rifJ,
                                   nombreH, nombreP, nombreMH, nombreEH)
-    VALUES (p_codCredencial, p_fecha, p_hora, p_monto, 'Emitida',
+    VALUES (p_codCredencial, p_fecha, p_hora, p_monto, 'emitido',
             p_cantBeneficiarios, p_docIdentidad,
             p_codLicencia, p_nroRegistro, p_rifJ,
             p_nombreH, p_nombreP, p_nombreMH, p_nombreEH);
@@ -223,7 +226,8 @@ IS
     v_cuenta NUMBER;
 BEGIN
     -- Debe evaluarse una ruta, un hito, o ambos
-    IF p_nombreR IS NULL AND p_nombreH IS NULL THEN
+    IF (p_nombreR IS NULL AND p_nombreH IS NULL) OR
+       (p_nombreR IS NOT NULL AND p_nombreH IS NOT NULL) THEN
         RAISE_APPLICATION_ERROR(-20002,
             'Debe indicar la ruta o el hito que se evalúa');
     END IF;
@@ -232,11 +236,11 @@ BEGIN
     IF p_nombreR IS NOT NULL THEN
         SELECT COUNT(*) INTO v_cuenta
         FROM Recorrido
-        WHERE docIdentidad = p_docIdentidad
+        WHERE docIdentidadVis = p_docIdentidad
           AND nombreR = p_nombreR
           AND nombreM = p_nombreM
           AND nombreE = p_nombreE
-          AND completado = 1;
+          AND completado = 'S';
 
         IF v_cuenta = 0 THEN
             RAISE_APPLICATION_ERROR(-20003,
@@ -261,11 +265,11 @@ BEGIN
     END IF;
 
     -- Si llegó aquí, la validación pasó: verificacion = 1
-    INSERT INTO Evaluacion (codResena, calificacion, indiceSeguridad, fechaEmision,
+    INSERT INTO Evaluacion (calificacion, indiceSeguridad, fechaEmision,
                             comentario, verificacion, docIdentidad,
                             nombreR, nombreM, nombreE,
                             nombreH, nombreP, nombreMH, nombreEH)
-    VALUES (seq_evaluacion.NEXTVAL, p_calificacion, p_indiceSeguridad, SYSDATE,
+    VALUES (p_calificacion, p_indiceSeguridad, SYSDATE,
             p_comentario, 1, p_docIdentidad,
             p_nombreR, p_nombreM, p_nombreE,
             p_nombreH, p_nombreP, p_nombreMH, p_nombreEH)
@@ -354,22 +358,23 @@ END;
 
 -- RF-34: Consultar valoraciones y evaluaciones recibidas de una ruta o hito
 CREATE OR REPLACE PROCEDURE consultar_evaluaciones (
-    p_nombreR IN VARCHAR2 DEFAULT NULL, p_nombreM IN VARCHAR2 DEFAULT NULL, p_nombreE IN VARCHAR2 DEFAULT NULL,
-    p_nombreH IN VARCHAR2 DEFAULT NULL, p_nombreP IN VARCHAR2 DEFAULT NULL,
+    p_nombreR  IN VARCHAR2 DEFAULT NULL, p_nombreM  IN VARCHAR2 DEFAULT NULL, p_nombreE  IN VARCHAR2 DEFAULT NULL,
+    p_nombreH  IN VARCHAR2 DEFAULT NULL, p_nombreP  IN VARCHAR2 DEFAULT NULL, p_nombreMH IN VARCHAR2 DEFAULT NULL, p_nombreEH IN VARCHAR2 DEFAULT NULL,
     p_resumen OUT SYS_REFCURSOR, p_detalle OUT SYS_REFCURSOR
 ) IS
 BEGIN
     OPEN p_resumen FOR
-        SELECT COUNT(*) AS total, ROUND(AVG(calificacion), 2) AS promedioCalificacion, ROUND(AVG(indiceSeguridad), 2) AS promedioSeguridad
+        SELECT COUNT(*) AS total,
+               ROUND(AVG(calificacion), 2) AS promedioCalificacion,
+               ROUND(AVG(indiceSeguridad), 2) AS promedioSeguridad
           FROM Evaluacion
          WHERE (p_nombreR IS NOT NULL AND nombreR = p_nombreR AND nombreM = p_nombreM AND nombreE = p_nombreE)
-            OR (p_nombreH IS NOT NULL AND nombreH = p_nombreH AND nombreP = p_nombreP AND nombreMH = p_nombreM AND nombreEH = p_nombreE);
-
+            OR (p_nombreH IS NOT NULL AND nombreH = p_nombreH AND nombreP = p_nombreP AND nombreMH = p_nombreMH AND nombreEH = p_nombreEH);
     OPEN p_detalle FOR
         SELECT codResena, calificacion, indiceSeguridad, comentario, fechaEmision
           FROM Evaluacion
          WHERE (p_nombreR IS NOT NULL AND nombreR = p_nombreR AND nombreM = p_nombreM AND nombreE = p_nombreE)
-            OR (p_nombreH IS NOT NULL AND nombreH = p_nombreH AND nombreP = p_nombreP AND nombreMH = p_nombreM AND nombreEH = p_nombreE)
+            OR (p_nombreH IS NOT NULL AND nombreH = p_nombreH AND nombreP = p_nombreP AND nombreMH = p_nombreMH AND nombreEH = p_nombreEH)
          ORDER BY fechaEmision DESC;
 END;
 /
@@ -471,7 +476,7 @@ BEGIN
      WHERE titulo = p_titulo AND fechaActivacion = p_fechaActivacion;
     IF SQL%ROWCOUNT = 0 THEN RAISE_APPLICATION_ERROR(-20015, 'No existe la experiencia'); END IF;
 END;
-
+/
 
 CREATE OR REPLACE PROCEDURE desactivar_experiencia (
     p_titulo IN VARCHAR2, p_fechaActivacion IN DATE
@@ -507,7 +512,7 @@ BEGIN
           FROM Hito WHERE nombreH = v_nombreH AND nombreP = v_nombreP AND nombreM = v_nombreMH AND nombreE = v_nombreEH;
 
         -- Solo exige horario si libreAcceso es falso (0)
-        IF v_libreAcceso = 0 THEN
+        IF v_libreAcceso = 'N' THEN
             v_dia := CASE TO_CHAR(SYSDATE, 'DY', 'NLS_DATE_LANGUAGE=ENGLISH')
                          WHEN 'MON' THEN 'Lunes' WHEN 'TUE' THEN 'Martes' WHEN 'WED' THEN 'Miercoles'
                          WHEN 'THU' THEN 'Jueves' WHEN 'FRI' THEN 'Viernes' WHEN 'SAT' THEN 'Sabado' ELSE 'Domingo'
@@ -546,12 +551,14 @@ END;
 /
 
 -- RF-39: Dar de baja un usuario y retirar experiencias vencidasS
+/*
 CREATE OR REPLACE PROCEDURE dar_baja_usuario (p_idUsuario IN NUMBER) IS
 BEGIN
     DELETE FROM Usuario WHERE id = p_idUsuario;
     IF SQL%ROWCOUNT = 0 THEN RAISE_APPLICATION_ERROR(-20030, 'No existe el usuario'); END IF;
 END;
 /
+*/
 
 CREATE OR REPLACE PROCEDURE retirar_experiencias_vencidas (p_retiradas OUT NUMBER) IS
 BEGIN
