@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="RP-03" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail"
+              columnWidth="535" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20"
+              uuid="11111111-1111-4111-8111-111111110003">
+  <parameter name="P_ESTADO" class="java.lang.String"/>
+  <parameter name="P_CATEGORIA" class="java.lang.String"/>
+  <queryString language="SQL"><![CDATA[
+    SELECT h.nombreH AS hito,
+           h.nombreM AS municipio,
+           h.nombreE AS estado,
+           COALESCE(LISTAGG(DISTINCT p.nombreC, ', ') WITHIN GROUP (ORDER BY p.nombreC), 'Sin categoría') AS categorias
+    FROM Hito h
+    LEFT JOIN SeConformaPor sc
+      ON sc.nombreH = h.nombreH AND sc.nombreP = h.nombreP
+     AND sc.nombreMH = h.nombreM AND sc.nombreEH = h.nombreE
+    LEFT JOIN Pertenece p
+      ON p.nombreH = h.nombreH AND p.nombreP = h.nombreP
+     AND p.nombreM = h.nombreM AND p.nombreE = h.nombreE
+    LEFT JOIN Pertenece p2
+      ON p2.nombreH = h.nombreH AND p2.nombreP = h.nombreP
+     AND p2.nombreM = h.nombreM AND p2.nombreE = h.nombreE
+     AND LOWER(p2.nombreC) = LOWER($P{P_CATEGORIA})
+    WHERE sc.nombreH IS NULL
+      AND ($P{P_ESTADO} IS NULL OR h.nombreE = $P{P_ESTADO})
+      AND ($P{P_CATEGORIA} IS NULL OR p2.nombreH IS NOT NULL)
+    GROUP BY h.nombreH, h.nombreM, h.nombreE
+    ORDER BY h.nombreE ASC, h.nombreH ASC
+  ]]></queryString>
+  <field name="HITO" class="java.lang.String"/>
+  <field name="MUNICIPIO" class="java.lang.String"/>
+  <field name="ESTADO" class="java.lang.String"/>
+  <field name="CATEGORIAS" class="java.lang.String"/>
+
+  <title>
+    <band height="50">
+      <rectangle><reportElement x="0" y="0" width="535" height="46" backcolor="#0D4F4B" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="12" y="6" width="420" height="18" forecolor="#FFFFFF"/><textElement><font size="13" isBold="true"/></textElement><text><![CDATA[RP-03 · Hitos sin ninguna ruta asociada]]></text></staticText>
+      <textField><reportElement x="12" y="26" width="510" height="14" forecolor="#D7EFEA"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA["Filtros -> Estado: " + ($P{P_ESTADO} == null ? "Todos" : $P{P_ESTADO}) + " | Categoría: " + ($P{P_CATEGORIA} == null ? "Todas" : $P{P_CATEGORIA})]]></textFieldExpression></textField>
+    </band>
+  </title>
+
+  <columnHeader>
+    <band height="22">
+      <rectangle><reportElement x="0" y="0" width="535" height="22" backcolor="#E8F1EE" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="6" y="4" width="165" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Hito]]></text></staticText>
+      <staticText><reportElement x="175" y="4" width="130" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Categoría(s)]]></text></staticText>
+      <staticText><reportElement x="310" y="4" width="105" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Municipio]]></text></staticText>
+      <staticText><reportElement x="420" y="4" width="110" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Estado]]></text></staticText>
+    </band>
+  </columnHeader>
+
+  <detail>
+    <band height="20">
+      <textField isStretchWithOverflow="true"><reportElement x="6" y="3" width="165" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{HITO}]]></textFieldExpression></textField>
+      <textField isStretchWithOverflow="true"><reportElement x="175" y="3" width="130" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{CATEGORIAS}]]></textFieldExpression></textField>
+      <textField><reportElement x="310" y="3" width="105" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{MUNICIPIO}]]></textFieldExpression></textField>
+      <textField><reportElement x="420" y="3" width="110" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{ESTADO}]]></textFieldExpression></textField>
+      <line><reportElement x="0" y="19" width="535" height="1" forecolor="#E5E7EB"/></line>
+    </band>
+  </detail>
+</jasperReport>

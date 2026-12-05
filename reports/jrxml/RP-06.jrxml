@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="RP-06" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail"
+              columnWidth="535" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20"
+              uuid="11111111-1111-4111-8111-111111110006">
+  <parameter name="P_MUNICIPIO" class="java.lang.String"/>
+  <parameter name="P_MODALIDAD" class="java.lang.String"/>
+  <queryString language="SQL"><![CDATA[
+    SELECT p.codPT AS cod_pt,
+       p.nombrePT AS parada,
+       COALESCE(MIN(a.nombreMH), MIN(t.nombreM), 'General') AS municipio,
+       p.modalidad AS modalidad,
+       p.estadoOperativo AS estado_operativo,
+       p.nivelDiscapacidad AS accesibilidad,
+       p.capacidadAforo AS aforo,
+       COUNT(DISTINCT eq.valor) AS total_equipamiento
+    FROM ParadaTransporte p
+    LEFT JOIN AllegadaA a
+      ON a.codPT = p.codPT
+    LEFT JOIN EsTransbordoDe t
+      ON t.codPT = p.codPT
+    LEFT JOIN Equipamiento eq
+      ON eq.codPT = p.codPT
+    LEFT JOIN AllegadaA a2
+      ON a2.codPT = p.codPT AND a2.nombreMH = $P{P_MUNICIPIO}
+    LEFT JOIN EsTransbordoDe t2
+      ON t2.codPT = p.codPT AND t2.nombreM = $P{P_MUNICIPIO}
+    WHERE ($P{P_MODALIDAD} IS NULL OR LOWER(p.modalidad) = LOWER($P{P_MODALIDAD}))
+      AND ($P{P_MUNICIPIO} IS NULL OR a2.codPT IS NOT NULL OR t2.codPT IS NOT NULL)
+    GROUP BY p.codPT, p.nombrePT, p.modalidad, p.estadoOperativo, p.nivelDiscapacidad, p.capacidadAforo
+    ORDER BY p.estadoOperativo ASC, p.nombrePT ASC
+  ]]></queryString>
+  <field name="COD_PT" class="java.lang.String"/>
+  <field name="PARADA" class="java.lang.String"/>
+  <field name="MUNICIPIO" class="java.lang.String"/>
+  <field name="MODALIDAD" class="java.lang.String"/>
+  <field name="ESTADO_OPERATIVO" class="java.lang.String"/>
+  <field name="ACCESIBILIDAD" class="java.lang.String"/>
+  <field name="AFORO" class="java.math.BigDecimal"/>
+  <field name="TOTAL_EQUIPAMIENTO" class="java.math.BigDecimal"/>
+
+  <title>
+    <band height="245">
+      <rectangle><reportElement x="0" y="0" width="535" height="46" backcolor="#0D4F4B" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="12" y="6" width="490" height="18" forecolor="#FFFFFF"/><textElement><font size="12" isBold="true"/></textElement><text><![CDATA[RP-06 · Paradas de transporte: disponibilidad, accesibilidad y equipamiento]]></text></staticText>
+      <textField><reportElement x="12" y="26" width="510" height="14" forecolor="#D7EFEA"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA["Municipio: " + ($P{P_MUNICIPIO} == null ? "Todos" : $P{P_MUNICIPIO}) + " | Modalidad: " + ($P{P_MODALIDAD} == null ? "Todas" : $P{P_MODALIDAD})]]></textFieldExpression></textField>
+      <barChart>
+        <chart evaluationTime="Report">
+          <reportElement x="0" y="54" width="535" height="185"/>
+          <chartTitle><titleExpression><![CDATA["Capacidad y equipamiento por parada"]]></titleExpression></chartTitle>
+          <chartSubtitle/>
+          <chartLegend position="Bottom"/>
+        </chart>
+        <categoryDataset>
+          <dataset resetType="Report"/>
+          <categorySeries>
+            <seriesExpression><![CDATA["Equipos"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{PARADA}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{TOTAL_EQUIPAMIENTO}]]></valueExpression>
+          </categorySeries>
+        </categoryDataset>
+        <barPlot>
+          <plot orientation="Horizontal"><seriesColor seriesOrder="0" color="#136F63"/></plot>
+          <itemLabel/>
+          <categoryAxisFormat><axisFormat/></categoryAxisFormat>
+          <valueAxisFormat><axisFormat/></valueAxisFormat>
+        </barPlot>
+      </barChart>
+    </band>
+  </title>
+
+  <columnHeader>
+    <band height="22">
+      <rectangle><reportElement x="0" y="0" width="535" height="22" backcolor="#E8F1EE" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="6" y="4" width="160" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Parada]]></text></staticText>
+      <staticText><reportElement x="170" y="4" width="100" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Municipio]]></text></staticText>
+      <staticText><reportElement x="275" y="4" width="90" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Modalidad]]></text></staticText>
+      <staticText><reportElement x="370" y="4" width="90" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Accesibilidad]]></text></staticText>
+      <staticText><reportElement x="465" y="4" width="65" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Equipos]]></text></staticText>
+    </band>
+  </columnHeader>
+
+  <detail>
+    <band height="20">
+      <textField isStretchWithOverflow="true"><reportElement x="6" y="3" width="160" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{PARADA}]]></textFieldExpression></textField>
+      <textField><reportElement x="170" y="3" width="100" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{MUNICIPIO}]]></textFieldExpression></textField>
+      <textField><reportElement x="275" y="3" width="90" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{MODALIDAD}]]></textFieldExpression></textField>
+      <textField><reportElement x="370" y="3" width="90" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{ACCESIBILIDAD}]]></textFieldExpression></textField>
+      <textField><reportElement x="465" y="3" width="65" height="14"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{TOTAL_EQUIPAMIENTO}]]></textFieldExpression></textField>
+      <line><reportElement x="0" y="19" width="535" height="1" forecolor="#E5E7EB"/></line>
+    </band>
+  </detail>
+</jasperReport>

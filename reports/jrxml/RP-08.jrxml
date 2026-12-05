@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="RP-08" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail"
+              columnWidth="535" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20"
+              uuid="11111111-1111-4111-8111-111111110008">
+  <parameter name="P_ESTADO" class="java.lang.String"/>
+  <parameter name="P_MES" class="java.lang.String"/>
+  <queryString language="SQL"><![CDATA[
+    SELECT TO_CHAR(TRUNC(fecha, 'MM'), 'YYYY-MM') AS mes,
+           SUM(CASE WHEN estado = 'emitido' THEN 1 ELSE 0 END) AS emitidas,
+           SUM(CASE WHEN estado = 'canjeado' THEN 1 ELSE 0 END) AS canjeadas,
+           SUM(CASE WHEN estado = 'cancelado' THEN 1 ELSE 0 END) AS canceladas,
+           SUM(CASE WHEN estado = 'vencido' THEN 1 ELSE 0 END) AS vencidas,
+           COUNT(*) AS total
+    FROM CredencialAcceso
+    WHERE ($P{P_ESTADO} IS NULL OR estado = $P{P_ESTADO})
+      AND ($P{P_MES} IS NULL OR TO_CHAR(TRUNC(fecha, 'MM'), 'YYYY-MM') = $P{P_MES})
+    GROUP BY TO_CHAR(TRUNC(fecha, 'MM'), 'YYYY-MM')
+    ORDER BY mes DESC
+  ]]></queryString>
+  <field name="MES" class="java.lang.String"/>
+  <field name="EMITIDAS" class="java.math.BigDecimal"/>
+  <field name="CANJEADAS" class="java.math.BigDecimal"/>
+  <field name="CANCELADAS" class="java.math.BigDecimal"/>
+  <field name="VENCIDAS" class="java.math.BigDecimal"/>
+  <field name="TOTAL" class="java.math.BigDecimal"/>
+
+  <title>
+    <band height="245">
+      <rectangle><reportElement x="0" y="0" width="535" height="46" backcolor="#0D4F4B" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="12" y="6" width="490" height="18" forecolor="#FFFFFF"/><textElement><font size="12" isBold="true"/></textElement><text><![CDATA[RP-08 · Credenciales emitidas, canjeadas, canceladas y vencidas]]></text></staticText>
+      <textField><reportElement x="12" y="26" width="510" height="14" forecolor="#D7EFEA"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA["Estado: " + ($P{P_ESTADO} == null ? "Todos" : $P{P_ESTADO}) + " | Mes: " + ($P{P_MES} == null ? "Todos" : $P{P_MES})]]></textFieldExpression></textField>
+      <stackedBarChart>
+        <chart evaluationTime="Report">
+          <reportElement x="0" y="54" width="535" height="185"/>
+          <chartTitle><titleExpression><![CDATA["Estado mensual de credenciales"]]></titleExpression></chartTitle>
+          <chartSubtitle/>
+          <chartLegend position="Bottom"/>
+        </chart>
+        <categoryDataset>
+          <dataset resetType="Report"/>
+          <categorySeries>
+            <seriesExpression><![CDATA["Emitidas"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{MES}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{EMITIDAS}]]></valueExpression>
+          </categorySeries>
+          <categorySeries>
+            <seriesExpression><![CDATA["Canjeadas"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{MES}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{CANJEADAS}]]></valueExpression>
+          </categorySeries>
+          <categorySeries>
+            <seriesExpression><![CDATA["Canceladas"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{MES}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{CANCELADAS}]]></valueExpression>
+          </categorySeries>
+          <categorySeries>
+            <seriesExpression><![CDATA["Vencidas"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{MES}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{VENCIDAS}]]></valueExpression>
+          </categorySeries>
+        </categoryDataset>
+        <barPlot>
+          <plot orientation="Vertical"/>
+          <itemLabel/>
+          <categoryAxisFormat><axisFormat/></categoryAxisFormat>
+          <valueAxisFormat><axisFormat/></valueAxisFormat>
+        </barPlot>
+      </stackedBarChart>
+    </band>
+  </title>
+
+  <columnHeader>
+    <band height="22">
+      <rectangle><reportElement x="0" y="0" width="535" height="22" backcolor="#E8F1EE" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="6" y="4" width="120" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Mes]]></text></staticText>
+      <staticText><reportElement x="130" y="4" width="95" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Emitidas]]></text></staticText>
+      <staticText><reportElement x="230" y="4" width="95" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Canjeadas]]></text></staticText>
+      <staticText><reportElement x="330" y="4" width="95" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Canceladas]]></text></staticText>
+      <staticText><reportElement x="430" y="4" width="100" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Vencidas]]></text></staticText>
+    </band>
+  </columnHeader>
+
+  <detail>
+    <band height="20">
+      <textField><reportElement x="6" y="3" width="120" height="14"/><textElement><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{MES}]]></textFieldExpression></textField>
+      <textField><reportElement x="130" y="3" width="95" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{EMITIDAS}]]></textFieldExpression></textField>
+      <textField><reportElement x="230" y="3" width="95" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{CANJEADAS}]]></textFieldExpression></textField>
+      <textField><reportElement x="330" y="3" width="95" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{CANCELADAS}]]></textFieldExpression></textField>
+      <textField><reportElement x="430" y="3" width="100" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{VENCIDAS}]]></textFieldExpression></textField>
+      <line><reportElement x="0" y="19" width="535" height="1" forecolor="#E5E7EB"/></line>
+    </band>
+  </detail>
+</jasperReport>

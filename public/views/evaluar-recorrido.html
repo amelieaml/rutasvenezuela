@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evaluar y Moderar · Rutas Venezuela</title>
+  <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+<body>
+  <main class="rv-container">
+    <div class="rv-card-header mb-3" style="align-items:flex-end;">
+      <div>
+        <span class="badge badge-gold">Módulo 3 · Evaluaciones verificadas</span>
+        <h1 style="font-size: 1.85rem; color: var(--brand-deep); margin-top: 6px;">Evaluaciones de rutas e hitos</h1>
+        <p style="font-size: 0.9rem; color: var(--ink-muted);">
+          Emite evaluaciones verificadas sobre rutas completadas o hitos visitados, edita tus propias reseñas y modera contenido si eres Institución (RF-32, RF-34, RF-38, RF-39).
+        </p>
+      </div>
+      <div class="flex-row">
+        <a class="btn btn-secondary btn-sm" href="/views/mi-recorrido.html">Ir a Mi Recorrido</a>
+      </div>
+    </div>
+
+    <div class="rv-grid-2 mb-4" style="align-items:start;">
+      <!-- FORMULARIO EVALUAR / EDITAR -->
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title" id="eval-form-title">Registrar evaluación verificada</h2>
+          <button type="button" id="btn-cancel-edit" class="btn btn-secondary btn-sm" style="display:none;">Cancelar</button>
+        </div>
+
+        <div id="elegibilidad-alert" class="rv-alert rv-alert-info mt-3 mb-3"></div>
+
+        <form id="eval-form">
+          <div class="rv-field mb-3">
+            <label for="ev-doc">Visitante evaluador *</label>
+            <select id="ev-doc" required></select>
+          </div>
+          <div class="rv-field mb-3" id="wrap-tipo">
+            <label for="ev-tipo">¿Qué deseas evaluar? *</label>
+            <select id="ev-tipo">
+              <option value="Ruta">Ruta completada (Recorrido)</option>
+              <option value="Hito">Hito visitado (pasaPor)</option>
+            </select>
+          </div>
+          <div class="rv-field mb-3" id="wrap-ruta">
+            <label for="ev-ruta">Ruta elegible *</label>
+            <select id="ev-ruta"></select>
+          </div>
+          <div class="rv-field mb-3" id="wrap-hito" style="display:none;">
+            <label for="ev-hito">Hito elegible *</label>
+            <select id="ev-hito"></select>
+          </div>
+          <div class="rv-grid-2 mb-3">
+            <div class="rv-field">
+              <label for="ev-cal">Calificación (1 a 5) *</label>
+              <select id="ev-cal">
+                <option value="5">5 · Excelente</option>
+                <option value="4">4 · Muy buena</option>
+                <option value="3">3 · Aceptable</option>
+                <option value="2">2 · Regular</option>
+                <option value="1">1 · Deficiente</option>
+              </select>
+            </div>
+            <div class="rv-field">
+              <label for="ev-seg">Índice de seguridad (1 a 5) *</label>
+              <select id="ev-seg">
+                <option value="5">5 · Muy seguro</option>
+                <option value="4">4 · Seguro</option>
+                <option value="3">3 · Moderado</option>
+                <option value="2">2 · Precaución</option>
+                <option value="1">1 · Riesgoso</option>
+              </select>
+            </div>
+          </div>
+          <div class="rv-field mb-4">
+            <label for="ev-com">Comentario / reseña</label>
+            <textarea id="ev-com" placeholder="Describe tu experiencia en el recorrido o hito..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-submit-eval" style="width:100%;">Publicar evaluación</button>
+        </form>
+      </section>
+
+      <!-- LISTA EVALUACIONES -->
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Reseñas registradas (<span id="eval-count">0</span>)</h2>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem;">
+            <input type="checkbox" id="chk-solo-mias" /> Solo del visitante seleccionado
+          </label>
+        </div>
+        <div id="eval-list" style="display:flex; flex-direction:column; gap:10px; margin-top:12px;"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    let editingId = null;
+    let evalCache = [];
+
+    function syncTipoTarget() {
+      const tipo = document.getElementById('ev-tipo').value;
+      document.getElementById('wrap-ruta').style.display = editingId ? 'none' : (tipo === 'Ruta' ? 'flex' : 'none');
+      document.getElementById('wrap-hito').style.display = editingId ? 'none' : (tipo === 'Hito' ? 'flex' : 'none');
+      document.getElementById('wrap-tipo').style.display = editingId ? 'none' : 'flex';
+    }
+    document.getElementById('ev-tipo').addEventListener('change', syncTipoTarget);
+
+    async function loadData() {
+      const doc = document.getElementById('ev-doc').value;
+      const soloMias = document.getElementById('chk-solo-mias').checked;
+      const [eligData, allData] = await Promise.all([
+        apiFetch(`/api/evaluaciones?docIdentidad=${encodeURIComponent(doc)}`),
+        soloMias ? Promise.resolve(null) : apiFetch('/api/evaluaciones'),
+      ]);
+
+      const rutas = eligData.rutasElegibles || [];
+      const hitos = eligData.hitosElegibles || [];
+      document.getElementById('elegibilidad-alert').innerHTML =
+        `Visitante <span class="mono">${escapeHtml(doc)}</span> tiene <strong>${rutas.length}</strong> ruta(s) completada(s) y <strong>${hitos.length}</strong> hito(s) visitado(s) elegibles para evaluar (RF-32 / <span class="mono">trg_evaluacion_verificada</span>).`;
+
+      const rutaSel = document.getElementById('ev-ruta');
+      rutaSel.innerHTML = rutas.length
+        ? rutas.map((r) => `<option value="${escapeHtml(r.nombreR)}|||${escapeHtml(r.nombreM)}|||${escapeHtml(r.nombreE)}">${escapeHtml(r.nombreR)} (${escapeHtml(r.nombreM)})</option>`).join('')
+        : '<option value="">Sin rutas completadas aún</option>';
+
+      const hitoSel = document.getElementById('ev-hito');
+      hitoSel.innerHTML = hitos.length
+        ? hitos.map((h) => `<option value="${escapeHtml(h.nombreH)}|||${escapeHtml(h.nombreP)}|||${escapeHtml(h.nombreMH)}|||${escapeHtml(h.nombreEH)}">${escapeHtml(h.nombreH)} (${escapeHtml(h.nombreP)})</option>`).join('')
+        : '<option value="">Sin hitos visitados aún</option>';
+
+      // Preselección desde URL si viene de detalle-ruta o detalle-hito
+      if (params.get('tipo') === 'Hito' && params.get('nombreH')) {
+        document.getElementById('ev-tipo').value = 'Hito';
+        const target = `${params.get('nombreH')}|||${params.get('nombreP') || ''}|||${params.get('nombreMH') || ''}|||${params.get('nombreEH') || ''}`;
+        if ([...hitoSel.options].some((o) => o.value === target)) hitoSel.value = target;
+      } else if (params.get('tipo') === 'Ruta' && params.get('nombreR')) {
+        document.getElementById('ev-tipo').value = 'Ruta';
+        const target = `${params.get('nombreR')}|||${params.get('nombreM') || ''}|||${params.get('nombreE') || ''}`;
+        if ([...rutaSel.options].some((o) => o.value === target)) rutaSel.value = target;
+      }
+      syncTipoTarget();
+
+      evalCache = (soloMias ? eligData.evaluaciones : allData.evaluaciones) || [];
+      document.getElementById('eval-count').textContent = evalCache.length;
+
+      const actor = getActiveActor();
+      const canModerate = actor.role === 'Institucion';
+      const listEl = document.getElementById('eval-list');
+      if (!evalCache.length) {
+        listEl.innerHTML = '<div class="empty-state">No hay evaluaciones registradas para mostrar.</div>';
+        return;
+      }
+
+      listEl.innerHTML = evalCache.map((ev) => {
+        const isMine = ev.docIdentidad === doc;
+        return `
+          <div style="border:1px solid var(--border); border-radius:12px; padding:12px 14px; background:#fff;">
+            <div class="flex-row" style="justify-content:space-between;">
+              <div>
+                <span class="badge badge-teal">${escapeHtml(ev.tipoObjeto)}</span>
+                <strong style="margin-left:6px;">${escapeHtml(ev.nombreObjeto)}</strong>
+              </div>
+              <span class="badge badge-gold">${ev.calificacion}/5 · Seg ${ev.indiceSeguridad}/5</span>
+            </div>
+            <p style="font-size:0.86rem; color:var(--ink-soft); margin:8px 0;">${escapeHtml(ev.comentario || 'Sin comentario')}</p>
+            <div class="flex-row" style="justify-content:space-between; font-size:0.78rem; color:var(--ink-muted);">
+              <span>Por ${escapeHtml(ev.visitante)} (<span class="mono">${escapeHtml(ev.docIdentidad)}</span>) · ${escapeHtml(ev.fechaEmision)} · Verif: ${escapeHtml(ev.verificacion)}</span>
+              <div class="flex-row" style="gap:6px;">
+                ${isMine ? `<button class="btn btn-secondary btn-sm" onclick="editarEval(${ev.codResena})">Editar</button>` : ''}
+                ${canModerate ? `<button class="btn btn-danger btn-sm" onclick="eliminarEval(${ev.codResena})">Moderar / Eliminar</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.editarEval = (codResena) => {
+      const ev = evalCache.find((x) => Number(x.codResena) === Number(codResena));
+      if (!ev) return;
+      editingId = codResena;
+      document.getElementById('eval-form-title').textContent = `Editando evaluación #${codResena}`;
+      document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
+      document.getElementById('btn-submit-eval').textContent = 'Guardar cambios';
+      document.getElementById('ev-cal').value = String(ev.calificacion);
+      document.getElementById('ev-seg').value = String(ev.indiceSeguridad);
+      document.getElementById('ev-com').value = ev.comentario || '';
+      syncTipoTarget();
+    };
+
+    window.eliminarEval = async (codResena) => {
+      if (!window.confirm(`¿Eliminar por moderación la evaluación #${codResena}?`)) return;
+      try {
+        const res = await apiFetch(`/api/evaluaciones/${codResena}`, { method: 'DELETE' });
+        showToast(res.message, 'success');
+        await loadData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+
+    document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+      editingId = null;
+      document.getElementById('eval-form-title').textContent = 'Registrar evaluación verificada';
+      document.getElementById('btn-cancel-edit').style.display = 'none';
+      document.getElementById('btn-submit-eval').textContent = 'Publicar evaluación';
+      document.getElementById('ev-com').value = '';
+      syncTipoTarget();
+    });
+
+    document.getElementById('eval-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const docIdentidad = document.getElementById('ev-doc').value;
+      const calificacion = document.getElementById('ev-cal').value;
+      const indiceSeguridad = document.getElementById('ev-seg').value;
+      const comentario = document.getElementById('ev-com').value.trim();
+
+      try {
+        if (editingId) {
+          const res = await apiFetch(`/api/evaluaciones/${editingId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ docIdentidad, calificacion, indiceSeguridad, comentario }),
+          });
+          showToast(res.message, 'success');
+          document.getElementById('btn-cancel-edit').click();
+        } else {
+          const tipo = document.getElementById('ev-tipo').value;
+          const payload = { tipo, docIdentidad, calificacion, indiceSeguridad, comentario };
+          if (tipo === 'Ruta') {
+            const val = document.getElementById('ev-ruta').value;
+            if (!val) { showToast('Debes completar al menos una ruta antes de evaluarla.', 'error'); return; }
+            const [nombreR, nombreM, nombreE] = val.split('|||');
+            Object.assign(payload, { nombreR, nombreM, nombreE });
+          } else {
+            const val = document.getElementById('ev-hito').value;
+            if (!val) { showToast('Debes registrar el paso por un hito antes de evaluarlo.', 'error'); return; }
+            const [nombreH, nombreP, nombreMH, nombreEH] = val.split('|||');
+            Object.assign(payload, { nombreH, nombreP, nombreMH, nombreEH });
+          }
+          const res = await apiFetch('/api/evaluaciones', { method: 'POST', body: JSON.stringify(payload) });
+          showToast(res.message, 'success');
+          document.getElementById('ev-com').value = '';
+        }
+        await loadData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('ev-doc').addEventListener('change', loadData);
+    document.getElementById('chk-solo-mias').addEventListener('change', loadData);
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      renderLayout('evaluar-recorrido');
+      try {
+        const actores = await apiFetch('/api/catalogos/actores');
+        const visitantes = (actores && actores.visitantes) || [];
+        document.getElementById('ev-doc').innerHTML = visitantes
+          .map((v) => `<option value="${escapeHtml(v.docIdentidad)}">${escapeHtml(v.nombres)} ${escapeHtml(v.apellidos)} (${escapeHtml(v.docIdentidad)})</option>`)
+          .join('');
+        const actor = getActiveActor();
+        if (actor.role === 'Visitante' && actor.docIdentidadVis) {
+          document.getElementById('ev-doc').value = actor.docIdentidadVis;
+        }
+        await loadData();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>

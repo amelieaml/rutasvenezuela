@@ -44,5 +44,5 @@ def handle_invalid_payload(err: InvalidPayload):
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "3000"))
-    print(f"\nRutasVenezuela (Modulo 2 - Flask) corriendo en: http://localhost:{port}\n")
+    print(f"\nRutasVenezuela (M1 + M2 + M3 - Flask) corriendo en: http://localhost:{port}\n")
     app.run(host="127.0.0.1", port=port, debug=True)

@@ -7,6 +7,9 @@ from .territorio import bp as territorio_bp
 from .hitos import bp as hitos_bp
 from .anclajes import bp as anclajes_bp
 from .reportes_m1 import bp as reportes_m1_bp
+from .m3 import bp as m3_bp
+from .reportes_sistema import bp as reportes_sistema_bp
+from .jasper_reports import bp as jasper_reports_bp
 
 ALL_BLUEPRINTS = [
     catalogos_bp,
@@ -18,4 +21,7 @@ ALL_BLUEPRINTS = [
     hitos_bp,
     anclajes_bp,
     reportes_m1_bp,
+    m3_bp,
+    reportes_sistema_bp,
+    jasper_reports_bp,
 ]

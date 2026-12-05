@@ -45,8 +45,7 @@ def listar_hitos():
         binds["q"] = f"%{search.lower()}%"
 
     where = f"WHERE {' AND '.join(conds)}" if conds else ""
-    rows = db.query(
-        f"""
+    sql_vista = f"""
         SELECT v.nombreH AS "nombreH",
                v.nombreP AS "nombreP",
                v.nombreM AS "nombreM",
@@ -79,9 +78,62 @@ def listar_hitos():
                  v.latitud, v.longitud, v.elevacion,
                  v.categorias, v.total_anclajes_ra, v.total_rutas
         ORDER BY v.nombreE, v.nombreM, v.nombreH
-        """,
-        binds,
-    )
+        """
+    try:
+        rows = db.query(sql_vista, binds)
+    except Exception:
+        sql_fallback = f"""
+        SELECT v.nombreH AS "nombreH",
+               v.nombreP AS "nombreP",
+               v.nombreM AS "nombreM",
+               v.nombreE AS "nombreE",
+               v.estadoOperativo AS "estadoOperativo",
+               v.libreAcceso AS "libreAcceso",
+               v.disponible_ahora AS "disponibleAhora",
+               v.latitud AS "latitud",
+               v.longitud AS "longitud",
+               v.elevacion AS "elevacion",
+               v.categorias AS "categorias",
+               v.total_anclajes_ra AS "totalAnclajesRa",
+               v.total_rutas AS "totalRutas",
+               LISTAGG(
+                 CASE WHEN ho.dia IS NOT NULL
+                      THEN ho.dia || ' ' || ho.horaApertura || '-' || ho.horaCierre
+                 END,
+                 ' | '
+               ) WITHIN GROUP (ORDER BY CASE ho.dia
+                   WHEN 'Lunes' THEN 1 WHEN 'Martes' THEN 2 WHEN 'Miercoles' THEN 3
+                   WHEN 'Jueves' THEN 4 WHEN 'Viernes' THEN 5 WHEN 'Sabado' THEN 6 ELSE 7
+               END) AS "horarioResumen"
+        FROM (
+            SELECT h.nombreH, h.nombreP, h.nombreM, h.nombreE,
+                   h.estadoOperativo, h.libreAcceso,
+                   fn_hito_disponible_hoy(h.nombreH, h.nombreP, h.nombreM, h.nombreE) AS disponible_ahora,
+                   h.latitud, h.longitud, h.elevacion,
+                   LISTAGG(DISTINCT p.nombreC, ', ') WITHIN GROUP (ORDER BY p.nombreC) AS categorias,
+                   COUNT(DISTINCT pa.idAnclaje) AS total_anclajes_ra,
+                   COUNT(DISTINCT sc.nombreR || '|' || sc.nombreM || '|' || sc.nombreE) AS total_rutas
+            FROM Hito h
+            LEFT JOIN Pertenece p
+              ON p.nombreH = h.nombreH AND p.nombreP = h.nombreP AND p.nombreM = h.nombreM AND p.nombreE = h.nombreE
+            LEFT JOIN PuntoAnclaje pa
+              ON pa.nombreH = h.nombreH AND pa.nombreP = h.nombreP AND pa.nombreM = h.nombreM AND pa.nombreE = h.nombreE
+            LEFT JOIN SeConformaPor sc
+              ON sc.nombreH = h.nombreH AND sc.nombreP = h.nombreP AND sc.nombreMH = h.nombreM AND sc.nombreEH = h.nombreE
+            GROUP BY h.nombreH, h.nombreP, h.nombreM, h.nombreE,
+                     h.estadoOperativo, h.libreAcceso, h.latitud, h.longitud, h.elevacion
+        ) v
+        LEFT JOIN Horario ho
+          ON ho.nombreH = v.nombreH AND ho.nombreP = v.nombreP
+         AND ho.nombreM = v.nombreM AND ho.nombreE = v.nombreE
+        {where}
+        GROUP BY v.nombreH, v.nombreP, v.nombreM, v.nombreE,
+                 v.estadoOperativo, v.libreAcceso, v.disponible_ahora,
+                 v.latitud, v.longitud, v.elevacion,
+                 v.categorias, v.total_anclajes_ra, v.total_rutas
+        ORDER BY v.nombreE, v.nombreM, v.nombreH
+        """
+        rows = db.query(sql_fallback, binds)
     return jsonify(rows)
 
 
@@ -94,27 +146,58 @@ def get_ficha_hito():
         "nombreE": request.args.get("nombreE", ""),
     }
 
-    rows = db.query(
-        """
-        SELECT nombreH AS "nombreH",
-               nombreP AS "nombreP",
-               nombreM AS "nombreM",
-               nombreE AS "nombreE",
-               estadoOperativo AS "estadoOperativo",
-               libreAcceso AS "libreAcceso",
-               disponible_ahora AS "disponibleAhora",
-               latitud AS "latitud",
-               longitud AS "longitud",
-               elevacion AS "elevacion",
-               categorias AS "categorias",
-               total_anclajes_ra AS "totalAnclajesRa",
-               total_rutas AS "totalRutas"
-        FROM vw_ficha_hitos
-        WHERE nombreH = :nombreH AND nombreP = :nombreP
-          AND nombreM = :nombreM AND nombreE = :nombreE
-        """,
-        key,
-    )
+    try:
+        rows = db.query(
+            """
+            SELECT nombreH AS "nombreH",
+                   nombreP AS "nombreP",
+                   nombreM AS "nombreM",
+                   nombreE AS "nombreE",
+                   estadoOperativo AS "estadoOperativo",
+                   libreAcceso AS "libreAcceso",
+                   disponible_ahora AS "disponibleAhora",
+                   latitud AS "latitud",
+                   longitud AS "longitud",
+                   elevacion AS "elevacion",
+                   categorias AS "categorias",
+                   total_anclajes_ra AS "totalAnclajesRa",
+                   total_rutas AS "totalRutas"
+            FROM vw_ficha_hitos
+            WHERE nombreH = :nombreH AND nombreP = :nombreP
+              AND nombreM = :nombreM AND nombreE = :nombreE
+            """,
+            key,
+        )
+    except Exception:
+        rows = db.query(
+            """
+            SELECT h.nombreH AS "nombreH",
+                   h.nombreP AS "nombreP",
+                   h.nombreM AS "nombreM",
+                   h.nombreE AS "nombreE",
+                   h.estadoOperativo AS "estadoOperativo",
+                   h.libreAcceso AS "libreAcceso",
+                   fn_hito_disponible_hoy(h.nombreH, h.nombreP, h.nombreM, h.nombreE) AS "disponibleAhora",
+                   h.latitud AS "latitud",
+                   h.longitud AS "longitud",
+                   h.elevacion AS "elevacion",
+                   LISTAGG(DISTINCT p.nombreC, ', ') WITHIN GROUP (ORDER BY p.nombreC) AS "categorias",
+                   COUNT(DISTINCT pa.idAnclaje) AS "totalAnclajesRa",
+                   COUNT(DISTINCT sc.nombreR || '|' || sc.nombreM || '|' || sc.nombreE) AS "totalRutas"
+            FROM Hito h
+            LEFT JOIN Pertenece p
+              ON p.nombreH = h.nombreH AND p.nombreP = h.nombreP AND p.nombreM = h.nombreM AND p.nombreE = h.nombreE
+            LEFT JOIN PuntoAnclaje pa
+              ON pa.nombreH = h.nombreH AND pa.nombreP = h.nombreP AND pa.nombreM = h.nombreM AND pa.nombreE = h.nombreE
+            LEFT JOIN SeConformaPor sc
+              ON sc.nombreH = h.nombreH AND sc.nombreP = h.nombreP AND sc.nombreMH = h.nombreM AND sc.nombreEH = h.nombreE
+            WHERE h.nombreH = :nombreH AND h.nombreP = :nombreP
+              AND h.nombreM = :nombreM AND h.nombreE = :nombreE
+            GROUP BY h.nombreH, h.nombreP, h.nombreM, h.nombreE,
+                     h.estadoOperativo, h.libreAcceso, h.latitud, h.longitud, h.elevacion
+            """,
+            key,
+        )
     if not rows:
         return jsonify({"statusCode": 404, "message": "Hito no encontrado."}), 404
 
@@ -230,44 +313,47 @@ def get_ficha_hito():
         key,
     )
 
-    # Valoraciones: la tabla Evaluacion (M3) aun no existe; se intenta leer
-    # defensivamente para activarse automaticamente cuando Marcello la cree.
-    valoraciones = {"promedio": None, "total": 0, "items": []}
+    # Valoraciones directas del hito en Evaluacion (M3)
+    valoraciones = {"promedio": None, "seguridadPromedio": None, "total": 0, "items": []}
     try:
         val_rows = db.query(
             """
-            SELECT AVG(e.puntuacion) AS "promedio",
+            SELECT ROUND(AVG(e.calificacion), 2) AS "promedio",
+                   ROUND(AVG(e.indiceSeguridad), 2) AS "seguridadPromedio",
                    COUNT(*) AS "total"
             FROM Evaluacion e
-            JOIN Recorrido r ON r.idR = e.idR
-            JOIN SeConformaPor scp
-              ON scp.nombreR = r.nombreR AND scp.nombreM = r.nombreM AND scp.nombreE = r.nombreE
-            WHERE scp.nombreH = :nombreH AND scp.nombreP = :nombreP
-              AND scp.nombreMH = :nombreM AND scp.nombreEH = :nombreE
+            WHERE e.nombreH = :nombreH AND e.nombreP = :nombreP
+              AND e.nombreMH = :nombreM AND e.nombreEH = :nombreE
             """,
             key,
         )
         if val_rows:
             total = int(val_rows[0].get("total") or 0)
             prom = val_rows[0].get("promedio")
+            seg_prom = val_rows[0].get("seguridadPromedio")
             items = []
             if total > 0:
                 items = db.query(
                     """
-                    SELECT e.puntuacion AS "calificacion",
+                    SELECT e.codResena AS "codResena",
+                           e.calificacion AS "calificacion",
+                           e.indiceSeguridad AS "seguridad",
                            e.comentario AS "opinion",
-                           TO_CHAR(e.fechaEvaluacion, 'YYYY-MM-DD') AS "fecha"
+                           TO_CHAR(e.fechaEmision, 'YYYY-MM-DD') AS "fecha",
+                           e.docIdentidad AS "docIdentidad"
                     FROM Evaluacion e
-                    JOIN Recorrido r ON r.idR = e.idR
-                    JOIN SeConformaPor scp
-                      ON scp.nombreR = r.nombreR AND scp.nombreM = r.nombreM AND scp.nombreE = r.nombreE
-                    WHERE scp.nombreH = :nombreH AND scp.nombreP = :nombreP
-                      AND scp.nombreMH = :nombreM AND scp.nombreEH = :nombreE
-                    ORDER BY e.fechaEvaluacion DESC FETCH FIRST 10 ROWS ONLY
+                    WHERE e.nombreH = :nombreH AND e.nombreP = :nombreP
+                      AND e.nombreMH = :nombreM AND e.nombreEH = :nombreE
+                    ORDER BY e.fechaEmision DESC, e.codResena DESC FETCH FIRST 15 ROWS ONLY
                     """,
                     key,
                 )
-            valoraciones = {"promedio": float(prom) if prom is not None else None, "total": total, "items": items}
+            valoraciones = {
+                "promedio": float(prom) if prom is not None else None,
+                "seguridadPromedio": float(seg_prom) if seg_prom is not None else None,
+                "total": total,
+                "items": items,
+            }
     except Exception:
         pass
 

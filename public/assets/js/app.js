@@ -4,26 +4,32 @@ const DEFAULT_ACTORS = [
    {
       key: "vis-1",
       role: "Visitante",
-      label: "Juan González · Visitante",
+      label: "Camila Mendoza · Visitante",
       idUsuario: 1,
-      docIdentidadVis: "V-20111222",
+      docIdentidadVis: "V-28111222",
    },
    {
-      key: "guia-2",
+      key: "guia-5",
       role: "Guia",
-      label: "Guía Certificado (LIC-001)",
-      idUsuario: 2,
-      codLicencia: "LIC-001",
-      nroRegistro: "REG-001",
+      label: "Guía LIC-101 (RTN-1001)",
+      idUsuario: 5,
+      codLicencia: "LIC-101",
+      nroRegistro: "RTN-1001",
    },
    {
-      key: "inst-3",
-      role: "Institucion",
-      label: "Institución Turística",
-      idUsuario: 3,
-      rifI: "G-20000001-1",
+      key: "com-8",
+      role: "Comercio",
+      label: "Cafe Patrimonial El Centro C.A. · Comercio",
+      idUsuario: 8,
+      rifJ: "J-30123456-7",
    },
-   { key: "com-4", role: "Comercio", label: "Comercio Aliado", idUsuario: 4 },
+   {
+      key: "inst-11",
+      role: "Institucion",
+      label: "Instituto del Patrimonio Cultural · Institución",
+      idUsuario: 11,
+      rifI: "G-20000111-1",
+   },
 ];
 
 const NAV_ITEMS = [
@@ -32,14 +38,14 @@ const NAV_ITEMS = [
       key: "explorar-hitos",
       label: "Explorar hitos",
       href: "/views/explorar-hitos.html",
-      roles: ["Visitante", "Guia"],
+      roles: ["Visitante", "Guia", "Comercio"],
       group: "Exploración",
    },
    {
       key: "explorar",
       label: "Explorar rutas",
       href: "/views/explorar-rutas.html",
-      roles: ["Visitante", "Guia"],
+      roles: ["Visitante", "Guia", "Comercio"],
       group: "Exploración",
    },
    {
@@ -69,6 +75,34 @@ const NAV_ITEMS = [
       href: "/views/visor-ra.html",
       roles: ["Visitante", "Guia", "Institucion"],
       group: "Exploración",
+   },
+   {
+      key: "experiencias",
+      label: "Experiencias y paquetes",
+      href: "/views/experiencias.html",
+      roles: ["Visitante", "Guia", "Comercio", "Institucion"],
+      group: "Servicios",
+   },
+   {
+      key: "contratar-guias",
+      label: "Contratar guías",
+      href: "/views/contratar-guias.html",
+      roles: ["Visitante", "Guia", "Comercio"],
+      group: "Servicios",
+   },
+   {
+      key: "credenciales",
+      label: "Credenciales",
+      href: "/views/credenciales.html",
+      roles: ["Visitante", "Guia", "Comercio"],
+      group: "Servicios",
+   },
+   {
+      key: "evaluar",
+      label: "Evaluar experiencia",
+      href: "/views/evaluar-recorrido.html",
+      roles: ["Visitante"],
+      group: "Servicios",
    },
    {
       key: "reportar",
@@ -125,10 +159,39 @@ const NAV_ITEMS = [
       group: "Administración",
    },
    {
-      key: "reportes-m1",
-      label: "Reportes",
-      href: "/views/reportes-m1.html",
+      key: "moderacion-eval",
+      label: "Moderar evaluaciones",
+      href: "/views/evaluar-recorrido.html",
       roles: ["Institucion"],
+      group: "Administración",
+   },
+   {
+      key: "reportes",
+      label: "Reportes",
+      href: "/views/reportes.html",
+      roles: ["Institucion", "Comercio", "Guia"],
+      group: "Reportes",
+   },
+   {
+      key: "mi-perfil",
+      label: "Mi perfil",
+      href: "/views/mi-perfil.html",
+      roles: ["*"],
+      group: "Cuenta",
+   },
+   {
+      key: "login",
+      label: "Iniciar sesión",
+      href: "/views/login.html",
+      roles: ["*"],
+      group: "Cuenta",
+   },
+   {
+      key: "registro",
+      label: "Crear cuenta",
+      href: "/views/registro.html",
+      roles: ["*"],
+      group: "Cuenta",
    },
 ];
 
@@ -293,7 +356,7 @@ async function apiFetch(url, options = {}) {
 
 function badgeEstadoOperativo(estado) {
    const e = (estado || "").toLowerCase();
-   if (["operativa", "operativo", "activa", "resuelto", "s"].includes(e)) {
+   if (["operativa", "operativo", "activa", "resuelto", "s", "canjeado", "disponible"].includes(e)) {
       return `<span class="badge badge-emerald">${escapeHtml(estado)}</span>`;
    }
    if (
@@ -302,6 +365,7 @@ function badgeEstadoOperativo(estado) {
          "cierre parcial",
          "en mantenimiento",
          "en restauracion",
+         "emitido",
       ].includes(e)
    ) {
       return `<span class="badge badge-amber">${escapeHtml(estado)}</span>`;
@@ -395,7 +459,7 @@ async function renderLayout(activeKey, onActorChange) {
    if (logout) {
       logout.addEventListener("click", () => {
          localStorage.removeItem("rv_actor");
-         window.location.href = "/index.html";
+         window.location.href = "/views/login.html";
       });
    }
 
@@ -451,10 +515,19 @@ async function syncRealActors() {
          list.push({
             key: `guia-${g.idUsuario}`,
             role: "Guia",
-            label: `Guía ${g.codLicencia}`,
+            label: `Guía ${g.codLicencia} (${g.zona || ""})`,
             idUsuario: g.idUsuario,
             codLicencia: g.codLicencia,
             nroRegistro: g.nroRegistro,
+         }),
+      );
+      (actores.comercios || []).forEach((c) =>
+         list.push({
+            key: `com-${c.idUsuario}`,
+            role: "Comercio",
+            label: `${c.razonSocial} · Comercio`,
+            idUsuario: c.idUsuario,
+            rifJ: c.rifJ,
          }),
       );
       (actores.instituciones || []).forEach((i) =>
@@ -468,9 +541,9 @@ async function syncRealActors() {
       );
       (actores.otros || []).forEach((o) =>
          list.push({
-            key: `com-${o.idUsuario}`,
-            role: "Comercio",
-            label: `Comercio Aliado (#${o.idUsuario})`,
+            key: `usr-${o.idUsuario}`,
+            role: "Visitante",
+            label: `Usuario (#${o.idUsuario})`,
             idUsuario: o.idUsuario,
          }),
       );

@@ -41,6 +41,20 @@ def listar_rutas():
         conds.append("fn_ruta_operativa(r.nombreR, r.nombreM, r.nombreE) = 'S'")
     if args.get("soloAccesibles") == "S":
         conds.append("fn_ruta_accesible(r.nombreR, r.nombreM, r.nombreE) = 'S'")
+    if args.get("categoria"):
+        conds.append(
+            """
+            EXISTS (
+              SELECT 1 FROM SeConformaPor scp
+              JOIN Pertenece p
+                ON p.nombreH = scp.nombreH AND p.nombreP = scp.nombreP
+               AND p.nombreM = scp.nombreMH AND p.nombreE = scp.nombreEH
+              WHERE scp.nombreR = r.nombreR AND scp.nombreM = r.nombreM AND scp.nombreE = r.nombreE
+                AND LOWER(p.nombreC) = :categoria
+            )
+            """
+        )
+        binds["categoria"] = args["categoria"].strip().lower()
     if args.get("search"):
         conds.append("(LOWER(r.nombreR) LIKE :q OR LOWER(r.nombreM) LIKE :q OR LOWER(r.nombreE) LIKE :q)")
         binds["q"] = f"%{args['search'].lower()}%"
@@ -275,6 +289,60 @@ def detalle_ruta():
         key,
     )
 
+    experiencias = db.query(
+        """
+        SELECT ex.titulo AS "titulo",
+               TO_CHAR(ex.fechaActivacion, 'YYYY-MM-DD') AS "fechaActivacion",
+               TO_CHAR(ex.fechaVencimiento, 'YYYY-MM-DD') AS "fechaVencimiento",
+               ex.descripcion AS "descripcion",
+               ex.precioTotal AS "precioTotal",
+               ex.descuento AS "descuento",
+               ROUND(ex.precioTotal * (1 - ex.descuento / 100), 2) AS "precioFinal",
+               ex.cupoMaxParticipantes AS "cupoMaxParticipantes",
+               (SELECT COUNT(*) FROM canjea ca
+                 WHERE ca.titulo = ex.titulo AND ca.fechaActivacion = ex.fechaActivacion) AS "cuposUsados",
+               ex.codPromocional AS "codPromocional",
+               c.razonSocial AS "comercio"
+        FROM Experiencia ex
+        JOIN Comercio c ON c.rifJ = ex.rifJ
+        WHERE ex.nombreR = :nombreR AND ex.nombreM = :nombreM AND ex.nombreE = :nombreE
+          AND TRUNC(SYSDATE) BETWEEN TRUNC(ex.fechaActivacion) AND TRUNC(ex.fechaVencimiento)
+        ORDER BY ex.fechaVencimiento ASC
+        """,
+        key,
+    )
+    eval_res = db.query(
+        """
+        SELECT COUNT(*) AS "total",
+               ROUND(AVG(calificacion), 2) AS "promedio",
+               ROUND(AVG(indiceSeguridad), 2) AS "seguridadPromedio"
+        FROM Evaluacion
+        WHERE nombreR = :nombreR AND nombreM = :nombreM AND nombreE = :nombreE
+        """,
+        key,
+    )
+    eval_items = db.query(
+        """
+        SELECT codResena AS "codResena",
+               calificacion AS "calificacion",
+               indiceSeguridad AS "seguridad",
+               comentario AS "opinion",
+               TO_CHAR(fechaEmision, 'YYYY-MM-DD') AS "fecha",
+               docIdentidad AS "docIdentidad"
+        FROM Evaluacion
+        WHERE nombreR = :nombreR AND nombreM = :nombreM AND nombreE = :nombreE
+        ORDER BY fechaEmision DESC, codResena DESC
+        """,
+        key,
+    )
+    ev_row = eval_res[0] if eval_res else {}
+    evaluaciones = {
+        "total": int(ev_row.get("total") or 0),
+        "promedio": float(ev_row["promedio"]) if ev_row.get("promedio") is not None else None,
+        "seguridadPromedio": float(ev_row["seguridadPromedio"]) if ev_row.get("seguridadPromedio") is not None else None,
+        "items": eval_items,
+    }
+
     return jsonify(
         {
             "ruta": routes[0],
@@ -284,6 +352,8 @@ def detalle_ruta():
             "guias": guias,
             "preferencias": [p["valor"] for p in preferencias],
             "incidencias": incidencias,
+            "experiencias": experiencias,
+            "evaluaciones": evaluaciones,
         }
     )
 
@@ -308,12 +378,29 @@ def _agregar_hitos_extra(cur, body: dict, hitos: list[dict]):
         )
 
 
+def _validar_primeros_hitos_origen(body: dict, hitos: list[dict]):
+    m_ruta = body.get("nombreM")
+    e_ruta = body.get("nombreE")
+    for idx in (0, 1):
+        hm = hitos[idx].get("nombreM") or hitos[idx].get("nombreMH")
+        he = hitos[idx].get("nombreE") or hitos[idx].get("nombreEH")
+        if (hm and hm != m_ruta) or (he and he != e_ruta):
+            return (
+                f"Los primeros 2 hitos deben pertenecer al municipio/estado de origen de la ruta ({m_ruta}, {e_ruta}). "
+                "Puedes agregar hitos de municipios vecinos a partir de la posicion 3."
+            )
+    return None
+
+
 @bp.post("/fijas")
 def crear_ruta_fija():
     body = request.get_json(force=True) or {}
     hitos = body.get("hitos") or []
     if len(hitos) < 2:
         return jsonify({"statusCode": 400, "message": "Toda ruta necesita al menos 2 hitos iniciales."}), 400
+    err_msg = _validar_primeros_hitos_origen(body, hitos)
+    if err_msg:
+        return jsonify({"statusCode": 400, "message": err_msg}), 400
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
@@ -370,6 +457,9 @@ def crear_ruta_dinamica():
     hitos = body.get("hitos") or []
     if len(hitos) < 2:
         return jsonify({"statusCode": 400, "message": "Una ruta dinamica necesita al menos 2 hitos."}), 400
+    err_msg = _validar_primeros_hitos_origen(body, hitos)
+    if err_msg:
+        return jsonify({"statusCode": 400, "message": err_msg}), 400
 
     prefs = body.get("preferencias")
     if not isinstance(prefs, list):
