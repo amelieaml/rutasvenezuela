@@ -27,6 +27,7 @@
         <div class="rv-hero-actions">
           <button class="btn btn-accent" id="btn-iniciar">Iniciar recorrido</button>
           <button class="btn btn-ghost-light" id="btn-clonar">Copiar a ruta dinamica</button>
+          <a class="btn btn-ghost-light" id="btn-evaluar-ruta" href="/views/evaluar-recorrido.html">Evaluar ruta</a>
           <a class="btn btn-ghost-light" id="btn-reportar" href="/views/reportar-incidencia.html">Reportar incidencia</a>
         </div>
       </div>
@@ -114,6 +115,7 @@
 
         document.getElementById('bc-nombre').textContent = r.nombreR;
         document.getElementById('ruta-titulo').textContent = r.nombreR;
+        document.getElementById('btn-evaluar-ruta').href = '/views/evaluar-recorrido.html?' + params.toString();
         document.getElementById('ruta-origen').textContent = `Origen: ${r.nombreM}, ${r.nombreE} · Mejor hora de inicio: ${r.mejorHoraInicio}`;
         document.getElementById('ruta-badges').innerHTML = `
           <span class="badge badge-purple">${escapeHtml(r.tipo)}</span>

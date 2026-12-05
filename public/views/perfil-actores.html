@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Actores, perfiles e insignias · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
+
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Servicios</span> <span>/</span>
+            <span>Actores, perfiles e insignias</span>
+         </div>
+
+         <section class="rv-hero">
+            <div class="rv-hero-row">
+               <div>
+                  <h1>Actores, cuentas e insignias</h1>
+                  <p>
+                     Consulta tu perfil, historial de actividad e insignias de reputación, cambia tu
+                     contraseña o administra visitantes, guías, comercios e instituciones.
+                  </p>
+               </div>
+               <div class="rv-hero-actions">
+                  <button type="button" class="btn btn-accent" id="btn-ir-registro">+ Registrar actor</button>
+               </div>
+            </div>
+         </section>
+
+         <div class="rv-tabs">
+            <button type="button" class="rv-tab active" id="tab-mi-perfil">Mi perfil e insignias</button>
+            <button type="button" class="rv-tab" id="tab-admin-actores">Gestión de actores y cuentas</button>
+         </div>
+
+         <!-- ==================== TAB 1: MI PERFIL, HISTORIAL, INSIGNIAS Y SEGURIDAD ==================== -->
+         <div id="panel-mi-perfil">
+            <div class="rv-grid-2 mb-3">
+               <section class="rv-card" id="mi-perfil-card">
+                  <div class="empty-state">Cargando perfil activo...</div>
+               </section>
+
+               <section class="rv-card">
+                  <h2 class="rv-card-title mb-3">Seguridad de cuenta (RF-36)</h2>
+                  <p style="font-size: 0.85rem; color: var(--ink-muted); margin-bottom: 12px">
+                     Actualiza la contraseña de acceso asociada al usuario activo (<span class="mono" id="pwd-user-id">#--</span>).
+                  </p>
+                  <form id="form-password" style="display: flex; flex-direction: column; gap: 11px">
+                     <div class="rv-field">
+                        <label for="pwd-actual">Contraseña actual *</label>
+                        <input type="password" id="pwd-actual" class="rv-input" required />
+                     </div>
+                     <div class="rv-field">
+                        <label for="pwd-nueva">Nueva contraseña *</label>
+                        <input type="password" id="pwd-nueva" class="rv-input" minlength="4" required />
+                     </div>
+                     <div class="flex-row mt-2" style="justify-content: flex-end">
+                        <button type="submit" class="btn btn-primary btn-sm">Cambiar contraseña</button>
+                     </div>
+                  </form>
+               </section>
+            </div>
+
+            <section class="rv-card mb-3" id="mi-historial-card" style="display: none">
+               <div class="rv-card-header">
+                  <h2 class="rv-card-title">Historial de actividad del visitante (RF-33)</h2>
+               </div>
+               <div class="rv-table-wrap">
+                  <table class="rv-table">
+                     <thead>
+                        <tr>
+                           <th>Tipo</th>
+                           <th>Fecha</th>
+                           <th>Detalle</th>
+                        </tr>
+                     </thead>
+                     <tbody id="mi-historial-tbody"></tbody>
+                  </table>
+               </div>
+            </section>
+
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <div>
+                     <h2 class="rv-card-title">Cuadro de honor: Insignias y reputación (RF-47)</h2>
+                     <p style="font-size: 0.84rem; color: var(--ink-muted)">
+                        Reconocimiento a visitantes con rutas verificadas y a los guías y comercios mejor evaluados.
+                     </p>
+                  </div>
+               </div>
+               <div class="rv-grid-3" id="reputacion-grid">
+                  <div class="empty-state" style="grid-column: 1/-1">Cargando reputación...</div>
+               </div>
+            </section>
+         </div>
+
+         <!-- ==================== TAB 2: GESTION DE ACTORES (RF-25 a RF-29, RF-36, RF-39) ==================== -->
+         <div id="panel-admin-actores" class="rv-grid-split" style="display: none">
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <h2 class="rv-card-title">Directorio de actores</h2>
+                  <div class="flex-row">
+                     <input id="act-search" class="rv-input" style="max-width: 210px" placeholder="Buscar actor o ID..." />
+                     <select id="act-filter-tipo" class="rv-select" style="max-width: 170px">
+                        <option value="">Todos los tipos</option>
+                        <option value="visitante">Visitantes</option>
+                        <option value="guia">Guías</option>
+                        <option value="comercio">Comercios</option>
+                        <option value="institucion">Instituciones</option>
+                     </select>
+                  </div>
+               </div>
+               <div class="rv-table-wrap">
+                  <table class="rv-table">
+                     <thead>
+                        <tr>
+                           <th>Tipo</th>
+                           <th>Identificador</th>
+                           <th>Nombre / Detalle</th>
+                           <th>Cuenta</th>
+                           <th style="width: 165px">Acciones</th>
+                        </tr>
+                     </thead>
+                     <tbody id="act-tbody">
+                        <tr><td colspan="5" class="empty-state">Cargando actores...</td></tr>
+                     </tbody>
+                  </table>
+               </div>
+            </section>
+
+            <aside class="rv-card">
+               <div class="rv-card-header" style="margin-bottom: 12px">
+                  <h2 class="rv-card-title" id="act-form-title">Nuevo actor</h2>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-act-reset">Nuevo</button>
+               </div>
+
+               <form id="form-actor" style="display: flex; flex-direction: column; gap: 11px">
+                  <div class="rv-field">
+                     <label for="f-actor-tipo">Tipo de actor *</label>
+                     <select id="f-actor-tipo" class="rv-select">
+                        <option value="visitante">Visitante (RF-25)</option>
+                        <option value="guia">Guía turístico (RF-26)</option>
+                        <option value="comercio">Comercio aliado (RF-27)</option>
+                        <option value="institucion">Institución (RF-28)</option>
+                     </select>
+                  </div>
+
+                  <div id="campos-dinamicos" style="display: flex; flex-direction: column; gap: 10px"></div>
+
+                  <div class="rv-field" id="wrap-f-pass">
+                     <label for="f-contrasena">Contraseña de acceso (RF-29) *</label>
+                     <input type="password" id="f-contrasena" class="rv-input" placeholder="Mínimo 4 caracteres" required />
+                  </div>
+
+                  <div class="flex-row mt-2" style="justify-content: flex-end">
+                     <button type="button" class="btn btn-secondary" id="btn-act-cancelar">Cancelar</button>
+                     <button type="submit" class="btn btn-primary" id="btn-act-guardar">Guardar actor</button>
+                  </div>
+               </form>
+            </aside>
+         </div>
+      </main>
+
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let actoresData = { visitantes: [], guias: [], comercios: [], instituciones: [] };
+         let editTarget = null;
+
+         function switchTab(tab) {
+            const isPerfil = tab === "perfil";
+            document.getElementById("tab-mi-perfil").classList.toggle("active", isPerfil);
+            document.getElementById("tab-admin-actores").classList.toggle("active", !isPerfil);
+            document.getElementById("panel-mi-perfil").style.display = isPerfil ? "block" : "none";
+            document.getElementById("panel-admin-actores").style.display = isPerfil ? "none" : "grid";
+         }
+
+         document.getElementById("tab-mi-perfil").onclick = () => switchTab("perfil");
+         document.getElementById("tab-admin-actores").onclick = () => switchTab("gestion");
+         document.getElementById("btn-ir-registro").onclick = () => {
+            resetActorForm();
+            switchTab("gestion");
+         };
+
+         async function loadMiPerfil() {
+            const actor = getActiveActor();
+            document.getElementById("pwd-user-id").textContent = `#${actor.idUsuario}`;
+            const card = document.getElementById("mi-perfil-card");
+            const histCard = document.getElementById("mi-historial-card");
+            histCard.style.display = "none";
+
+            try {
+               if (actor.role === "Visitante" && actor.docIdentidadVis) {
+                  const data = await apiFetch(`/api/actores/visitantes/${encodeURIComponent(actor.docIdentidadVis)}`);
+                  const p = data.perfil;
+                  const st = data.estadisticas || {};
+                  const badges = data.insignias || [];
+                  card.innerHTML = `
+                     <div class="flex-row" style="justify-content:space-between;">
+                        <h2 class="rv-card-title">${escapeHtml(p.nombres)} ${escapeHtml(p.apellidos)}</h2>
+                        <span class="badge badge-purple mono">${escapeHtml(p.docIdentidad)}</span>
+                     </div>
+                     <div style="font-size:0.88rem; margin-top:12px; display:flex; flex-direction:column; gap:5px;">
+                        <div><strong>País:</strong> ${escapeHtml(p.paisOrigen || "--")} · <strong>Idioma:</strong> ${escapeHtml(p.idiomaNativo || "--")}</div>
+                        <div><strong>Grupo sanguíneo:</strong> ${escapeHtml(p.gSanguineo || "--")} · <strong>Tel. emergencia:</strong> ${escapeHtml(p.tlfEmergencia || "--")}</div>
+                        <div><strong>Accesibilidad:</strong> ${escapeHtml(p.accesibilidad || "Ninguna registrada")}</div>
+                        <div><strong>Actividad:</strong> ${st.rutasCompletadas || 0} rutas completadas · ${st.evaluacionesHechas || 0} reseñas · ${st.experienciasCanjeadas || 0} canjes</div>
+                     </div>
+                     <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+                     <strong style="font-size:0.88rem;">Insignias obtenidas</strong>
+                     <div class="flex-row mt-2">
+                        ${badges.length
+                           ? badges.map((b) => `<span class="badge badge-emerald" title="${escapeHtml(b.motivo)}">★ ${escapeHtml(b.nombre)} (${escapeHtml(b.nivel)})</span>`).join("")
+                           : '<span style="font-size:0.84rem; color:var(--ink-muted);">Completa una ruta o evalúa un hito para desbloquear tu primera insignia.</span>'}
+                     </div>
+                  `;
+                  histCard.style.display = "block";
+                  const hist = data.historial || [];
+                  document.getElementById("mi-historial-tbody").innerHTML = hist.length
+                     ? hist.map((h) => `
+                        <tr>
+                           <td><span class="badge badge-neutral">${escapeHtml(h.tipo)}</span></td>
+                           <td class="mono">${escapeHtml(h.fecha || "--")}</td>
+                           <td>${escapeHtml(h.detalle)}</td>
+                        </tr>
+                     `).join("")
+                     : '<tr><td colspan="3" class="empty-state">Aún no hay actividad registrada.</td></tr>';
+               } else if (actor.role === "Guia" && actor.codLicencia && actor.nroRegistro) {
+                  const data = await apiFetch(`/api/actores/guias/${encodeURIComponent(actor.codLicencia)}/${encodeURIComponent(actor.nroRegistro)}`);
+                  const p = data.perfil;
+                  card.innerHTML = `
+                     <div class="flex-row" style="justify-content:space-between;">
+                        <h2 class="rv-card-title">Guía ${escapeHtml(p.codLicencia)}</h2>
+                        <span class="badge badge-emerald">Reg. ${escapeHtml(p.nroRegistro)}</span>
+                     </div>
+                     <div style="font-size:0.88rem; margin-top:12px; display:flex; flex-direction:column; gap:5px;">
+                        <div><strong>Zona asignada:</strong> ${escapeHtml(p.zona)}</div>
+                        <div><strong>Acreditación:</strong> ${escapeHtml(p.acreditacion)} (${p.anosTrayectoria} años)</div>
+                        <div><strong>Tarifa horaria:</strong> Bs. ${Number(p.tarifa).toFixed(2)}</div>
+                        <div><strong>Idiomas:</strong> ${escapeHtml(p.idiomas || "--")}</div>
+                        <div><strong>Especialidades:</strong> ${escapeHtml(p.especialidades || "--")}</div>
+                        <div><strong>Rutas adscritas:</strong> ${data.rutas.length} · <strong>Experiencias:</strong> ${data.experiencias.length}</div>
+                     </div>
+                  `;
+               } else if (actor.role === "Comercio" && actor.rifJ) {
+                  const data = await apiFetch(`/api/actores/comercios/${encodeURIComponent(actor.rifJ)}`);
+                  const p = data.perfil;
+                  card.innerHTML = `
+                     <div class="flex-row" style="justify-content:space-between;">
+                        <h2 class="rv-card-title">${escapeHtml(p.razonSocial)}</h2>
+                        <span class="badge badge-coral mono">${escapeHtml(p.rifJ)}</span>
+                     </div>
+                     <div style="font-size:0.88rem; margin-top:12px; display:flex; flex-direction:column; gap:5px;">
+                        <div><strong>Categoría:</strong> ${escapeHtml(p.categoria)} · <strong>Aforo:</strong> ${p.aforo}</div>
+                        <div><strong>Horario:</strong> ${escapeHtml(p.horario)}</div>
+                        <div><strong>Permiso sanitario:</strong> <span class="mono">${escapeHtml(p.nroPSanitario)}</span></div>
+                        <div><strong>Cuenta bancaria:</strong> <span class="mono">${escapeHtml(p.cuentaBancariaI)}</span></div>
+                        <div><strong>Experiencias activas/históricas:</strong> ${data.experiencias.length}</div>
+                     </div>
+                  `;
+               } else if (actor.role === "Institucion" && actor.rifI) {
+                  const data = await apiFetch(`/api/actores/instituciones/${encodeURIComponent(actor.rifI)}`);
+                  const p = data.perfil;
+                  card.innerHTML = `
+                     <div class="flex-row" style="justify-content:space-between;">
+                        <h2 class="rv-card-title">${escapeHtml(p.denomOf)}</h2>
+                        <span class="badge badge-crimson mono">${escapeHtml(p.rifI)}</span>
+                     </div>
+                     <div style="font-size:0.88rem; margin-top:12px; display:flex; flex-direction:column; gap:5px;">
+                        <div><strong>Nivel territorial:</strong> ${escapeHtml(p.nivelTerritorial)}</div>
+                        <div><strong>Decreto de adscripción:</strong> <span class="mono">${escapeHtml(p.decretoAP)}</span></div>
+                        <div><strong>Usuario vinculado:</strong> <span class="mono">#${p.idUsuario}</span></div>
+                     </div>
+                  `;
+               } else {
+                  card.innerHTML = `<div class="empty-state">Perfil activo: ${escapeHtml(actor.label)} (Usuario #${actor.idUsuario}).</div>`;
+               }
+            } catch (err) {
+               card.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+            }
+         }
+
+         async function loadReputacion() {
+            const grid = document.getElementById("reputacion-grid");
+            try {
+               const rep = await apiFetch("/api/actores/reputacion");
+               const visHtml = (rep.visitantes || []).slice(0, 4).map((v) => `
+                  <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-sand);">
+                     <div class="flex-row" style="justify-content:space-between;">
+                        <strong>${escapeHtml(v.nombreCompleto)}</strong>
+                        <span class="badge badge-purple">${v.rutasCompletadas} ruta(s)</span>
+                     </div>
+                     <div class="flex-row mt-2">
+                        ${(v.insignias || []).length
+                           ? v.insignias.map((b) => `<span class="badge badge-emerald">${escapeHtml(b.nombre)}</span>`).join("")
+                           : '<small style="color:var(--ink-muted);">Sin insignias aún</small>'}
+                     </div>
+                  </div>
+               `).join("");
+
+               const guiasHtml = (rep.guias || []).slice(0, 4).map((g) => `
+                  <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-sand);">
+                     <div class="flex-row" style="justify-content:space-between;">
+                        <strong class="mono">${escapeHtml(g.codLicencia)}</strong>
+                        <span class="badge badge-gold">${g.promedioCalificacion != null ? `${Number(g.promedioCalificacion).toFixed(1)} ★` : "Nuevo"}</span>
+                     </div>
+                     <small style="color:var(--ink-muted);">${escapeHtml(g.zona)} · ${g.anosTrayectoria} años exp.</small>
+                  </div>
+               `).join("");
+
+               const comHtml = (rep.comercios || []).slice(0, 4).map((c) => `
+                  <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-sand);">
+                     <div class="flex-row" style="justify-content:space-between;">
+                        <strong>${escapeHtml(c.razonSocial)}</strong>
+                        <span class="badge badge-coral">${c.canjesTotales} canjes</span>
+                     </div>
+                     <small style="color:var(--ink-muted);">${escapeHtml(c.categoria)} ${c.promedioRutas != null ? `· ${Number(c.promedioRutas).toFixed(1)} ★` : ""}</small>
+                  </div>
+               `).join("");
+
+               grid.innerHTML = `
+                  <div>
+                     <h3 style="font-size:0.95rem; color:var(--brand-deep); margin-bottom:10px;">Visitantes destacados</h3>
+                     <div style="display:flex; flex-direction:column; gap:8px;">${visHtml || '<div class="empty-state">Sin datos</div>'}</div>
+                  </div>
+                  <div>
+                     <h3 style="font-size:0.95rem; color:var(--brand-deep); margin-bottom:10px;">Guías mejor valorados</h3>
+                     <div style="display:flex; flex-direction:column; gap:8px;">${guiasHtml || '<div class="empty-state">Sin datos</div>'}</div>
+                  </div>
+                  <div>
+                     <h3 style="font-size:0.95rem; color:var(--brand-deep); margin-bottom:10px;">Comercios aliados</h3>
+                     <div style="display:flex; flex-direction:column; gap:8px;">${comHtml || '<div class="empty-state">Sin datos</div>'}</div>
+                  </div>
+               `;
+            } catch (err) {
+               grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">${escapeHtml(err.message)}</div>`;
+            }
+         }
+
+         function renderActorFields() {
+            const tipo = document.getElementById("f-actor-tipo").value;
+            const box = document.getElementById("campos-dinamicos");
+            const isEdit = Boolean(editTarget);
+
+            if (tipo === "visitante") {
+               box.innerHTML = `
+                  <div class="rv-field">
+                     <label for="av-doc">Cédula o pasaporte *</label>
+                     <input id="av-doc" class="rv-input mono" required ${isEdit ? "readonly" : ""} placeholder="V-12345678" />
+                  </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="av-nom">Nombres *</label><input id="av-nom" class="rv-input" required /></div>
+                     <div class="rv-field"><label for="av-ape">Apellidos *</label><input id="av-ape" class="rv-input" required /></div>
+                  </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="av-pais">País de origen</label><input id="av-pais" class="rv-input" value="Venezuela" /></div>
+                     <div class="rv-field"><label for="av-idioma">Idioma nativo</label><input id="av-idioma" class="rv-input" value="Español" /></div>
+                  </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="av-tlf">Tel. emergencia</label><input id="av-tlf" class="rv-input" placeholder="0414-0000000" /></div>
+                     <div class="rv-field">
+                        <label for="av-gsang">Grupo sanguíneo</label>
+                        <select id="av-gsang" class="rv-select">
+                           <option value="">No indicado</option>
+                           ${["O+","O-","A+","A-","B+","B-","AB+","AB-"].map((g) => `<option value="${g}">${g}</option>`).join("")}
+                        </select>
+                     </div>
+                  </div>
+                  <div class="rv-field">
+                     <label for="av-acc">Necesidades de accesibilidad (separadas por coma)</label>
+                     <input id="av-acc" class="rv-input" placeholder="Ej. silla de ruedas, rampa" />
+                  </div>
+               `;
+            } else if (tipo === "guia") {
+               box.innerHTML = `
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="ag-lic">Licencia *</label><input id="ag-lic" class="rv-input mono" required ${isEdit ? "readonly" : ""} placeholder="LIC-002" /></div>
+                     <div class="rv-field"><label for="ag-reg">N° Registro *</label><input id="ag-reg" class="rv-input mono" required ${isEdit ? "readonly" : ""} placeholder="REG-002" /></div>
+                  </div>
+                  <div class="rv-field"><label for="ag-acred">Acreditación *</label><input id="ag-acred" class="rv-input" required placeholder="Guía Nacional Mintur" /></div>
+                  <div class="rv-cols-3">
+                     <div class="rv-field"><label for="ag-anos">Años exp. *</label><input type="number" min="0" id="ag-anos" class="rv-input" value="3" required /></div>
+                     <div class="rv-field"><label for="ag-tarifa">Tarifa/h *</label><input type="number" step="0.01" min="0" id="ag-tarifa" class="rv-input" value="30" required /></div>
+                     <div class="rv-field"><label for="ag-zona">Zona *</label><input id="ag-zona" class="rv-input" required placeholder="Caracas" /></div>
+                  </div>
+                  <div class="rv-field"><label for="ag-esp">Especialidades (coma)</label><input id="ag-esp" class="rv-input" placeholder="Historia, Ecoturismo" /></div>
+                  <div class="rv-field"><label for="ag-idm">Idiomas (coma)</label><input id="ag-idm" class="rv-input" placeholder="Español, Inglés" /></div>
+               `;
+            } else if (tipo === "comercio") {
+               box.innerHTML = `
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="ac-rif">RIF *</label><input id="ac-rif" class="rv-input mono" required ${isEdit ? "readonly" : ""} placeholder="J-30123456-7" /></div>
+                     <div class="rv-field"><label for="ac-cat">Categoría *</label><input id="ac-cat" class="rv-input" required placeholder="Gastronomía" /></div>
+                  </div>
+                  <div class="rv-field"><label for="ac-razon">Razón social única *</label><input id="ac-razon" class="rv-input" required placeholder="Café El Ávila C.A." /></div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="ac-hor">Horario *</label><input id="ac-hor" class="rv-input" required value="08:00 - 18:00" /></div>
+                     <div class="rv-field"><label for="ac-aforo">Aforo *</label><input type="number" min="1" id="ac-aforo" class="rv-input" value="40" required /></div>
+                  </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="ac-san">Permiso sanitario *</label><input id="ac-san" class="rv-input mono" required placeholder="PS-00123" /></div>
+                     <div class="rv-field"><label for="ac-cta">Cuenta bancaria *</label><input id="ac-cta" class="rv-input mono" required placeholder="0102-0000-00-0000000000" /></div>
+                  </div>
+               `;
+            } else {
+               box.innerHTML = `
+                  <div class="rv-field"><label for="ai-rif">RIF institucional *</label><input id="ai-rif" class="rv-input mono" required ${isEdit ? "readonly" : ""} placeholder="G-20000999-1" /></div>
+                  <div class="rv-field"><label for="ai-denom">Denominación oficial única *</label><input id="ai-denom" class="rv-input" required placeholder="Instituto de Patrimonio Cultural" /></div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="ai-nivel">Nivel territorial *</label><input id="ai-nivel" class="rv-input" required placeholder="Nacional / Estadal / Municipal" /></div>
+                     <div class="rv-field"><label for="ai-dec">Decreto adscripción *</label><input id="ai-dec" class="rv-input mono" required placeholder="DEC-2026-01" /></div>
+                  </div>
+               `;
+            }
+         }
+
+         document.getElementById("f-actor-tipo").addEventListener("change", () => {
+            if (!editTarget) renderActorFields();
+         });
+
+         async function loadActoresList() {
+            const params = new URLSearchParams();
+            const search = document.getElementById("act-search").value.trim();
+            const tipo = document.getElementById("act-filter-tipo").value;
+            if (search) params.set("search", search);
+            if (tipo) params.set("tipo", tipo);
+
+            const tbody = document.getElementById("act-tbody");
+            try {
+               actoresData = await apiFetch("/api/actores?" + params.toString());
+               const rows = [];
+               (actoresData.visitantes || []).forEach((v, i) => rows.push({
+                  tipo: "visitante", badge: "badge-purple", labelTipo: "Visitante",
+                  id: v.docIdentidad, nombre: `${v.nombres} ${v.apellidos}`,
+                  sub: v.paisOrigen || v.idiomaNativo || "", idUsuario: v.idUsuario, idx: i,
+               }));
+               (actoresData.guias || []).forEach((g, i) => rows.push({
+                  tipo: "guia", badge: "badge-emerald", labelTipo: "Guía",
+                  id: `${g.codLicencia} · ${g.nroRegistro}`, nombre: `${g.zona} (Bs. ${Number(g.tarifa).toFixed(2)}/h)`,
+                  sub: g.acreditacion, idUsuario: g.idUsuario, idx: i,
+               }));
+               (actoresData.comercios || []).forEach((c, i) => rows.push({
+                  tipo: "comercio", badge: "badge-coral", labelTipo: "Comercio",
+                  id: c.rifJ, nombre: c.razonSocial,
+                  sub: `${c.categoria} · Aforo ${c.aforo}`, idUsuario: c.idUsuario, idx: i,
+               }));
+               (actoresData.instituciones || []).forEach((ins, i) => rows.push({
+                  tipo: "institucion", badge: "badge-crimson", labelTipo: "Institución",
+                  id: ins.rifI, nombre: ins.denomOf,
+                  sub: ins.nivelTerritorial || "", idUsuario: ins.idUsuario, idx: i,
+               }));
+
+               if (!rows.length) {
+                  tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No se encontraron actores.</td></tr>';
+                  return;
+               }
+               tbody.innerHTML = rows.map((r) => `
+                  <tr>
+                     <td><span class="badge ${r.badge}">${r.labelTipo}</span></td>
+                     <td class="mono">${escapeHtml(r.id)}</td>
+                     <td>
+                        <strong>${escapeHtml(r.nombre)}</strong>
+                        ${r.sub ? `<div style="font-size:0.77rem; color:var(--ink-muted);">${escapeHtml(r.sub)}</div>` : ""}
+                     </td>
+                     <td class="mono">#${r.idUsuario}</td>
+                     <td>
+                        <div class="rv-actions-cell">
+                           <button type="button" class="btn btn-secondary btn-sm" onclick="editarActor('${r.tipo}', ${r.idx})">Editar</button>
+                           <button type="button" class="btn btn-danger btn-sm" onclick="bajaUsuario(${r.idUsuario})">Baja</button>
+                        </div>
+                     </td>
+                  </tr>
+               `).join("");
+            } catch (err) {
+               tbody.innerHTML = `<tr><td colspan="5" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+            }
+         }
+
+         window.editarActor = (tipo, idx) => {
+            editTarget = { tipo, idx };
+            document.getElementById("f-actor-tipo").value = tipo;
+            document.getElementById("f-actor-tipo").disabled = true;
+            document.getElementById("act-form-title").textContent = "Editar actor";
+            document.getElementById("wrap-f-pass").style.display = "none";
+            document.getElementById("f-contrasena").required = false;
+            renderActorFields();
+
+            if (tipo === "visitante") {
+               const v = actoresData.visitantes[idx];
+               document.getElementById("av-doc").value = v.docIdentidad;
+               document.getElementById("av-nom").value = v.nombres;
+               document.getElementById("av-ape").value = v.apellidos;
+               document.getElementById("av-pais").value = v.paisOrigen || "";
+               document.getElementById("av-idioma").value = v.idiomaNativo || "";
+               document.getElementById("av-tlf").value = v.tlfEmergencia || "";
+               document.getElementById("av-gsang").value = v.gSanguineo || "";
+               document.getElementById("av-acc").value = v.accesibilidad || "";
+            } else if (tipo === "guia") {
+               const g = actoresData.guias[idx];
+               document.getElementById("ag-lic").value = g.codLicencia;
+               document.getElementById("ag-reg").value = g.nroRegistro;
+               document.getElementById("ag-acred").value = g.acreditacion || "";
+               document.getElementById("ag-anos").value = g.anosTrayectoria ?? 0;
+               document.getElementById("ag-tarifa").value = g.tarifa ?? 0;
+               document.getElementById("ag-zona").value = g.zona || "";
+               document.getElementById("ag-esp").value = g.especialidades || "";
+               document.getElementById("ag-idm").value = g.idiomas || "";
+            } else if (tipo === "comercio") {
+               const c = actoresData.comercios[idx];
+               document.getElementById("ac-rif").value = c.rifJ;
+               document.getElementById("ac-razon").value = c.razonSocial;
+               document.getElementById("ac-cat").value = c.categoria;
+               document.getElementById("ac-hor").value = c.horario;
+               document.getElementById("ac-aforo").value = c.aforo;
+               document.getElementById("ac-san").value = c.nroPSanitario;
+               document.getElementById("ac-cta").value = c.cuentaBancariaI;
+            } else {
+               const ins = actoresData.instituciones[idx];
+               document.getElementById("ai-rif").value = ins.rifI;
+               document.getElementById("ai-denom").value = ins.denomOf;
+               document.getElementById("ai-nivel").value = ins.nivelTerritorial || "";
+               document.getElementById("ai-dec").value = ins.decretoAP || "";
+            }
+         };
+
+         function resetActorForm() {
+            editTarget = null;
+            document.getElementById("f-actor-tipo").disabled = false;
+            document.getElementById("act-form-title").textContent = "Nuevo actor";
+            document.getElementById("wrap-f-pass").style.display = "flex";
+            document.getElementById("f-contrasena").required = true;
+            document.getElementById("f-contrasena").value = "";
+            renderActorFields();
+         }
+
+         window.bajaUsuario = async (idUsuario) => {
+            try {
+               const res = await apiFetch(`/api/actores/usuarios/${idUsuario}`, { method: "DELETE" });
+               showToast(res.message, "success");
+               await Promise.all([loadActoresList(), syncRealActors(), loadMiPerfil()]);
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         document.getElementById("form-actor").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const tipo = document.getElementById("f-actor-tipo").value;
+            const isEdit = Boolean(editTarget);
+            const pass = document.getElementById("f-contrasena").value;
+            let url = "";
+            let body = {};
+
+            if (tipo === "visitante") {
+               const doc = document.getElementById("av-doc").value.trim();
+               url = isEdit ? `/api/actores/visitantes/${encodeURIComponent(doc)}` : "/api/actores/visitantes";
+               body = {
+                  docIdentidad: doc,
+                  nombres: document.getElementById("av-nom").value.trim(),
+                  apellidos: document.getElementById("av-ape").value.trim(),
+                  paisOrigen: document.getElementById("av-pais").value.trim(),
+                  idiomaNativo: document.getElementById("av-idioma").value.trim(),
+                  tlfEmergencia: document.getElementById("av-tlf").value.trim(),
+                  gSanguineo: document.getElementById("av-gsang").value,
+                  accesibilidad: document.getElementById("av-acc").value.trim(),
+               };
+            } else if (tipo === "guia") {
+               const lic = document.getElementById("ag-lic").value.trim();
+               const reg = document.getElementById("ag-reg").value.trim();
+               url = isEdit ? `/api/actores/guias/${encodeURIComponent(lic)}/${encodeURIComponent(reg)}` : "/api/actores/guias";
+               body = {
+                  codLicencia: lic,
+                  nroRegistro: reg,
+                  acreditacion: document.getElementById("ag-acred").value.trim(),
+                  anosTrayectoria: document.getElementById("ag-anos").value,
+                  tarifa: document.getElementById("ag-tarifa").value,
+                  zona: document.getElementById("ag-zona").value.trim(),
+                  especialidades: document.getElementById("ag-esp").value.trim(),
+                  idiomas: document.getElementById("ag-idm").value.trim(),
+               };
+            } else if (tipo === "comercio") {
+               const rif = document.getElementById("ac-rif").value.trim();
+               url = isEdit ? `/api/actores/comercios/${encodeURIComponent(rif)}` : "/api/actores/comercios";
+               body = {
+                  rifJ: rif,
+                  razonSocial: document.getElementById("ac-razon").value.trim(),
+                  categoria: document.getElementById("ac-cat").value.trim(),
+                  horario: document.getElementById("ac-hor").value.trim(),
+                  aforo: document.getElementById("ac-aforo").value,
+                  nroPSanitario: document.getElementById("ac-san").value.trim(),
+                  cuentaBancariaI: document.getElementById("ac-cta").value.trim(),
+               };
+            } else {
+               const rif = document.getElementById("ai-rif").value.trim();
+               url = isEdit ? `/api/actores/instituciones/${encodeURIComponent(rif)}` : "/api/actores/instituciones";
+               body = {
+                  rifI: rif,
+                  denomOf: document.getElementById("ai-denom").value.trim(),
+                  nivelTerritorial: document.getElementById("ai-nivel").value.trim(),
+                  decretoAP: document.getElementById("ai-dec").value.trim(),
+               };
+            }
+
+            if (!isEdit) body.contrasena = pass;
+
+            try {
+               const res = await apiFetch(url, {
+                  method: isEdit ? "PUT" : "POST",
+                  body: JSON.stringify(body),
+               });
+               showToast(res.message, "success");
+               resetActorForm();
+               await Promise.all([loadActoresList(), syncRealActors(), loadReputacion()]);
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         });
+
+         document.getElementById("form-password").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const actor = getActiveActor();
+            try {
+               const res = await apiFetch(`/api/actores/usuarios/${actor.idUsuario}/contrasena`, {
+                  method: "PATCH",
+                  body: JSON.stringify({
+                     contrasenaActual: document.getElementById("pwd-actual").value,
+                     contrasenaNueva: document.getElementById("pwd-nueva").value,
+                  }),
+               });
+               showToast(res.message, "success");
+               document.getElementById("form-password").reset();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         });
+
+         document.getElementById("btn-act-reset").onclick = resetActorForm;
+         document.getElementById("btn-act-cancelar").onclick = resetActorForm;
+         document.getElementById("act-search").addEventListener("input", loadActoresList);
+         document.getElementById("act-filter-tipo").addEventListener("change", loadActoresList);
+
+         (async () => {
+            await renderLayout("perfil-actores", async () => {
+               await loadMiPerfil();
+            });
+            resetActorForm();
+            if (qs("tab") === "gestion") switchTab("gestion");
+            await Promise.all([loadMiPerfil(), loadReputacion(), loadActoresList()]);
+         })();
+      </script>
+   </body>
+</html>

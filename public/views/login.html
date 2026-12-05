@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Iniciar sesión · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
+
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Iniciar sesión</span>
+         </div>
+
+         <section class="rv-hero">
+            <div class="rv-hero-row">
+               <div>
+                  <h1>Iniciar sesión en RutasVenezuela</h1>
+                  <p>
+                     Accede con tu cuenta de visitante, guía certificado, comercio aliado o institución
+                     turística usando verificación segura de contraseña.
+                  </p>
+               </div>
+               <div class="rv-hero-actions">
+                  <a href="/views/registro.html" class="btn btn-accent">Crear cuenta nueva</a>
+               </div>
+            </div>
+         </section>
+
+         <div class="rv-grid-2">
+            <section class="rv-card">
+               <h2 class="rv-card-title mb-3">Credenciales de acceso</h2>
+               <div id="auth-status-banner"></div>
+
+               <form id="form-login" style="display: flex; flex-direction: column; gap: 14px">
+                  <div class="rv-field">
+                     <label for="login-ident">Identificador de usuario o actor *</label>
+                     <input
+                        id="login-ident"
+                        class="rv-input mono"
+                        required
+                        autocomplete="username"
+                        placeholder="Ej. V-20111222, LIC-001, J-30123456-7 o ID numérico"
+                     />
+                     <small>Ingresa tu cédula/pasaporte, licencia de guía, RIF o ID de usuario.</small>
+                  </div>
+
+                  <div class="rv-field">
+                     <label for="login-pass">Contraseña *</label>
+                     <div class="rv-inline-group">
+                        <input
+                           type="password"
+                           id="login-pass"
+                           class="rv-input"
+                           required
+                           autocomplete="current-password"
+                           placeholder="Ingresa tu contraseña"
+                        />
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-pass">Mostrar</button>
+                     </div>
+                  </div>
+
+                  <div id="login-error" class="rv-alert rv-alert-danger" style="display: none; margin-bottom: 0"></div>
+
+                  <div class="flex-row mt-2" style="justify-content: space-between">
+                     <a href="/views/registro.html" class="btn btn-secondary">¿No tienes cuenta? Regístrate</a>
+                     <button type="submit" class="btn btn-primary" id="btn-login-submit">Entrar</button>
+                  </div>
+               </form>
+            </section>
+
+            <aside class="rv-card">
+               <h2 class="rv-card-title mb-3">¿Cómo identificarte según tu rol?</h2>
+               <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.88rem">
+                  <div style="padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sand)">
+                     <span class="badge badge-purple">Visitante</span>
+                     <div class="mt-2">Usa tu <strong>documento de identidad</strong> (cédula o pasaporte, ej. <span class="mono">V-20111222</span>) o tu ID numérico de usuario.</div>
+                  </div>
+                  <div style="padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sand)">
+                     <span class="badge badge-emerald">Guía turístico</span>
+                     <div class="mt-2">Usa tu <strong>código de licencia</strong> (ej. <span class="mono">LIC-001</span>), número de registro o ID de usuario.</div>
+                  </div>
+                  <div style="padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sand)">
+                     <span class="badge badge-coral">Comercio aliado</span>
+                     <div class="mt-2">Usa el <strong>RIF del comercio</strong> (ej. <span class="mono">J-30123456-7</span>) o ID de usuario.</div>
+                  </div>
+                  <div style="padding: 11px 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sand)">
+                     <span class="badge badge-crimson">Institución</span>
+                     <div class="mt-2">Usa el <strong>RIF institucional</strong> (ej. <span class="mono">G-20000001-1</span>) o ID de usuario.</div>
+                  </div>
+               </div>
+
+               <div class="rv-alert rv-alert-info mt-3" style="margin-bottom: 0">
+                  <div>
+                     <strong>Seguridad:</strong> todas las contraseñas nuevas y actualizadas se protegen con
+                     hashing criptográfico <span class="mono">PBKDF2-SHA256</span> antes de almacenarse en Oracle.
+                  </div>
+               </div>
+            </aside>
+         </div>
+      </main>
+
+      <script src="/assets/js/app.js"></script>
+      <script>
+         document.getElementById("btn-toggle-pass").addEventListener("click", () => {
+            const inp = document.getElementById("login-pass");
+            const isPwd = inp.type === "password";
+            inp.type = isPwd ? "text" : "password";
+            document.getElementById("btn-toggle-pass").textContent = isPwd ? "Ocultar" : "Mostrar";
+         });
+
+         async function checkCurrentSession() {
+            try {
+               const me = await apiFetch("/api/auth/me");
+               const box = document.getElementById("auth-status-banner");
+               if (me.authenticated && me.actor) {
+                  box.innerHTML = `
+                     <div class="rv-alert rv-alert-info" style="justify-content:space-between; align-items:center;">
+                        <div>
+                           <strong>Sesión activa:</strong> ${escapeHtml(me.actor.label)} (<span class="mono">#${me.actor.idUsuario}</span>)
+                        </div>
+                        <div class="flex-row">
+                           <a href="/views/perfil-actores.html" class="btn btn-secondary btn-sm">Mi perfil</a>
+                           <button type="button" class="btn btn-danger btn-sm" id="btn-close-current">Cerrar sesión</button>
+                        </div>
+                     </div>
+                  `;
+                  document.getElementById("btn-close-current").onclick = async () => {
+                     await apiFetch("/api/auth/logout", { method: "POST" });
+                     localStorage.removeItem("rv_actor");
+                     window.location.reload();
+                  };
+               }
+            } catch (_) {}
+         }
+
+         document.getElementById("form-login").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const errBox = document.getElementById("login-error");
+            errBox.style.display = "none";
+
+            const btn = document.getElementById("btn-login-submit");
+            btn.disabled = true;
+            btn.textContent = "Verificando...";
+
+            try {
+               const res = await apiFetch("/api/auth/login", {
+                  method: "POST",
+                  body: JSON.stringify({
+                     identificador: document.getElementById("login-ident").value.trim(),
+                     contrasena: document.getElementById("login-pass").value,
+                  }),
+               });
+               setActiveActor(res.actor);
+               showToast(res.message, "success");
+               setTimeout(() => {
+                  window.location.href = "/index.html";
+               }, 500);
+            } catch (err) {
+               errBox.textContent = err.message;
+               errBox.style.display = "flex";
+               btn.disabled = false;
+               btn.textContent = "Entrar";
+            }
+         });
+
+         (async () => {
+            await renderLayout("login");
+            await checkCurrentSession();
+         })();
+      </script>
+   </body>
+</html>

@@ -8,6 +8,7 @@ from backend.validation import InvalidPayload
 load_dotenv()
 
 app = Flask(__name__, static_folder="public", static_url_path="")
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "rutasvenezuela-dev-secret-key-2026")
 
 for bp in ALL_BLUEPRINTS:
     app.register_blueprint(bp)

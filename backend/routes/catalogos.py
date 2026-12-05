@@ -200,6 +200,20 @@ def get_actores():
         ORDER BY idUsuario
         """
     )
+    comercios = []
+    try:
+        comercios = db.query(
+            """
+            SELECT rifJ AS "rifJ",
+                   razonSocial AS "razonSocial",
+                   categoria AS "categoria",
+                   idUsuario AS "idUsuario"
+            FROM Comercio
+            ORDER BY idUsuario
+            """
+        )
+    except Exception:
+        pass
     otros = db.query(
         """
         SELECT u.id AS "idUsuario"
@@ -207,7 +221,16 @@ def get_actores():
         WHERE NOT EXISTS (SELECT 1 FROM Visitante v WHERE v.idUsuario = u.id)
           AND NOT EXISTS (SELECT 1 FROM Guia g WHERE g.idUsuario = u.id)
           AND NOT EXISTS (SELECT 1 FROM Institucion i WHERE i.idUsuario = u.id)
+          AND NOT EXISTS (SELECT 1 FROM Comercio c WHERE c.idUsuario = u.id)
         ORDER BY u.id
         """
     )
-    return jsonify({"visitantes": visitantes, "guias": guias, "instituciones": instituciones, "otros": otros})
+    return jsonify(
+        {
+            "visitantes": visitantes,
+            "guias": guias,
+            "instituciones": instituciones,
+            "comercios": comercios,
+            "otros": otros,
+        }
+    )

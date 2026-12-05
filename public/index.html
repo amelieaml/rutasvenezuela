@@ -23,6 +23,7 @@
         <div class="rv-hero-actions">
           <a href="/views/explorar-rutas.html" class="btn btn-accent">Explorar rutas</a>
           <a href="/views/recomendador.html" class="btn btn-ghost-light">¿Qué recorrido te conviene?</a>
+          <a href="/views/login.html" id="hero-login-btn" class="btn btn-ghost-light">Iniciar sesión</a>
         </div>
       </div>
     </section>
@@ -105,6 +106,36 @@
           <h3 class="mt-2">Guía de hitos</h3>
           <p style="font-size:0.86rem; color:var(--ink-muted);">Descubre qué rutas incluyen cada destino, sus paradas cercanas y novedades.</p>
         </a>
+        <a href="/views/directorio-guias.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-emerald">Guías</span>
+          <h3 class="mt-2">Directorio de guías</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Busca, compara tarifas y contrata guías certificados por zona, idioma y especialidad.</p>
+        </a>
+        <a href="/views/experiencias.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-coral">Promociones</span>
+          <h3 class="mt-2">Experiencias y paquetes</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Explora paquetes con descuento, valida códigos promocionales y canjea cupos.</p>
+        </a>
+        <a href="/views/credenciales.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-purple">Accesos</span>
+          <h3 class="mt-2">Credenciales digitales</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Emite, valida autenticidad y canjea pases digitales en horario autorizado.</p>
+        </a>
+        <a href="/views/evaluar-recorrido.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-amber">Reseñas</span>
+          <h3 class="mt-2">Evaluaciones verificadas</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Califica rutas e hitos recorridos, mide seguridad percibida y consulta reseñas.</p>
+        </a>
+        <a href="/views/perfil-actores.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-emerald">Comunidad</span>
+          <h3 class="mt-2">Actores e insignias</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Administra visitantes, guías, comercios e instituciones, historial e insignias.</p>
+        </a>
+        <a href="/views/reportes-m3.html" class="rv-card" style="text-decoration:none; color:inherit;">
+          <span class="badge badge-crimson">Módulo 3</span>
+          <h3 class="mt-2">Reportes M3</h3>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">Analiza ingresos, ocupación, credenciales, ranking de guías y seguridad percibida.</p>
+        </a>
       </div>
     </section>
   </main>
@@ -113,28 +144,37 @@
   <script>
     async function initHome() {
       await renderLayout('inicio');
-      try {
-        const [rutas, vias, paradas, incidencias] = await Promise.all([
-          apiFetch('/api/rutas'),
-          apiFetch('/api/vias'),
-          apiFetch('/api/paradas'),
-          apiFetch('/api/incidencias'),
-        ]);
+      const [rutasRes, viasRes, paradasRes, incRes] = await Promise.allSettled([
+        apiFetch('/api/rutas'),
+        apiFetch('/api/vias'),
+        apiFetch('/api/paradas'),
+        apiFetch('/api/incidencias'),
+      ]);
 
-        document.getElementById('kpi-rutas').textContent = rutas.length;
-        const viasOp = vias.filter((v) => v.estadoOperativo === 'operativa').length;
-        const paradasAct = paradas.filter((p) => p.estadoOperativo === 'activa').length;
-        document.getElementById('kpi-vias-paradas').textContent = `${viasOp} vías · ${paradasAct} paradas`;
-        const incAbiertas = incidencias.filter((i) => i.estadoOperativo !== 'resuelto').length;
-        document.getElementById('kpi-incidencias').textContent = incAbiertas;
+      const rutas = rutasRes.status === 'fulfilled' ? rutasRes.value : null;
+      const vias = viasRes.status === 'fulfilled' ? viasRes.value : [];
+      const paradas = paradasRes.status === 'fulfilled' ? paradasRes.value : [];
+      const incidencias = incRes.status === 'fulfilled' ? incRes.value : null;
 
-        const container = document.getElementById('featured-routes');
-        if (!rutas.length) {
-          container.innerHTML = '<div class="empty-state">Aún no hay rutas publicadas. Crea una nueva experiencia desde Arma tu ruta.</div>';
-          return;
-        }
+      document.getElementById('kpi-rutas').textContent = rutas ? rutas.length : '0';
+      const viasOp = vias.filter((v) => v.estadoOperativo === 'operativa').length;
+      const paradasAct = paradas.filter((p) => p.estadoOperativo === 'activa').length;
+      document.getElementById('kpi-vias-paradas').textContent = `${viasOp} vías · ${paradasAct} paradas`;
+      document.getElementById('kpi-incidencias').textContent = incidencias
+        ? incidencias.filter((i) => i.estadoOperativo !== 'resuelto').length
+        : '0';
 
-        container.innerHTML = rutas.slice(0, 6).map((r) => `
+      const container = document.getElementById('featured-routes');
+      if (!rutas) {
+        container.innerHTML = `<div class="empty-state">${escapeHtml(rutasRes.reason?.message || 'No se pudieron cargar las rutas.')}</div>`;
+        return;
+      }
+      if (!rutas.length) {
+        container.innerHTML = '<div class="empty-state">Aún no hay rutas publicadas. Crea una nueva experiencia desde Arma tu ruta.</div>';
+        return;
+      }
+
+      container.innerHTML = rutas.slice(0, 6).map((r) => `
           <article class="rv-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
             <div>
               <div class="flex-row" style="justify-content:space-between;">
@@ -159,9 +199,6 @@
             <a class="btn btn-primary btn-sm" href="${routeDetailUrl(r)}">Ver ruta e itinerario</a>
           </article>
         `).join('');
-      } catch (err) {
-        document.getElementById('featured-routes').innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
-      }
     }
     initHome();
   </script>

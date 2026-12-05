@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Panel de reportes M3 · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+      <style>
+         .bar-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 12px;
+         }
+         .bar-track {
+            width: 100%;
+            height: 11px;
+            background: var(--bg-soft);
+            border-radius: 999px;
+            overflow: hidden;
+         }
+         .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--brand-deep), var(--brand-bright));
+            transition: width 0.35s ease;
+         }
+      </style>
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
+
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Reportes</span> <span>/</span>
+            <span>Módulo 3 · Comercial, credenciales, guías y seguridad</span>
+         </div>
+
+         <div class="mb-3">
+            <h1 style="font-size: 1.85rem; color: var(--brand-deep)">
+               Panel de reportes · Módulo 3
+            </h1>
+            <p style="font-size: 0.9rem; color: var(--ink-muted)">
+               Rendimiento comercial de experiencias, control de credenciales, ranking de guías y seguridad percibida (RP-07 a RP-10).
+            </p>
+         </div>
+
+         <!-- ==================== RP-07 ==================== -->
+         <section class="rv-card mb-3">
+            <div class="rv-card-header">
+               <div>
+                  <div class="flex-row">
+                     <span class="badge badge-purple mono">RP-07</span>
+                     <h2 class="rv-card-title">Ingresos y ocupación de experiencias por comercio y guía</h2>
+                  </div>
+                  <small style="color: var(--ink-muted)">Rol interesado: Comercio / guía</small>
+               </div>
+               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCsv('rp07')">Exportar CSV</button>
+            </div>
+
+            <div class="flex-row mb-3">
+               <select id="rp07-comercio" class="rv-select" style="max-width: 230px">
+                  <option value="">Comercio: Todos</option>
+               </select>
+               <select id="rp07-guia" class="rv-select" style="max-width: 220px">
+                  <option value="">Guía: Todos</option>
+               </select>
+               <select id="rp07-vigencia" class="rv-select" style="max-width: 190px">
+                  <option value="">Vigencia: Todas</option>
+                  <option value="S">Solo vigentes</option>
+                  <option value="N">No vigentes</option>
+               </select>
+            </div>
+
+            <div class="rv-grid-3 mb-3">
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp07-kpi-ing">Bs. 0.00</div>
+                  <div class="rv-stat-label">Ingresos estimados</div>
+               </div>
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp07-kpi-ocup">0 %</div>
+                  <div class="rv-stat-label">Ocupación promedio</div>
+               </div>
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp07-kpi-canjes">0</div>
+                  <div class="rv-stat-label">Canjes totales</div>
+               </div>
+            </div>
+
+            <div class="rv-grid-2">
+               <div class="rv-card" style="background: var(--bg-sand)">
+                  <h3 style="font-size: 0.95rem; margin-bottom: 14px">Ingresos por experiencia (Bs.)</h3>
+                  <div id="rp07-chart"></div>
+               </div>
+               <div>
+                  <div class="rv-table-wrap">
+                     <table class="rv-table">
+                        <thead>
+                           <tr>
+                              <th style="cursor: pointer" onclick="sortRp('rp07', 'titulo')">Experiencia ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp07', 'comercio')">Comercio ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp07', 'ocupacionPct')">Ocupación ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp07', 'ingresosEstimados')">Ingresos ⇅</th>
+                           </tr>
+                        </thead>
+                        <tbody id="rp07-tbody"></tbody>
+                     </table>
+                  </div>
+                  <div class="flex-row mt-2" style="justify-content: space-between">
+                     <span id="rp07-pag-info" style="font-size: 0.8rem; color: var(--ink-muted)">Mostrando 0</span>
+                     <div class="flex-row">
+                        <select id="rp07-size" class="rv-select" style="width: 72px; padding: 5px 8px"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp07', -1)">Anterior</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp07', 1)">Siguiente</button>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </section>
+
+         <!-- ==================== RP-08 ==================== -->
+         <section class="rv-card mb-3">
+            <div class="rv-card-header">
+               <div>
+                  <div class="flex-row">
+                     <span class="badge badge-purple mono">RP-08</span>
+                     <h2 class="rv-card-title">Credenciales emitidas, canjeadas, canceladas y vencidas</h2>
+                  </div>
+                  <small style="color: var(--ink-muted)">Rol interesado: Institución / comercio</small>
+               </div>
+               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCsv('rp08')">Exportar CSV</button>
+            </div>
+
+            <div class="flex-row mb-3">
+               <select id="rp08-estado" class="rv-select" style="max-width: 210px">
+                  <option value="">Estado: Todos</option>
+                  <option value="Emitida">Emitida (vigente)</option>
+                  <option value="Canjeada">Canjeada</option>
+                  <option value="Cancelada">Cancelada</option>
+                  <option value="Vencida">Vencida</option>
+               </select>
+               <select id="rp08-comercio" class="rv-select" style="max-width: 230px">
+                  <option value="">Comercio: Todos</option>
+               </select>
+            </div>
+
+            <div class="rv-grid-3 mb-3">
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp08-kpi-total">0</div>
+                  <div class="rv-stat-label">Credenciales en reporte</div>
+               </div>
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp08-kpi-canj">0</div>
+                  <div class="rv-stat-label">Canjeadas</div>
+               </div>
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp08-kpi-venc">0</div>
+                  <div class="rv-stat-label">Canceladas / Vencidas</div>
+               </div>
+            </div>
+
+            <div class="rv-grid-2">
+               <div class="rv-card" style="background: var(--bg-sand)">
+                  <h3 style="font-size: 0.95rem; margin-bottom: 14px">Distribución por estado</h3>
+                  <div id="rp08-chart"></div>
+               </div>
+               <div>
+                  <div class="rv-table-wrap">
+                     <table class="rv-table">
+                        <thead>
+                           <tr>
+                              <th style="cursor: pointer" onclick="sortRp('rp08', 'codCredencial')">Código ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp08', 'visitante')">Visitante ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp08', 'fecha')">Fecha ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp08', 'monto')">Monto ⇅</th>
+                              <th>Estado</th>
+                           </tr>
+                        </thead>
+                        <tbody id="rp08-tbody"></tbody>
+                     </table>
+                  </div>
+                  <div class="flex-row mt-2" style="justify-content: space-between">
+                     <span id="rp08-pag-info" style="font-size: 0.8rem; color: var(--ink-muted)">Mostrando 0</span>
+                     <div class="flex-row">
+                        <select id="rp08-size" class="rv-select" style="width: 72px; padding: 5px 8px"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp08', -1)">Anterior</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp08', 1)">Siguiente</button>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </section>
+
+         <!-- ==================== RP-09 ==================== -->
+         <section class="rv-card mb-3">
+            <div class="rv-card-header">
+               <div>
+                  <div class="flex-row">
+                     <span class="badge badge-purple mono">RP-09</span>
+                     <h2 class="rv-card-title">Ranking de guías por evaluaciones, horas de servicio y especialidad</h2>
+                  </div>
+                  <small style="color: var(--ink-muted)">Rol interesado: Institución / visitante</small>
+               </div>
+               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCsv('rp09')">Exportar CSV</button>
+            </div>
+
+            <div class="flex-row mb-3">
+               <input id="rp09-zona" class="rv-input" style="max-width: 220px" placeholder="Filtrar por zona..." />
+               <input id="rp09-esp" class="rv-input" style="max-width: 220px" placeholder="Filtrar especialidad..." />
+            </div>
+
+            <div class="rv-grid-3 mb-3">
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp09-kpi-guias">0</div>
+                  <div class="rv-stat-label">Guías en ranking</div>
+               </div>
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp09-kpi-horas">0 h</div>
+                  <div class="rv-stat-label">Horas de servicio acumuladas</div>
+               </div>
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp09-kpi-top" style="font-size: 1.3rem">--</div>
+                  <div class="rv-stat-label">Guía mejor posicionado</div>
+               </div>
+            </div>
+
+            <div class="rv-grid-2">
+               <div class="rv-card" style="background: var(--bg-sand)">
+                  <h3 style="font-size: 0.95rem; margin-bottom: 14px">Calificación promedio por guía (sobre 5)</h3>
+                  <div id="rp09-chart"></div>
+               </div>
+               <div>
+                  <div class="rv-table-wrap">
+                     <table class="rv-table">
+                        <thead>
+                           <tr>
+                              <th style="cursor: pointer" onclick="sortRp('rp09', 'codLicencia')">Guía ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp09', 'zona')">Zona ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp09', 'horasServicio')">Horas ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp09', 'promedioCalificacion')">Calif. ⇅</th>
+                           </tr>
+                        </thead>
+                        <tbody id="rp09-tbody"></tbody>
+                     </table>
+                  </div>
+                  <div class="flex-row mt-2" style="justify-content: space-between">
+                     <span id="rp09-pag-info" style="font-size: 0.8rem; color: var(--ink-muted)">Mostrando 0</span>
+                     <div class="flex-row">
+                        <select id="rp09-size" class="rv-select" style="width: 72px; padding: 5px 8px"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp09', -1)">Anterior</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp09', 1)">Siguiente</button>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </section>
+
+         <!-- ==================== RP-10 ==================== -->
+         <section class="rv-card">
+            <div class="rv-card-header">
+               <div>
+                  <div class="flex-row">
+                     <span class="badge badge-purple mono">RP-10</span>
+                     <h2 class="rv-card-title">Satisfacción y seguridad percibida por ruta y hito</h2>
+                  </div>
+                  <small style="color: var(--ink-muted)">Rol interesado: Institución / turismo</small>
+               </div>
+               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCsv('rp10')">Exportar CSV</button>
+            </div>
+
+            <div class="flex-row mb-3">
+               <select id="rp10-tipo" class="rv-select" style="max-width: 190px">
+                  <option value="">Tipo: Todos</option>
+                  <option value="ruta">Rutas</option>
+                  <option value="hito">Hitos</option>
+               </select>
+               <select id="rp10-estado" class="rv-select" style="max-width: 220px">
+                  <option value="">Estado: Todos</option>
+               </select>
+            </div>
+
+            <div class="rv-grid-3 mb-3">
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp10-kpi-dest">0</div>
+                  <div class="rv-stat-label">Rutas e hitos evaluados</div>
+               </div>
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp10-kpi-seg">--</div>
+                  <div class="rv-stat-label">Seguridad percibida promedio</div>
+               </div>
+               <div class="rv-stat-card">
+                  <div class="rv-stat-value" id="rp10-kpi-riesgo">0</div>
+                  <div class="rv-stat-label">Zonas en alerta (riesgo alto/moderado)</div>
+               </div>
+            </div>
+
+            <div class="rv-grid-2">
+               <div class="rv-card" style="background: var(--bg-sand)">
+                  <h3 style="font-size: 0.95rem; margin-bottom: 14px">Índice de seguridad percibida (1-5)</h3>
+                  <div id="rp10-chart"></div>
+               </div>
+               <div>
+                  <div class="rv-table-wrap">
+                     <table class="rv-table">
+                        <thead>
+                           <tr>
+                              <th style="cursor: pointer" onclick="sortRp('rp10', 'nombre')">Destino ⇅</th>
+                              <th>Tipo</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp10', 'promedioCalificacion')">Satisf. ⇅</th>
+                              <th style="cursor: pointer" onclick="sortRp('rp10', 'promedioSeguridad')">Seguridad ⇅</th>
+                              <th>Riesgo</th>
+                           </tr>
+                        </thead>
+                        <tbody id="rp10-tbody"></tbody>
+                     </table>
+                  </div>
+                  <div class="flex-row mt-2" style="justify-content: space-between">
+                     <span id="rp10-pag-info" style="font-size: 0.8rem; color: var(--ink-muted)">Mostrando 0</span>
+                     <div class="flex-row">
+                        <select id="rp10-size" class="rv-select" style="width: 72px; padding: 5px 8px"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp10', -1)">Anterior</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp10', 1)">Siguiente</button>
+                     </div>
+                  </div>
+               </div>
+            </div>
+         </section>
+      </main>
+
+      <script src="/assets/js/app.js"></script>
+      <script>
+         const state = {
+            rp07: { rows: [], page: 1, size: 5, sortCol: "ingresosEstimados", sortDir: "desc" },
+            rp08: { rows: [], page: 1, size: 5, sortCol: "fecha", sortDir: "desc" },
+            rp09: { rows: [], page: 1, size: 5, sortCol: "promedioCalificacion", sortDir: "desc" },
+            rp10: { rows: [], page: 1, size: 5, sortCol: "promedioSeguridad", sortDir: "asc" },
+         };
+
+         function sortRows(rows, col, dir) {
+            return [...rows].sort((a, b) => {
+               const av = a[col] ?? "";
+               const bv = b[col] ?? "";
+               const cmp = typeof av === "number" || typeof bv === "number"
+                  ? (Number(av) || 0) - (Number(bv) || 0)
+                  : String(av).localeCompare(String(bv));
+               return dir === "asc" ? cmp : -cmp;
+            });
+         }
+
+         window.sortRp = (key, col) => {
+            const st = state[key];
+            if (st.sortCol === col) st.sortDir = st.sortDir === "asc" ? "desc" : "asc";
+            else {
+               st.sortCol = col;
+               st.sortDir = "desc";
+            }
+            st.page = 1;
+            renderReport(key);
+         };
+
+         window.changePage = (key, delta) => {
+            const st = state[key];
+            const totalPages = Math.max(1, Math.ceil(st.rows.length / st.size));
+            st.page = Math.max(1, Math.min(totalPages, st.page + delta));
+            renderReport(key);
+         };
+
+         function renderBars(containerId, items, labelFn, valueFn, suffix = "", fixedMax = null) {
+            const box = document.getElementById(containerId);
+            if (!items.length) {
+               box.innerHTML = '<div class="empty-state">Sin datos para graficar.</div>';
+               return;
+            }
+            const maxVal = fixedMax || Math.max(...items.map(valueFn), 1);
+            box.innerHTML = items.slice(0, 6).map((it) => {
+               const v = Number(valueFn(it) || 0);
+               const pct = Math.min(100, Math.round((v / maxVal) * 100));
+               return `
+                  <div class="bar-row">
+                     <div class="flex-row" style="justify-content:space-between; font-size:0.82rem;">
+                        <strong>${escapeHtml(labelFn(it))}</strong>
+                        <span class="mono">${v}${suffix}</span>
+                     </div>
+                     <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                  </div>
+               `;
+            }).join("");
+         }
+
+         function paginate(key) {
+            const st = state[key];
+            const sorted = sortRows(st.rows, st.sortCol, st.sortDir);
+            const total = sorted.length;
+            const totalPages = Math.max(1, Math.ceil(total / st.size));
+            if (st.page > totalPages) st.page = totalPages;
+            const start = (st.page - 1) * st.size;
+            const slice = sorted.slice(start, start + st.size);
+            document.getElementById(`${key}-pag-info`).textContent =
+               total ? `Mostrando ${start + 1}-${start + slice.length} de ${total} (Pág. ${st.page}/${totalPages})` : "Mostrando 0";
+            return { slice, sorted };
+         }
+
+         function renderReport(key) {
+            const { slice } = paginate(key);
+            const tbody = document.getElementById(`${key}-tbody`);
+            if (!slice.length) {
+               tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Sin resultados con los filtros actuales.</td></tr>';
+               return;
+            }
+            if (key === "rp07") {
+               tbody.innerHTML = slice.map((r) => `
+                  <tr>
+                     <td><strong>${escapeHtml(r.titulo)}</strong><div style="font-size:0.76rem; color:var(--ink-muted);">${escapeHtml(r.estadoVigencia)}</div></td>
+                     <td>${escapeHtml(r.comercio)}<div class="mono" style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(r.guia)}</div></td>
+                     <td>${r.cupoUsado}/${r.cupoMax} (${r.ocupacionPct}%)</td>
+                     <td class="mono"><strong>Bs. ${Number(r.ingresosEstimados).toFixed(2)}</strong></td>
+                  </tr>
+               `).join("");
+            } else if (key === "rp08") {
+               tbody.innerHTML = slice.map((r) => `
+                  <tr>
+                     <td class="mono"><strong>${escapeHtml(r.codCredencial)}</strong></td>
+                     <td>${escapeHtml(r.visitante)}</td>
+                     <td class="mono">${escapeHtml(r.fecha)}</td>
+                     <td class="mono">Bs. ${Number(r.monto).toFixed(2)}</td>
+                     <td>${badgeEstadoCredencial(r.estadoReporte)}</td>
+                  </tr>
+               `).join("");
+            } else if (key === "rp09") {
+               tbody.innerHTML = slice.map((r) => `
+                  <tr>
+                     <td><strong class="mono">${escapeHtml(r.codLicencia)}</strong><div style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(r.especialidades || "General")}</div></td>
+                     <td>${escapeHtml(r.zona)}</td>
+                     <td>${r.horasServicio} h</td>
+                     <td>${r.promedioCalificacion != null ? `<strong>${Number(r.promedioCalificacion).toFixed(1)} ★</strong> (${r.totalEvaluaciones})` : "Sin reseñas"}</td>
+                  </tr>
+               `).join("");
+            } else if (key === "rp10") {
+               tbody.innerHTML = slice.map((r) => {
+                  const riesgoBadge = r.nivelRiesgo === "Bajo" ? "badge-emerald" : (r.nivelRiesgo === "Moderado" ? "badge-amber" : "badge-crimson");
+                  return `
+                     <tr>
+                        <td><strong>${escapeHtml(r.nombre)}</strong><div style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(r.municipio || "")}, ${escapeHtml(r.estado || "")}</div></td>
+                        <td><span class="badge ${r.tipo === "Ruta" ? "badge-purple" : "badge-coral"}">${escapeHtml(r.tipo)}</span></td>
+                        <td><strong>${Number(r.promedioCalificacion).toFixed(1)} ★</strong></td>
+                        <td><strong>${Number(r.promedioSeguridad).toFixed(1)} / 5</strong></td>
+                        <td><span class="badge ${riesgoBadge}">${escapeHtml(r.nivelRiesgo)}</span></td>
+                     </tr>
+                  `;
+               }).join("");
+            }
+         }
+
+         async function loadRp07() {
+            const params = new URLSearchParams();
+            const rif = document.getElementById("rp07-comercio").value;
+            const lic = document.getElementById("rp07-guia").value;
+            const vig = document.getElementById("rp07-vigencia").value;
+            if (rif) params.set("rifJ", rif);
+            if (lic) params.set("codLicencia", lic);
+            if (vig) params.set("vigencia", vig);
+
+            try {
+               const rows = await apiFetch("/api/reportes-m3/rp07?" + params.toString());
+               state.rp07.rows = rows;
+               const totalIng = rows.reduce((a, r) => a + Number(r.ingresosEstimados || 0), 0);
+               const avgOcup = rows.length ? rows.reduce((a, r) => a + Number(r.ocupacionPct || 0), 0) / rows.length : 0;
+               const totalCanjes = rows.reduce((a, r) => a + Number(r.cupoUsado || 0), 0);
+               document.getElementById("rp07-kpi-ing").textContent = `Bs. ${totalIng.toFixed(2)}`;
+               document.getElementById("rp07-kpi-ocup").textContent = `${avgOcup.toFixed(1)} %`;
+               document.getElementById("rp07-kpi-canjes").textContent = String(totalCanjes);
+               renderBars("rp07-chart", rows, (r) => r.titulo, (r) => Number(r.ingresosEstimados || 0), " Bs.");
+               renderReport("rp07");
+            } catch (err) {
+               document.getElementById("rp07-tbody").innerHTML = `<tr><td colspan="4" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+            }
+         }
+
+         async function loadRp08() {
+            const params = new URLSearchParams();
+            const est = document.getElementById("rp08-estado").value;
+            const rif = document.getElementById("rp08-comercio").value;
+            if (est) params.set("estado", est);
+            if (rif) params.set("rifJ", rif);
+
+            try {
+               const rows = await apiFetch("/api/reportes-m3/rp08?" + params.toString());
+               state.rp08.rows = rows;
+               document.getElementById("rp08-kpi-total").textContent = String(rows.length);
+               document.getElementById("rp08-kpi-canj").textContent = String(rows.filter((r) => (r.estadoReporte || "").toLowerCase().startsWith("canj")).length);
+               document.getElementById("rp08-kpi-venc").textContent = String(rows.filter((r) => ["cancelada", "cancelado", "vencida", "vencido"].includes((r.estadoReporte || "").toLowerCase())).length);
+
+               const counts = {};
+               rows.forEach((r) => {
+                  const k = r.estadoReporte || r.estado || "Otro";
+                  counts[k] = (counts[k] || 0) + 1;
+               });
+               const chartItems = Object.entries(counts).map(([label, val]) => ({ label, val }));
+               renderBars("rp08-chart", chartItems, (x) => x.label, (x) => x.val, " cred.");
+               renderReport("rp08");
+            } catch (err) {
+               document.getElementById("rp08-tbody").innerHTML = `<tr><td colspan="5" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+            }
+         }
+
+         async function loadRp09() {
+            const params = new URLSearchParams();
+            const zona = document.getElementById("rp09-zona").value.trim();
+            const esp = document.getElementById("rp09-esp").value.trim();
+            if (zona) params.set("zona", zona);
+            if (esp) params.set("especialidad", esp);
+
+            try {
+               const rows = await apiFetch("/api/reportes-m3/rp09?" + params.toString());
+               state.rp09.rows = rows;
+               document.getElementById("rp09-kpi-guias").textContent = String(rows.length);
+               const horas = rows.reduce((a, r) => a + Number(r.horasServicio || 0), 0);
+               document.getElementById("rp09-kpi-horas").textContent = `${horas.toFixed(1)} h`;
+               document.getElementById("rp09-kpi-top").textContent = rows.length ? `${rows[0].codLicencia} (${rows[0].zona})` : "--";
+               renderBars("rp09-chart", rows, (r) => `${r.codLicencia} · ${r.zona}`, (r) => Number(r.promedioCalificacion || 0), " ★", 5);
+               renderReport("rp09");
+            } catch (err) {
+               document.getElementById("rp09-tbody").innerHTML = `<tr><td colspan="4" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+            }
+         }
+
+         async function loadRp10() {
+            const params = new URLSearchParams();
+            const tipo = document.getElementById("rp10-tipo").value;
+            const est = document.getElementById("rp10-estado").value;
+            if (tipo) params.set("tipo", tipo);
+            if (est) params.set("nombreE", est);
+
+            try {
+               const rows = await apiFetch("/api/reportes-m3/rp10?" + params.toString());
+               state.rp10.rows = rows;
+               document.getElementById("rp10-kpi-dest").textContent = String(rows.length);
+               const avgSeg = rows.length ? rows.reduce((a, r) => a + Number(r.promedioSeguridad || 0), 0) / rows.length : null;
+               document.getElementById("rp10-kpi-seg").textContent = avgSeg != null ? `${avgSeg.toFixed(2)} / 5` : "--";
+               document.getElementById("rp10-kpi-riesgo").textContent = String(rows.filter((r) => r.nivelRiesgo !== "Bajo").length);
+               renderBars("rp10-chart", rows, (r) => `${r.nombre} (${r.tipo})`, (r) => Number(r.promedioSeguridad || 0), " / 5", 5);
+               renderReport("rp10");
+            } catch (err) {
+               document.getElementById("rp10-tbody").innerHTML = `<tr><td colspan="5" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+            }
+         }
+
+         window.exportCsv = (key) => {
+            const rows = state[key].rows;
+            if (!rows.length) {
+               showToast("No hay datos para exportar.", "info");
+               return;
+            }
+            const headers = Object.keys(rows[0]);
+            const csv = [
+               headers.join(","),
+               ...rows.map((r) => headers.map((h) => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(",")),
+            ].join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `${key}_rutasvenezuela.csv`;
+            a.click();
+         };
+
+         async function initFilters() {
+            try {
+               const [actores, estados] = await Promise.all([
+                  apiFetch("/api/actores"),
+                  apiFetch("/api/catalogos/estados"),
+               ]);
+               const comOpts = '<option value="">Comercio: Todos</option>' +
+                  (actores.comercios || []).map((c) => `<option value="${escapeHtml(c.rifJ)}">${escapeHtml(c.razonSocial)}</option>`).join("");
+               document.getElementById("rp07-comercio").innerHTML = comOpts;
+               document.getElementById("rp08-comercio").innerHTML = comOpts;
+
+               document.getElementById("rp07-guia").innerHTML = '<option value="">Guía: Todos</option>' +
+                  (actores.guias || []).map((g) => `<option value="${escapeHtml(g.codLicencia)}">${escapeHtml(g.codLicencia)} (${escapeHtml(g.zona)})</option>`).join("");
+
+               document.getElementById("rp10-estado").innerHTML = '<option value="">Estado: Todos</option>' +
+                  estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
+            } catch (_) {}
+         }
+
+         ["rp07", "rp08", "rp09", "rp10"].forEach((key) => {
+            document.getElementById(`${key}-size`).addEventListener("change", (e) => {
+               state[key].size = Number(e.target.value) || 5;
+               state[key].page = 1;
+               renderReport(key);
+            });
+         });
+
+         document.getElementById("rp07-comercio").addEventListener("change", loadRp07);
+         document.getElementById("rp07-guia").addEventListener("change", loadRp07);
+         document.getElementById("rp07-vigencia").addEventListener("change", loadRp07);
+         document.getElementById("rp08-estado").addEventListener("change", loadRp08);
+         document.getElementById("rp08-comercio").addEventListener("change", loadRp08);
+         document.getElementById("rp09-zona").addEventListener("input", loadRp09);
+         document.getElementById("rp09-esp").addEventListener("input", loadRp09);
+         document.getElementById("rp10-tipo").addEventListener("change", loadRp10);
+         document.getElementById("rp10-estado").addEventListener("change", loadRp10);
+
+         (async () => {
+            await renderLayout("reportes-m3");
+            await initFilters();
+            await Promise.all([loadRp07(), loadRp08(), loadRp09(), loadRp10()]);
+         })();
+      </script>
+   </body>
+</html>
