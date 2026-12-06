@@ -1,7 +1,8 @@
-from flask import g, jsonify, request, session
+from flask import jsonify, request, session
 from backend.db import db
 
-PUBLIC_API_EXACT = {
+# Endpoints que no requieren sesion (solo bienvenida, login, registro y estado)
+PUBLIC_ENDPOINTS = {
     "/api/health",
     "/api/auth/me",
     "/api/auth/login",
@@ -9,18 +10,15 @@ PUBLIC_API_EXACT = {
     "/api/auth/logout",
 }
 
-REPORT_ROLES = {
-    "rp01": {"Institucion"},
-    "rp02": {"Institucion"},
-    "rp03": {"Institucion"},
-    "rp04": {"Institucion"},
-    "rp05": {"Institucion"},
-    "rp06": {"Institucion"},
-    "rp07": {"Institucion", "Comercio", "Guia"},
-    "rp08": {"Institucion", "Comercio"},
-    "rp09": {"Institucion", "Guia"},
-    "rp10": {"Institucion"},
-    "mapa-afluencia": {"Institucion"},
+# Reportes permitidos segun el rol
+REPORTES_POR_ROL = {
+    "Visitante": set(),
+    "Comercio": {"rp07", "rp08"},
+    "Guia": {"rp07", "rp09"},
+    "Institucion": {
+        "rp01", "rp02", "rp03", "rp04", "rp05",
+        "rp06", "rp07", "rp08", "rp09", "rp10", "mapa-afluencia",
+    },
 }
 
 
@@ -31,38 +29,12 @@ def current_actor() -> dict | None:
     return None
 
 
-def build_client_identifier(actor: dict | None) -> str | None:
-    if not actor or not actor.get("idUsuario"):
-        return None
-    role = actor.get("role") or "Visitante"
-    uid = actor.get("idUsuario")
-    ident = (
-        actor.get("docIdentidadVis")
-        or actor.get("codLicencia")
-        or actor.get("rifJ")
-        or actor.get("rifI")
-        or ""
-    )
-    return f"{role}:{uid}:{ident}"[:80]
-
-
-def actor_clearance_level(actor: dict | None) -> dict:
-    role = (actor or {}).get("role") or "PUBLICO"
-    mapping = {
-        "Institucion": {"nivel": "S", "nombre": "Restringido / Institucional", "grado": 3},
-        "Comercio": {"nivel": "C", "nombre": "Confidencial / Comercio", "grado": 2},
-        "Guia": {"nivel": "C", "nombre": "Confidencial / Guía", "grado": 2},
-        "Visitante": {"nivel": "U/C", "nombre": "Personal / Visitante", "grado": 1},
-    }
-    return mapping.get(role, {"nivel": "U", "nombre": "Público", "grado": 0})
-
-
 def log_audit(
     evento: str,
     recurso: str,
     resultado: str = "EXITO",
     detalle: str = "",
-    nivel: str = "C",
+    nivel: str | None = None,  # argumento opcional por compatibilidad
     actor: dict | None = None,
 ) -> None:
     act = actor if actor is not None else current_actor()
@@ -74,7 +46,6 @@ def log_audit(
               sp_registrar_auditoria(
                 p_id_usuario => :uid,
                 p_rol        => :rol,
-                p_nivel      => :nivel,
                 p_evento     => :evento,
                 p_recurso    => :recurso,
                 p_resultado  => :resultado,
@@ -86,7 +57,6 @@ def log_audit(
             {
                 "uid": int(act["idUsuario"]) if act and act.get("idUsuario") else None,
                 "rol": (act or {}).get("role") or "PUBLICO",
-                "nivel": nivel if nivel in ("U", "C", "S") else "C",
                 "evento": (evento or "EVENTO")[:60],
                 "recurso": (recurso or "API")[:120],
                 "resultado": resultado if resultado in ("EXITO", "DENEGADO", "ERROR") else "EXITO",
@@ -95,24 +65,16 @@ def log_audit(
             },
         )
     except Exception:
-        # La auditoria nunca debe tumbar la respuesta principal si la BD esta desconectada
         pass
 
 
 def _deny(status_code: int, message: str, recurso: str, actor: dict | None = None):
-    log_audit(
-        evento="ACCESO_DENEGADO",
-        recurso=recurso,
-        resultado="DENEGADO",
-        detalle=message,
-        nivel="S",
-        actor=actor,
-    )
+    log_audit("ACCESO_DENEGADO", recurso, "DENEGADO", message, actor=actor)
     return jsonify({"statusCode": status_code, "message": message}), status_code
 
 
-def _allowed_roles_for_request(path: str, method: str) -> set[str] | None:
-    """Devuelve el conjunto de roles permitidos para la ruta API o None si basta estar autenticado."""
+def _allowed_roles(path: str, method: str) -> set[str] | None:
+    """Matriz simple de permisos por rol para cada recurso API."""
     is_write = method in ("POST", "PUT", "PATCH", "DELETE")
 
     if path.startswith("/api/seguridad/auditoria"):
@@ -122,30 +84,18 @@ def _allowed_roles_for_request(path: str, method: str) -> set[str] | None:
         rp = path.rstrip("/").rsplit("/", 1)[-1].lower()
         if path.startswith("/api/jasper/status"):
             return {"Institucion", "Comercio", "Guia"}
-        if rp in REPORT_ROLES:
-            return REPORT_ROLES[rp]
-        return {"Institucion"}
+        return {rol for rol, rps in REPORTES_POR_ROL.items() if rp in rps} or {"Institucion"}
 
-    if path.startswith("/api/territorio"):
-        return {"Institucion"} if is_write else None
-
-    if path.startswith("/api/hitos"):
+    if path.startswith("/api/territorio") or path.startswith("/api/hitos") or path.startswith("/api/vias") or path.startswith("/api/paradas"):
         return {"Institucion"} if is_write else None
 
     if path.startswith("/api/anclajes"):
         return {"Institucion"} if is_write else {"Visitante", "Guia", "Institucion"}
 
-    if path.startswith("/api/vias") or path.startswith("/api/paradas"):
-        return {"Institucion"} if is_write else None
-
     if path.startswith("/api/rutas"):
         if path in ("/api/rutas/fijas", "/api/rutas/guias", "/api/rutas/transbordos"):
             return {"Institucion"}
-        if path == "/api/rutas/dinamicas":
-            return {"Visitante", "Guia", "Institucion"}
-        if is_write:
-            return {"Visitante", "Guia", "Institucion"}
-        return None
+        return {"Visitante", "Guia", "Institucion"} if is_write else None
 
     if path.startswith("/api/incidencias"):
         if method == "PATCH":
@@ -155,16 +105,12 @@ def _allowed_roles_for_request(path: str, method: str) -> set[str] | None:
         return None
 
     if path.startswith("/api/recorridos"):
-        if method == "GET":
-            return {"Visitante", "Guia", "Institucion"}
-        return {"Visitante", "Institucion"}
+        return {"Visitante", "Guia", "Institucion"} if method == "GET" else {"Visitante", "Institucion"}
 
     if path.startswith("/api/experiencias"):
         if path == "/api/experiencias/canjear":
             return {"Visitante", "Comercio", "Institucion"}
-        if is_write:
-            return {"Comercio", "Guia", "Institucion"}
-        return None
+        return {"Comercio", "Guia", "Institucion"} if is_write else None
 
     if path.startswith("/api/credenciales"):
         if method == "POST":
@@ -176,52 +122,30 @@ def _allowed_roles_for_request(path: str, method: str) -> set[str] | None:
         return None
 
     if path.startswith("/api/evaluaciones"):
-        if path == "/api/evaluaciones/elegibles":
-            return {"Visitante", "Institucion"}
-        if is_write:
+        if path == "/api/evaluaciones/elegibles" or is_write:
             return {"Visitante", "Institucion"}
         return None
 
-    if path.startswith("/api/actores"):
-        if method == "POST":
-            return {"Institucion"}
-        return None
+    if path.startswith("/api/actores") and method == "POST":
+        return {"Institucion"}
 
     return None
 
 
 def enforce_api_security():
     path = request.path
-    if not path.startswith("/api/"):
+    if not path.startswith("/api/") or path in PUBLIC_ENDPOINTS:
         return None
 
     actor = current_actor()
-    g.rv_client_identifier = build_client_identifier(actor)
-
-    if path in PUBLIC_API_EXACT:
-        return None
-
     if not actor:
         return _deny(401, "Debes iniciar sesión para acceder a este recurso.", path, actor=None)
 
     role = actor.get("role")
-    allowed = _allowed_roles_for_request(path, request.method)
+    allowed = _allowed_roles(path, request.method)
     if allowed is not None and role not in allowed:
-        return _deny(
-            403,
-            f"Acceso denegado: tu rol ({role}) no tiene privilegios sobre {path}.",
-            path,
-            actor=actor,
-        )
+        return _deny(403, f"Acceso denegado: tu rol ({role}) no tiene permiso sobre {path}.", path, actor=actor)
 
-    # Registrar exportaciones de reportes PDF como evento auditable
     if path.startswith("/api/jasper/") and request.args.get("format", "pdf") == "pdf":
-        log_audit(
-            evento="EXPORT_PDF",
-            recurso=path,
-            resultado="EXITO",
-            detalle=f"Descarga de reporte Jasper por rol {role}",
-            nivel="C",
-            actor=actor,
-        )
+        log_audit("EXPORT_PDF", path, "EXITO", f"Reporte PDF descargado por {role}", actor=actor)
     return None

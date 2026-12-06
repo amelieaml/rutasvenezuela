@@ -19,9 +19,9 @@
 
       <div class="rv-card-header mb-3">
         <div>
-          <h1 class="rv-card-title" style="font-size: 1.85rem">Seguridad, Control de Acceso y Auditoría</h1>
+          <h1 class="rv-card-title" style="font-size: 1.85rem">Seguridad y Auditoría</h1>
           <p style="color: var(--ink-muted); font-size: 0.9rem;">
-            Supervisión de roles RBAC/DCL en Oracle, contexto de sesión, vistas con privacidad y bitácora de auditoría.
+            Control de acceso basado en roles, vistas de privacidad y registro de acciones del sistema.
           </p>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="btn-refrescar-aud">Actualizar registros</button>
@@ -43,29 +43,22 @@
       </section>
 
       <section class="rv-card mb-3">
-        <div class="rv-card-header">
-          <h2 class="rv-card-title">Contexto activo en Base de Datos</h2>
-          <span id="sec-clearance-badge" class="badge badge-purple">--</span>
-        </div>
-        <div class="rv-cols-3" style="gap: 12px" id="sec-context-box">
+        <h2 class="rv-card-title mb-2">Esquema de permisos en Oracle</h2>
+        <div class="rv-cols-2" style="gap: 12px">
           <div class="rv-card" style="padding: 12px 14px; background: var(--bg-sand)">
-            <small style="color: var(--ink-muted)">Rol DCL Oracle</small>
-            <div class="mono"><strong id="ctx-db-rol">--</strong></div>
+            <small style="color: var(--ink-muted)">Roles configurados (CREATE ROLE / GRANT)</small>
+            <div class="mono" style="font-size: 0.82rem; margin-top: 4px" id="ctx-roles">--</div>
           </div>
           <div class="rv-card" style="padding: 12px 14px; background: var(--bg-sand)">
-            <small style="color: var(--ink-muted)">SYS_CONTEXT CLIENT_IDENTIFIER</small>
-            <div class="mono"><strong id="ctx-client-id">--</strong></div>
-          </div>
-          <div class="rv-card" style="padding: 12px 14px; background: var(--bg-sand)">
-            <small style="color: var(--ink-muted)">Vistas DAC/RLS cargadas</small>
-            <div class="mono" style="font-size: 0.78rem" id="ctx-vistas">--</div>
+            <small style="color: var(--ink-muted)">Vistas creadas por seguridad (CREATE VIEW)</small>
+            <div class="mono" style="font-size: 0.82rem; margin-top: 4px" id="ctx-vistas">--</div>
           </div>
         </div>
       </section>
 
       <section class="rv-card">
         <div class="rv-card-header">
-          <h2 class="rv-card-title">Ruta de Auditoría (Audit Trail)</h2>
+          <h2 class="rv-card-title">Registro de Auditoría (Audit Trail)</h2>
           <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
             <select id="aud-evento" class="rv-select" style="max-width: 190px">
               <option value="">Evento: Todos</option>
@@ -95,17 +88,16 @@
               <tr>
                 <th>Fecha y hora</th>
                 <th>Actor / Rol</th>
-                <th>Nivel</th>
                 <th>Evento</th>
                 <th>Recurso</th>
                 <th>Resultado</th>
                 <th>Detalle</th>
-                <th>Contexto Oracle</th>
+                <th>IP</th>
               </tr>
             </thead>
             <tbody id="aud-tbody">
               <tr>
-                <td colspan="8" class="empty-state">Cargando registros de auditoría...</td>
+                <td colspan="7" class="empty-state">Cargando registros de auditoría...</td>
               </tr>
             </tbody>
           </table>
@@ -128,27 +120,21 @@
         if (evento) qs.set("evento", evento);
         if (resultado) qs.set("resultado", resultado);
 
-        const [ctx, aud] = await Promise.all([
-          apiFetch("/api/seguridad/mi-contexto"),
-          apiFetch("/api/seguridad/auditoria?" + qs.toString()),
-        ]);
-
-        const cl = ctx.clearance || {};
-        document.getElementById("sec-clearance-badge").textContent = `Nivel ${cl.nivel || "S"} · ${cl.nombre || "Institución"}`;
-        document.getElementById("ctx-db-rol").textContent = ctx.oracleRole || "rol_institucion";
-        document.getElementById("ctx-client-id").textContent = (ctx.oracleContext && ctx.oracleContext.clientIdentifier) || ctx.clientIdentifier || "--";
-
+        const aud = await apiFetch("/api/seguridad/auditoria?" + qs.toString());
         const resumen = aud.resumen || {};
+
         document.getElementById("sec-kpi-total").textContent = resumen.total ?? 0;
         document.getElementById("sec-kpi-denegados").textContent = resumen.denegados ?? 0;
         const vistas = resumen.vistasSeguridad || [];
+        const roles = resumen.rolesOracle || [];
         document.getElementById("sec-kpi-vistas").textContent = vistas.length;
+        document.getElementById("ctx-roles").textContent = roles.length ? roles.join(", ") : "--";
         document.getElementById("ctx-vistas").textContent = vistas.length ? vistas.join(", ") : "--";
 
         const items = aud.items || [];
         const tbody = document.getElementById("aud-tbody");
         if (!items.length) {
-          tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No hay eventos registrados con estos filtros.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay eventos registrados con estos filtros.</td></tr>';
           return;
         }
         tbody.innerHTML = items.map((r) => `
@@ -158,12 +144,11 @@
               <strong>${escapeHtml(r.rolActor || "PUBLICO")}</strong>
               <div style="font-size:0.75rem; color:var(--ink-muted);">UID: ${r.idUsuario ?? "--"}</div>
             </td>
-            <td class="mono"><span class="badge badge-neutral">${escapeHtml(r.clasificacionNivel)}</span></td>
             <td class="mono" style="font-size:0.78rem;">${escapeHtml(r.evento)}</td>
             <td class="mono" style="font-size:0.78rem;">${escapeHtml(r.recurso)}</td>
             <td>${badgeResultado(r.resultado)}</td>
             <td style="font-size:0.82rem;">${escapeHtml(r.detalle || "")}</td>
-            <td class="mono" style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(r.dbClientId || "--")}</td>
+            <td class="mono" style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(r.ipOrigen || "--")}</td>
           </tr>
         `).join("");
       }
