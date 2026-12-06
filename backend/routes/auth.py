@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request, session
+from backend.authz import log_audit
 from backend.db import db
 from backend.routes.actores import (
     create_comercio_actor,
@@ -158,6 +159,7 @@ def login():
 
     candidates = _find_user_candidates(identificador)
     if not candidates:
+        log_audit("LOGIN_FAIL", "/api/auth/login", "DENEGADO", f"Identificador no encontrado: {identificador}", nivel="S")
         return jsonify({"statusCode": 401, "message": "Credenciales inválidas."}), 401
 
     if len(candidates) > 1:
@@ -166,6 +168,7 @@ def login():
     user = candidates[0]
     ok, needs_rehash = verify_password(contrasena, user["contrasena"])
     if not ok:
+        log_audit("LOGIN_FAIL", "/api/auth/login", "DENEGADO", f"Contraseña incorrecta para {identificador}", nivel="S")
         return jsonify({"statusCode": 401, "message": "Credenciales inválidas."}), 401
 
     user_id = int(user["id"])
@@ -180,6 +183,7 @@ def login():
         return jsonify({"statusCode": 403, "message": "La cuenta no tiene un perfil de actor asociado."}), 403
 
     session["actor"] = actor
+    log_audit("LOGIN_OK", "/api/auth/login", "EXITO", f"Inicio de sesión exitoso: {actor['label']}", nivel="C", actor=actor)
     return jsonify({"message": f"Bienvenido, {actor['label']}.", "actor": actor})
 
 
@@ -208,10 +212,13 @@ def registro():
     res = creator(body)
     actor = res["actor"]
     session["actor"] = actor
+    log_audit("REGISTRO", "/api/auth/registro", "EXITO", f"Cuenta registrada: {actor['label']}", nivel="C", actor=actor)
     return jsonify({"message": "Cuenta creada e iniciada correctamente.", "actor": actor}), 201
 
 
 @bp.post("/logout")
 def logout():
-    session.pop("actor", None)
+    actor = session.pop("actor", None)
+    if actor:
+        log_audit("LOGOUT", "/api/auth/logout", "EXITO", f"Cierre de sesión: {actor.get('label', '')}", nivel="U", actor=actor)
     return jsonify({"message": "Sesión cerrada correctamente."})

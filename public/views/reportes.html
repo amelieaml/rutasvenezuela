@@ -976,40 +976,70 @@
       document.getElementById("rp10-ruta").onchange = loadRp10;
       document.getElementById("rp10-hito").onchange = loadRp10;
 
+      const ROLE_REPORTS = {
+        Institucion: ["rp01", "rp02", "rp03", "rp04", "rp05", "rp06", "rp07", "rp08", "rp09", "rp10"],
+        Comercio: ["rp07", "rp08"],
+        Guia: ["rp07", "rp09"],
+      };
+
+      const LOADERS = {
+        rp01: loadRp01,
+        rp02: loadRp02,
+        rp03: loadRp03,
+        rp04: loadRp04,
+        rp05: loadRp05,
+        rp06: loadRp06,
+        rp07: loadRp07,
+        rp08: loadRp08,
+        rp09: loadRp09,
+        rp10: loadRp10,
+      };
+
       (async () => {
         await renderLayout("reportes");
         if (!guardPage(["Institucion", "Comercio", "Guia"])) return;
+        const actor = getActiveActor();
+        const role = (actor && actor.role) || "";
+        const allowed = new Set(ROLE_REPORTS[role] || []);
+
+        Object.keys(LOADERS).forEach((rpId) => {
+          const frame = document.getElementById(`${rpId}-frame`);
+          const card = frame ? frame.closest("section.rv-card") : null;
+          if (card && !allowed.has(rpId)) {
+            card.style.display = "none";
+          }
+        });
+
         try {
-          const [arb, cats, allHitos, rutas] = await Promise.all([
-            apiFetch("/api/territorio/arbol"),
-            apiFetch("/api/territorio/categorias"),
-            apiFetch("/api/hitos"),
-            apiFetch("/api/rutas"),
-          ]);
-          state.totalHitosGlobal = allHitos.length;
+          if (role === "Institucion") {
+            const [arb, cats, allHitos, rutas] = await Promise.all([
+              apiFetch("/api/territorio/arbol"),
+              apiFetch("/api/territorio/categorias"),
+              apiFetch("/api/hitos"),
+              apiFetch("/api/rutas"),
+            ]);
+            state.totalHitosGlobal = allHitos.length;
 
-          const estOpts = '<option value="">Estado: Todos</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
-          document.getElementById("rp01-estado").innerHTML = estOpts;
-          document.getElementById("rp03-estado").innerHTML = estOpts;
-          document.getElementById("rp05-region").innerHTML = '<option value="">Región (Estado): Todas</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
-          document.getElementById("rp04-zona").innerHTML = '<option value="">Zona: Todas</option><option value="Vías / Tránsito">Vías / Tránsito</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
+            const estOpts = '<option value="">Estado: Todos</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
+            document.getElementById("rp01-estado").innerHTML = estOpts;
+            document.getElementById("rp03-estado").innerHTML = estOpts;
+            document.getElementById("rp05-region").innerHTML = '<option value="">Región (Estado): Todas</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
+            document.getElementById("rp04-zona").innerHTML = '<option value="">Zona: Todas</option><option value="Vías / Tránsito">Vías / Tránsito</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
 
-          const munsOrdenados = [...arb.municipios].sort((a, b) => a.nombreE.localeCompare(b.nombreE) || a.nombreM.localeCompare(b.nombreM));
-          const munOpts = '<option value="">Municipio: Todos</option>' + munsOrdenados.map((m) => `<option value="${escapeHtml(m.nombreM)}" data-estado="${escapeHtml(m.nombreE)}">${escapeHtml(m.nombreM)} (${escapeHtml(m.nombreE)})</option>`).join("");
-          document.getElementById("rp02-municipio").innerHTML = munOpts;
-          document.getElementById("rp06-municipio").innerHTML = munOpts;
+            const munsOrdenados = [...arb.municipios].sort((a, b) => a.nombreE.localeCompare(b.nombreE) || a.nombreM.localeCompare(b.nombreM));
+            const munOpts = '<option value="">Municipio: Todos</option>' + munsOrdenados.map((m) => `<option value="${escapeHtml(m.nombreM)}" data-estado="${escapeHtml(m.nombreE)}">${escapeHtml(m.nombreM)} (${escapeHtml(m.nombreE)})</option>`).join("");
+            document.getElementById("rp02-municipio").innerHTML = munOpts;
+            document.getElementById("rp06-municipio").innerHTML = munOpts;
 
-          const catOpts = '<option value="">Categoría: Todas</option>' + cats.map((c) => `<option value="${escapeHtml(c.nombreC)}">${escapeHtml(c.nombreC)}</option>`).join("");
-          document.getElementById("rp03-categoria").innerHTML = catOpts;
-          document.getElementById("rp05-categoria").innerHTML = catOpts;
+            const catOpts = '<option value="">Categoría: Todas</option>' + cats.map((c) => `<option value="${escapeHtml(c.nombreC)}">${escapeHtml(c.nombreC)}</option>`).join("");
+            document.getElementById("rp03-categoria").innerHTML = catOpts;
+            document.getElementById("rp05-categoria").innerHTML = catOpts;
 
-          document.getElementById("rp10-ruta").innerHTML = '<option value="">Ruta: Todas</option>' + (rutas || []).map((r) => `<option value="${escapeHtml(r.nombreR)}">${escapeHtml(r.nombreR)}</option>`).join("");
-          document.getElementById("rp10-hito").innerHTML = '<option value="">Hito: Todos</option>' + (allHitos || []).map((h) => `<option value="${escapeHtml(h.nombreH)}">${escapeHtml(h.nombreH)}</option>`).join("");
+            document.getElementById("rp10-ruta").innerHTML = '<option value="">Ruta: Todas</option>' + (rutas || []).map((r) => `<option value="${escapeHtml(r.nombreR)}">${escapeHtml(r.nombreR)}</option>`).join("");
+            document.getElementById("rp10-hito").innerHTML = '<option value="">Hito: Todos</option>' + (allHitos || []).map((h) => `<option value="${escapeHtml(h.nombreH)}">${escapeHtml(h.nombreH)}</option>`).join("");
+          }
 
-          await Promise.all([
-            loadRp01(), loadRp02(), loadRp03(), loadRp04(), loadRp05(),
-            loadRp06(), loadRp07(), loadRp08(), loadRp09(), loadRp10(),
-          ]);
+          await Promise.all([...allowed].map((rpId) => LOADERS[rpId]()));
         } catch (err) {
           showToast(err.message, "error");
         }

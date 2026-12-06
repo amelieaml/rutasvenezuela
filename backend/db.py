@@ -1,5 +1,6 @@
 import os
 from contextlib import contextmanager
+from flask import g, has_request_context
 import oracledb
 from dotenv import load_dotenv
 
@@ -114,9 +115,24 @@ class OracleManager:
                 self._last_error or "Base de datos Oracle no configurada o fuera de linea."
             )
         conn = self._pool.acquire()
+        client_id = g.get("rv_client_identifier") if has_request_context() else None
+        cid_applied = False
+        if client_id:
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("BEGIN DBMS_SESSION.SET_IDENTIFIER(:cid); END;", {"cid": client_id})
+                cid_applied = True
+            except oracledb.Error:
+                pass
         try:
             yield conn
         finally:
+            if cid_applied:
+                try:
+                    with conn.cursor() as cur:
+                        cur.execute("BEGIN DBMS_SESSION.CLEAR_IDENTIFIER; END;")
+                except oracledb.Error:
+                    pass
             self._pool.release(conn)
 
     @contextmanager

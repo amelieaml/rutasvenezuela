@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 import oracledb
+from backend.authz import current_actor
 from backend.db import db
 from backend.validation import parse_date, parse_int
 
@@ -75,8 +76,14 @@ def listar():
 
 @bp.post("")
 def reportar():
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
     es_via = body.get("tipoAfectacion") == "Via"
+    uid = (
+        int(actor["idUsuario"])
+        if actor.get("role") != "Institucion" or not body.get("idUsuario")
+        else parse_int(body.get("idUsuario"), "idUsuario", required=True)
+    )
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
@@ -106,7 +113,7 @@ def reportar():
                         required=True,
                     ),
                     "nivelSeveridad": body.get("nivelSeveridad") or "medio",
-                    "idUsuario": parse_int(body.get("idUsuario"), "idUsuario", required=True),
+                    "idUsuario": uid,
                     "idV": parse_int(body.get("idV"), "idV", required=True) if es_via else None,
                     "nombreH": None if es_via else body.get("nombreH"),
                     "nombreP": None if es_via else body.get("nombreP"),
@@ -121,7 +128,9 @@ def reportar():
 
 @bp.patch("/<int:num_reporte>/verificar")
 def verificar(num_reporte: int):
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
+    rif_ver = actor.get("rifI") or body.get("rifIVerifica")
     db.execute(
         """
         BEGIN
@@ -134,7 +143,7 @@ def verificar(num_reporte: int):
         """,
         {
             "numReporte": num_reporte,
-            "rifIVerifica": body.get("rifIVerifica"),
+            "rifIVerifica": rif_ver,
             "nivelSeveridad": body.get("nivelSeveridad"),
         },
     )
@@ -167,7 +176,9 @@ def prorrogar(num_reporte: int):
 
 @bp.patch("/<int:num_reporte>/cerrar")
 def cerrar(num_reporte: int):
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
+    rif_cie = actor.get("rifI") or body.get("rifICierra")
     db.execute(
         """
         BEGIN
@@ -177,6 +188,6 @@ def cerrar(num_reporte: int):
           );
         END;
         """,
-        {"numReporte": num_reporte, "rifICierra": body.get("rifICierra")},
+        {"numReporte": num_reporte, "rifICierra": rif_cie},
     )
     return jsonify({"message": "Incidencia cerrada como resuelta."})

@@ -1,7 +1,31 @@
 from flask import Blueprint, jsonify, request
+from backend.authz import current_actor, log_audit
 from backend.db import db
 
 bp = Blueprint("rutas", __name__, url_prefix="/api/rutas")
+
+
+def _check_ruta_write_access(nombre_r: str, nombre_m: str, nombre_e: str):
+    actor = current_actor() or {}
+    role = actor.get("role")
+    if role == "Institucion":
+        return None
+    fija = db.query(
+        "SELECT 1 AS OK FROM RutaFija WHERE nombreR = :nr AND nombreM = :nm AND nombreE = :ne",
+        {"nr": nombre_r, "nm": nombre_m, "ne": nombre_e},
+    )
+    if fija:
+        log_audit("ACCESO_DENEGADO", "/api/rutas", "DENEGADO", f"Intento de editar ruta fija '{nombre_r}' por rol {role}", nivel="S")
+        return jsonify({"statusCode": 403, "message": "Las rutas oficiales solo pueden ser modificadas por una institución."}), 403
+    if role == "Visitante":
+        din = db.query(
+            'SELECT docIdentidadVis AS "doc" FROM RutaDinamica WHERE nombreR = :nr AND nombreM = :nm AND nombreE = :ne',
+            {"nr": nombre_r, "nm": nombre_m, "ne": nombre_e},
+        )
+        if din and din[0]["doc"] != actor.get("docIdentidadVis"):
+            log_audit("ACCESO_DENEGADO", "/api/rutas", "DENEGADO", f"Intento de editar ruta dinámica ajena '{nombre_r}'", nivel="S")
+            return jsonify({"statusCode": 403, "message": "Solo puedes modificar tus propias rutas dinámicas."}), 403
+    return None
 
 
 @bp.get("")
@@ -453,7 +477,10 @@ def crear_ruta_fija():
 
 @bp.post("/dinamicas")
 def crear_ruta_dinamica():
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
+    if actor.get("role") == "Visitante" and actor.get("docIdentidadVis"):
+        body = {**body, "docIdentidadVis": actor["docIdentidadVis"]}
     hitos = body.get("hitos") or []
     if len(hitos) < 2:
         return jsonify({"statusCode": 400, "message": "Una ruta dinamica necesita al menos 2 hitos."}), 400
@@ -520,6 +547,9 @@ def crear_ruta_dinamica():
 @bp.patch("")
 def actualizar_ruta():
     body = request.get_json(force=True) or {}
+    denied = _check_ruta_write_access(body.get("nombreR", ""), body.get("nombreM", ""), body.get("nombreE", ""))
+    if denied:
+        return denied
     db.execute(
         """
         BEGIN
@@ -548,6 +578,9 @@ def actualizar_ruta():
 @bp.post("/hitos")
 def agregar_hito():
     body = request.get_json(force=True) or {}
+    denied = _check_ruta_write_access(body.get("nombreR", ""), body.get("nombreM", ""), body.get("nombreE", ""))
+    if denied:
+        return denied
     db.execute(
         "BEGIN sp_agregar_hito_ruta(:nombreR, :nombreM, :nombreE, :nombreH, :nombreP, :nombreMH, :nombreEH); END;",
         {
@@ -566,6 +599,9 @@ def agregar_hito():
 @bp.delete("/hitos")
 def quitar_hito():
     body = request.get_json(force=True) or {}
+    denied = _check_ruta_write_access(body.get("nombreR", ""), body.get("nombreM", ""), body.get("nombreE", ""))
+    if denied:
+        return denied
     db.execute(
         "BEGIN sp_quitar_hito_ruta(:nombreR, :nombreM, :nombreE, :orden); END;",
         {
@@ -581,6 +617,9 @@ def quitar_hito():
 @bp.patch("/hitos/reordenar")
 def reordenar_hito():
     body = request.get_json(force=True) or {}
+    denied = _check_ruta_write_access(body.get("nombreR", ""), body.get("nombreM", ""), body.get("nombreE", ""))
+    if denied:
+        return denied
     db.execute(
         "BEGIN sp_reordenar_hito_ruta(:nombreR, :nombreM, :nombreE, :ordenA, :ordenB); END;",
         {
@@ -643,6 +682,9 @@ def quitar_transbordo():
 @bp.delete("/dinamicas")
 def eliminar_dinamica():
     body = request.get_json(force=True) or {}
+    denied = _check_ruta_write_access(body.get("nombreR", ""), body.get("nombreM", ""), body.get("nombreE", ""))
+    if denied:
+        return denied
     db.execute(
         "BEGIN sp_eliminar_ruta_dinamica(:nombreR, :nombreM, :nombreE); END;",
         {
