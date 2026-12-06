@@ -43,7 +43,7 @@ def listar_experiencias():
         binds["codLic"] = cod_lic
     if search:
         conds.append(
-            "(LOWER(ex.titulo) LIKE :q OR LOWER(NVL(ex.descripcion, '')) LIKE :q "
+            "(LOWER(ex.titulo) LIKE :q OR LOWER(COALESCE(ex.descripcion, '')) LIKE :q "
             "OR LOWER(ex.codPromocional) LIKE :q OR LOWER(c.razonSocial) LIKE :q "
             "OR LOWER(ex.nombreR) LIKE :q)"
         )
@@ -216,8 +216,8 @@ def crear_experiencia():
                         "fechaActivacion": fecha_act,
                         "nombreH": h["nombreH"],
                         "nombreP": h["nombreP"],
-                        "nombreMH": h["nombreM"],
-                        "nombreEH": h["nombreE"],
+                        "nombreMH": h.get("nombreMH") or h.get("nombreM"),
+                        "nombreEH": h.get("nombreEH") or h.get("nombreE"),
                     },
                 )
 
@@ -294,8 +294,8 @@ def editar_experiencia():
                             "fechaActivacion": fecha_act,
                             "nombreH": h["nombreH"],
                             "nombreP": h["nombreP"],
-                            "nombreMH": h["nombreM"],
-                            "nombreEH": h["nombreE"],
+                            "nombreMH": h.get("nombreMH") or h.get("nombreM"),
+                            "nombreEH": h.get("nombreEH") or h.get("nombreE"),
                         },
                     )
     return jsonify({"message": "Experiencia actualizada correctamente."})

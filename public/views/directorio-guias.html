@@ -169,7 +169,7 @@
                      <div>
                         <div class="flex-row" style="justify-content:space-between;">
                            <span class="badge badge-purple mono">${escapeHtml(g.codLicencia)}</span>
-                           ${dest ? '<span class="badge badge-emerald">★ Destacado</span>' : '<span class="badge badge-neutral">Verificado</span>'}
+                           ${dest ? `<span class="badge badge-emerald">${rvIcon("star", 12)} Destacado</span>` : '<span class="badge badge-neutral">Verificado</span>'}
                         </div>
                         <h3 class="mt-2" style="color:var(--brand-deep);">${escapeHtml(g.zona)}</h3>
                         <p style="font-size:0.84rem; color:var(--ink-muted);">
@@ -179,7 +179,7 @@
                         <div class="flex-row mt-2" style="font-size:0.84rem;">
                            <span class="badge badge-gold">Bs. ${Number(g.tarifa).toFixed(2)} / hora</span>
                            <span class="badge badge-neutral">${g.anosTrayectoria} años exp.</span>
-                           ${g.promedioCalificacion != null ? `<span class="badge badge-amber">${Number(g.promedioCalificacion).toFixed(1)} ★ (${g.totalEvaluaciones})</span>` : ""}
+                           ${g.promedioCalificacion != null ? `<span class="badge badge-amber">${Number(g.promedioCalificacion).toFixed(1)} ${rvIcon("star", 12)} (${g.totalEvaluaciones})</span>` : ""}
                         </div>
 
                         <div style="font-size:0.83rem; color:var(--ink-muted); margin-top:10px; display:flex; flex-direction:column; gap:4px;">
@@ -244,7 +244,7 @@
                   <tr><td><strong>Acreditación</strong></td>${items.map((g) => `<td>${escapeHtml(g.acreditacion)}</td>`).join("")}</tr>
                   <tr><td><strong>Idiomas</strong></td>${items.map((g) => `<td>${escapeHtml(g.idiomas || "--")}</td>`).join("")}</tr>
                   <tr><td><strong>Especialidades</strong></td>${items.map((g) => `<td>${escapeHtml(g.especialidades || "--")}</td>`).join("")}</tr>
-                  <tr><td><strong>Reputación</strong></td>${items.map((g) => `<td>${g.promedioCalificacion != null ? `${Number(g.promedioCalificacion).toFixed(1)} ★ (${g.totalEvaluaciones})` : "Sin reseñas"}</td>`).join("")}</tr>
+                  <tr><td><strong>Reputación</strong></td>${items.map((g) => `<td>${g.promedioCalificacion != null ? `${Number(g.promedioCalificacion).toFixed(1)} ${rvIcon("star", 12)} (${g.totalEvaluaciones})` : "Sin reseñas"}</td>`).join("")}</tr>
                </tbody>
             `;
          }

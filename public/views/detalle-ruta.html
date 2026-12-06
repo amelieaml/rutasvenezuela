@@ -91,6 +91,22 @@
           <h2 class="rv-card-title mb-3">Guias adscritos</h2>
           <div id="guias-list" style="display:flex; flex-direction:column; gap:8px;"></div>
         </section>
+
+        <section class="rv-card mt-4">
+          <div class="rv-card-header" style="margin-bottom:10px;">
+            <h2 class="rv-card-title">Experiencias vigentes</h2>
+            <a class="btn btn-secondary btn-sm" href="/views/experiencias.html">Ver todas</a>
+          </div>
+          <div id="experiencias-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </section>
+
+        <section class="rv-card mt-4">
+          <div class="rv-card-header" style="margin-bottom:10px;">
+            <h2 class="rv-card-title">Evaluaciones de la ruta</h2>
+            <a id="btn-evaluar-ruta" class="btn btn-primary btn-sm" href="/views/evaluar-recorrido.html">Evaluar ruta</a>
+          </div>
+          <div id="evaluaciones-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </section>
       </div>
     </div>
   </main>
@@ -192,6 +208,50 @@
             `).join('')
           : '<span style="color:var(--ink-muted); font-size:0.88rem;">Esta ruta no tiene guias adscritos todavia.</span>';
 
+        // Experiencias vigentes
+        const exps = detalleData.experiencias || [];
+        document.getElementById('experiencias-list').innerHTML = exps.length
+          ? exps.map((e) => {
+              const rest = Math.max(0, Number(e.cupoMaxParticipantes || 0) - Number(e.cuposUsados || 0));
+              return `
+              <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px;">
+                <div class="flex-row" style="justify-content:space-between;">
+                  <strong>${escapeHtml(e.titulo)}</strong>
+                  <span class="badge badge-gold">Bs. ${Number(e.precioFinal ?? e.precioTotal ?? 0).toFixed(2)} (${Number(e.descuento || 0)}% dto.)</span>
+                </div>
+                <div style="font-size:0.82rem; color:var(--ink-muted); margin-top:4px;">
+                  ${escapeHtml(e.comercio || 'Comercio aliado')} · Cupos: ${rest}/${e.cupoMaxParticipantes} · Hasta ${escapeHtml(e.fechaVencimiento)}
+                </div>
+              </div>
+            `;
+            }).join('')
+          : '<span style="color:var(--ink-muted); font-size:0.88rem;">Sin experiencias vigentes asociadas a esta ruta.</span>';
+
+        // Evaluaciones de la ruta
+        const evalBtn = document.getElementById('btn-evaluar-ruta');
+        if (evalBtn) {
+          evalBtn.href = `/views/evaluar-recorrido.html?tipo=Ruta&nombreR=${encodeURIComponent(r.nombreR)}&nombreM=${encodeURIComponent(r.nombreM)}&nombreE=${encodeURIComponent(r.nombreE)}`;
+        }
+        const evData = detalleData.evaluaciones || { total: 0, promedio: 0, seguridadPromedio: 0, items: [] };
+        document.getElementById('evaluaciones-list').innerHTML = evData.total > 0
+          ? `
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:4px;">
+              <span class="badge badge-gold">Calificacion: ${evData.promedio}/5</span>
+              <span class="badge badge-teal">Seguridad: ${evData.seguridadPromedio}/5</span>
+              <span class="badge badge-neutral">${evData.total} resena(s)</span>
+            </div>
+            ${(evData.items || []).slice(0, 4).map((ev) => `
+              <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px;">
+                <div class="flex-row" style="justify-content:space-between; font-size:0.84rem;">
+                  <strong>${escapeHtml(ev.docIdentidad)}</strong>
+                  <span class="mono">${ev.calificacion}/5 · Seg ${ev.seguridad}/5</span>
+                </div>
+                <p style="font-size:0.84rem; color:var(--ink-soft); margin-top:4px;">${escapeHtml(ev.opinion || 'Sin comentario')}</p>
+              </div>
+            `).join('')}
+          `
+          : '<span style="color:var(--ink-muted); font-size:0.88rem;">Aun no hay evaluaciones para esta ruta.</span>';
+
         renderTransbordos();
       } catch (err) {
         showToast(err.message, 'error');
@@ -265,7 +325,7 @@
 
     document.getElementById('btn-iniciar').addEventListener('click', async () => {
       const actor = getActiveActor();
-      const doc = actor.docIdentidadVis || 'V-20111222';
+      const doc = actor.docIdentidadVis || 'V-28111222';
       try {
         const res = await apiFetch('/api/recorridos/iniciar', {
           method: 'POST',

@@ -282,7 +282,7 @@
             if (hasta) params.set("fechaHasta", hasta);
             const qs = params.toString();
             rowsData = await apiFetch(
-               "/api/reportes-m1/mapa-afluencia" + (qs ? `?${qs}` : ""),
+               "/api/reportes/mapa-afluencia" + (qs ? `?${qs}` : ""),
             );
             renderMarkers();
             sortAndRenderTable();

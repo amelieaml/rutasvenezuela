@@ -45,8 +45,7 @@ def listar_hitos():
         binds["q"] = f"%{search.lower()}%"
 
     where = f"WHERE {' AND '.join(conds)}" if conds else ""
-    rows = db.query(
-        f"""
+    sql_vista = f"""
         SELECT v.nombreH AS "nombreH",
                v.nombreP AS "nombreP",
                v.nombreM AS "nombreM",
@@ -79,9 +78,62 @@ def listar_hitos():
                  v.latitud, v.longitud, v.elevacion,
                  v.categorias, v.total_anclajes_ra, v.total_rutas
         ORDER BY v.nombreE, v.nombreM, v.nombreH
-        """,
-        binds,
-    )
+        """
+    try:
+        rows = db.query(sql_vista, binds)
+    except Exception:
+        sql_fallback = f"""
+        SELECT v.nombreH AS "nombreH",
+               v.nombreP AS "nombreP",
+               v.nombreM AS "nombreM",
+               v.nombreE AS "nombreE",
+               v.estadoOperativo AS "estadoOperativo",
+               v.libreAcceso AS "libreAcceso",
+               v.disponible_ahora AS "disponibleAhora",
+               v.latitud AS "latitud",
+               v.longitud AS "longitud",
+               v.elevacion AS "elevacion",
+               v.categorias AS "categorias",
+               v.total_anclajes_ra AS "totalAnclajesRa",
+               v.total_rutas AS "totalRutas",
+               LISTAGG(
+                 CASE WHEN ho.dia IS NOT NULL
+                      THEN ho.dia || ' ' || ho.horaApertura || '-' || ho.horaCierre
+                 END,
+                 ' | '
+               ) WITHIN GROUP (ORDER BY CASE ho.dia
+                   WHEN 'Lunes' THEN 1 WHEN 'Martes' THEN 2 WHEN 'Miercoles' THEN 3
+                   WHEN 'Jueves' THEN 4 WHEN 'Viernes' THEN 5 WHEN 'Sabado' THEN 6 ELSE 7
+               END) AS "horarioResumen"
+        FROM (
+            SELECT h.nombreH, h.nombreP, h.nombreM, h.nombreE,
+                   h.estadoOperativo, h.libreAcceso,
+                   fn_hito_disponible_hoy(h.nombreH, h.nombreP, h.nombreM, h.nombreE) AS disponible_ahora,
+                   h.latitud, h.longitud, h.elevacion,
+                   LISTAGG(DISTINCT p.nombreC, ', ') WITHIN GROUP (ORDER BY p.nombreC) AS categorias,
+                   COUNT(DISTINCT pa.idAnclaje) AS total_anclajes_ra,
+                   COUNT(DISTINCT sc.nombreR || '|' || sc.nombreM || '|' || sc.nombreE) AS total_rutas
+            FROM Hito h
+            LEFT JOIN Pertenece p
+              ON p.nombreH = h.nombreH AND p.nombreP = h.nombreP AND p.nombreM = h.nombreM AND p.nombreE = h.nombreE
+            LEFT JOIN PuntoAnclaje pa
+              ON pa.nombreH = h.nombreH AND pa.nombreP = h.nombreP AND pa.nombreM = h.nombreM AND pa.nombreE = h.nombreE
+            LEFT JOIN SeConformaPor sc
+              ON sc.nombreH = h.nombreH AND sc.nombreP = h.nombreP AND sc.nombreMH = h.nombreM AND sc.nombreEH = h.nombreE
+            GROUP BY h.nombreH, h.nombreP, h.nombreM, h.nombreE,
+                     h.estadoOperativo, h.libreAcceso, h.latitud, h.longitud, h.elevacion
+        ) v
+        LEFT JOIN Horario ho
+          ON ho.nombreH = v.nombreH AND ho.nombreP = v.nombreP
+         AND ho.nombreM = v.nombreM AND ho.nombreE = v.nombreE
+        {where}
+        GROUP BY v.nombreH, v.nombreP, v.nombreM, v.nombreE,
+                 v.estadoOperativo, v.libreAcceso, v.disponible_ahora,
+                 v.latitud, v.longitud, v.elevacion,
+                 v.categorias, v.total_anclajes_ra, v.total_rutas
+        ORDER BY v.nombreE, v.nombreM, v.nombreH
+        """
+        rows = db.query(sql_fallback, binds)
     return jsonify(rows)
 
 
@@ -94,27 +146,58 @@ def get_ficha_hito():
         "nombreE": request.args.get("nombreE", ""),
     }
 
-    rows = db.query(
-        """
-        SELECT nombreH AS "nombreH",
-               nombreP AS "nombreP",
-               nombreM AS "nombreM",
-               nombreE AS "nombreE",
-               estadoOperativo AS "estadoOperativo",
-               libreAcceso AS "libreAcceso",
-               disponible_ahora AS "disponibleAhora",
-               latitud AS "latitud",
-               longitud AS "longitud",
-               elevacion AS "elevacion",
-               categorias AS "categorias",
-               total_anclajes_ra AS "totalAnclajesRa",
-               total_rutas AS "totalRutas"
-        FROM vw_ficha_hitos
-        WHERE nombreH = :nombreH AND nombreP = :nombreP
-          AND nombreM = :nombreM AND nombreE = :nombreE
-        """,
-        key,
-    )
+    try:
+        rows = db.query(
+            """
+            SELECT nombreH AS "nombreH",
+                   nombreP AS "nombreP",
+                   nombreM AS "nombreM",
+                   nombreE AS "nombreE",
+                   estadoOperativo AS "estadoOperativo",
+                   libreAcceso AS "libreAcceso",
+                   disponible_ahora AS "disponibleAhora",
+                   latitud AS "latitud",
+                   longitud AS "longitud",
+                   elevacion AS "elevacion",
+                   categorias AS "categorias",
+                   total_anclajes_ra AS "totalAnclajesRa",
+                   total_rutas AS "totalRutas"
+            FROM vw_ficha_hitos
+            WHERE nombreH = :nombreH AND nombreP = :nombreP
+              AND nombreM = :nombreM AND nombreE = :nombreE
+            """,
+            key,
+        )
+    except Exception:
+        rows = db.query(
+            """
+            SELECT h.nombreH AS "nombreH",
+                   h.nombreP AS "nombreP",
+                   h.nombreM AS "nombreM",
+                   h.nombreE AS "nombreE",
+                   h.estadoOperativo AS "estadoOperativo",
+                   h.libreAcceso AS "libreAcceso",
+                   fn_hito_disponible_hoy(h.nombreH, h.nombreP, h.nombreM, h.nombreE) AS "disponibleAhora",
+                   h.latitud AS "latitud",
+                   h.longitud AS "longitud",
+                   h.elevacion AS "elevacion",
+                   LISTAGG(DISTINCT p.nombreC, ', ') WITHIN GROUP (ORDER BY p.nombreC) AS "categorias",
+                   COUNT(DISTINCT pa.idAnclaje) AS "totalAnclajesRa",
+                   COUNT(DISTINCT sc.nombreR || '|' || sc.nombreM || '|' || sc.nombreE) AS "totalRutas"
+            FROM Hito h
+            LEFT JOIN Pertenece p
+              ON p.nombreH = h.nombreH AND p.nombreP = h.nombreP AND p.nombreM = h.nombreM AND p.nombreE = h.nombreE
+            LEFT JOIN PuntoAnclaje pa
+              ON pa.nombreH = h.nombreH AND pa.nombreP = h.nombreP AND pa.nombreM = h.nombreM AND pa.nombreE = h.nombreE
+            LEFT JOIN SeConformaPor sc
+              ON sc.nombreH = h.nombreH AND sc.nombreP = h.nombreP AND sc.nombreMH = h.nombreM AND sc.nombreEH = h.nombreE
+            WHERE h.nombreH = :nombreH AND h.nombreP = :nombreP
+              AND h.nombreM = :nombreM AND h.nombreE = :nombreE
+            GROUP BY h.nombreH, h.nombreP, h.nombreM, h.nombreE,
+                     h.estadoOperativo, h.libreAcceso, h.latitud, h.longitud, h.elevacion
+            """,
+            key,
+        )
     if not rows:
         return jsonify({"statusCode": 404, "message": "Hito no encontrado."}), 404
 
@@ -386,6 +469,25 @@ def actualizar_hito():
     elev_val = parse_float(body.get("elevacion"), "elevacion")
     lat_val = parse_float(body.get("latitud"), "latitud")
     lon_val = parse_float(body.get("longitud"), "longitud")
+    horarios_nuevos = None
+    if "horarios" in body:
+        if not isinstance(body["horarios"], list):
+            raise InvalidPayload("Los horarios deben enviarse como una lista.")
+        horarios_nuevos = {}
+        for horario in body["horarios"]:
+            if not isinstance(horario, dict):
+                raise InvalidPayload("Cada horario debe ser un objeto con dia, horaApertura y horaCierre.")
+            dia = horario.get("dia")
+            apertura = horario.get("horaApertura")
+            cierre = horario.get("horaCierre")
+            if not all(isinstance(value, str) for value in (dia, apertura, cierre)):
+                raise InvalidPayload("Cada horario debe incluir día, hora de apertura y hora de cierre.")
+            dia, apertura, cierre = dia.strip(), apertura.strip(), cierre.strip()
+            if not dia or not apertura or not cierre:
+                raise InvalidPayload("Cada horario debe incluir día, hora de apertura y hora de cierre.")
+            if dia in horarios_nuevos:
+                raise InvalidPayload(f"Solo puede registrar un horario por día ({dia}).")
+            horarios_nuevos[dia] = {"horaApertura": apertura, "horaCierre": cierre}
 
     key = {
         "nombreH": (body.get("nombreH") or "").strip(),
@@ -450,26 +552,63 @@ def actualizar_hito():
                         {**key, "nombreC": cat},
                     )
 
-            if "horarios" in body and isinstance(body["horarios"], list):
+            cur.execute(
+                "SELECT libreAcceso FROM Hito "
+                "WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                "AND nombreM = :nombreM AND nombreE = :nombreE",
+                key,
+            )
+            libre_acceso = cur.fetchone()[0]
+
+            if libre_acceso == "S":
+                if horarios_nuevos:
+                    raise InvalidPayload("Un hito de libre acceso no debe tener horarios.")
                 cur.execute(
                     "DELETE FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
                     "AND nombreM = :nombreM AND nombreE = :nombreE",
                     key,
                 )
-                for h in body["horarios"]:
-                    if not isinstance(h, dict):
-                        raise InvalidPayload("Cada horario debe ser un objeto con dia, horaApertura y horaCierre.")
-                    if h.get("dia") and h.get("horaApertura") and h.get("horaCierre"):
+            elif horarios_nuevos is not None:
+                if not horarios_nuevos:
+                    raise InvalidPayload("Todo hito que no es de libre acceso debe mantener al menos un horario.")
+
+                cur.execute(
+                    "SELECT dia FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                    "AND nombreM = :nombreM AND nombreE = :nombreE",
+                    key,
+                )
+                horarios_actuales = {row[0] for row in cur.fetchall()}
+
+                for dia, horario in horarios_nuevos.items():
+                    binds = {**key, "dia": dia, **horario}
+                    if dia in horarios_actuales:
+                        cur.execute(
+                            "UPDATE Horario SET horaApertura = :horaApertura, horaCierre = :horaCierre "
+                            "WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                            "AND nombreM = :nombreM AND nombreE = :nombreE AND dia = :dia",
+                            binds,
+                        )
+                    else:
                         cur.execute(
                             "INSERT INTO Horario (dia, horaApertura, horaCierre, nombreH, nombreP, nombreM, nombreE) "
                             "VALUES (:dia, :horaApertura, :horaCierre, :nombreH, :nombreP, :nombreM, :nombreE)",
-                            {
-                                **key,
-                                "dia": h["dia"],
-                                "horaApertura": h["horaApertura"],
-                                "horaCierre": h["horaCierre"],
-                            },
+                            binds,
                         )
+
+                for dia in horarios_actuales.difference(horarios_nuevos):
+                    cur.execute(
+                        "DELETE FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                        "AND nombreM = :nombreM AND nombreE = :nombreE AND dia = :dia",
+                        {**key, "dia": dia},
+                    )
+            elif libre_acceso == "N":
+                cur.execute(
+                    "SELECT COUNT(*) FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                    "AND nombreM = :nombreM AND nombreE = :nombreE",
+                    key,
+                )
+                if cur.fetchone()[0] == 0:
+                    raise InvalidPayload("Todo hito que no es de libre acceso debe mantener al menos un horario.")
 
     return jsonify({"message": "Hito actualizado correctamente."})
 

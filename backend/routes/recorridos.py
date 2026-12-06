@@ -43,13 +43,21 @@ def listar():
             SELECT scp.orden AS "orden",
                    scp.nombreH AS "nombreH",
                    scp.nombreP AS "nombreP",
-                   h.estadoOperativo AS "estadoOperativo"
+                   scp.nombreMH AS "nombreMH",
+                   scp.nombreEH AS "nombreEH",
+                   h.estadoOperativo AS "estadoOperativo",
+                   CASE WHEN EXISTS (
+                     SELECT 1 FROM pasaPor pp
+                     WHERE pp.docIdentidad = :docIdentidadVis
+                       AND pp.nombreH = scp.nombreH AND pp.nombreP = scp.nombreP
+                       AND pp.nombreMH = scp.nombreMH AND pp.nombreEH = scp.nombreEH
+                   ) THEN 'S' ELSE 'N' END AS "visitado"
             FROM SeConformaPor scp
             JOIN Hito h ON h.nombreH = scp.nombreH AND h.nombreP = scp.nombreP AND h.nombreM = scp.nombreMH AND h.nombreE = scp.nombreEH
             WHERE scp.nombreR = :nombreR AND scp.nombreM = :nombreM AND scp.nombreE = :nombreE
             ORDER BY scp.orden
             """,
-            key,
+            {**key, "docIdentidadVis": activo["docIdentidadVis"]},
         )
         alertas = db.query(
             """
@@ -119,6 +127,37 @@ def iniciar():
             )
             val = id_out.getvalue()
             return jsonify({"message": "Recorrido iniciado. Buen viaje.", "idR": int(val) if val is not None else None})
+
+
+@bp.post("/paso")
+def registrar_paso_hito():
+    body = request.get_json(force=True) or {}
+    doc = (body.get("docIdentidad") or body.get("docIdentidadVis") or "").strip()
+    nombre_h = (body.get("nombreH") or "").strip()
+    nombre_p = (body.get("nombreP") or "").strip()
+    nombre_mh = (body.get("nombreMH") or body.get("nombreM") or "").strip()
+    nombre_eh = (body.get("nombreEH") or body.get("nombreE") or "").strip()
+    if not (doc and nombre_h and nombre_p and nombre_mh and nombre_eh):
+        return jsonify({"statusCode": 400, "message": "Faltan datos del visitante o del hito."}), 400
+
+    db.execute(
+        """
+        BEGIN
+          INSERT INTO pasaPor (docIdentidad, nombreH, nombreP, nombreMH, nombreEH)
+          VALUES (:docIdentidad, :nombreH, :nombreP, :nombreMH, :nombreEH);
+        EXCEPTION
+          WHEN DUP_VAL_ON_INDEX THEN NULL;
+        END;
+        """,
+        {
+            "docIdentidad": doc,
+            "nombreH": nombre_h,
+            "nombreP": nombre_p,
+            "nombreMH": nombre_mh,
+            "nombreEH": nombre_eh,
+        },
+    )
+    return jsonify({"message": f"Paso por {nombre_h} registrado en tu historial."})
 
 
 @bp.patch("/<int:id_r>/completar")

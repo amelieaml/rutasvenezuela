@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="RP-05" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail"
+              columnWidth="535" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20"
+              uuid="11111111-1111-4111-8111-111111110005">
+  <parameter name="P_CATEGORIA" class="java.lang.String"/>
+  <parameter name="P_ESTADO" class="java.lang.String"/>
+  <queryString language="SQL"><![CDATA[
+  SELECT r.nombreR AS nombre_ruta,
+      r.nombreE AS region,
+      r.nombreM AS municipio,
+      COALESCE(COUNT(DISTINCT rec.idR), 0) AS total_recorridos,
+      COALESCE(ROUND(AVG(DISTINCT ev.calificacion), 2), 0) AS valoracion_prom
+      FROM Ruta r
+      LEFT JOIN Recorrido rec
+        ON rec.nombreR = r.nombreR AND rec.nombreM = r.nombreM AND rec.nombreE = r.nombreE
+      LEFT JOIN Evaluacion ev
+        ON ev.nombreR = r.nombreR AND ev.nombreM = r.nombreM AND ev.nombreE = r.nombreE
+      LEFT JOIN SeConformaPor sc
+        ON sc.nombreR = r.nombreR AND sc.nombreM = r.nombreM AND sc.nombreE = r.nombreE
+      LEFT JOIN Pertenece pe
+        ON pe.nombreH = sc.nombreH AND pe.nombreP = sc.nombreP
+      AND pe.nombreM = sc.nombreMH AND pe.nombreE = sc.nombreEH
+      AND LOWER(pe.nombreC) = LOWER($P{P_CATEGORIA})
+      WHERE ($P{P_ESTADO} IS NULL OR r.nombreE = $P{P_ESTADO})
+        AND ($P{P_CATEGORIA} IS NULL OR pe.nombreH IS NOT NULL)
+      GROUP BY r.nombreR, r.nombreE, r.nombreM
+      ORDER BY total_recorridos DESC, valoracion_prom DESC, r.nombreR ASC
+  ]]></queryString>
+  <field name="NOMBRE_RUTA" class="java.lang.String"/>
+  <field name="REGION" class="java.lang.String"/>
+  <field name="MUNICIPIO" class="java.lang.String"/>
+  <field name="TOTAL_RECORRIDOS" class="java.math.BigDecimal"/>
+  <field name="VALORACION_PROM" class="java.math.BigDecimal"/>
+
+  <title>
+    <band height="245">
+      <rectangle><reportElement x="0" y="0" width="535" height="46" backcolor="#0D4F4B" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="12" y="6" width="480" height="18" forecolor="#FFFFFF"/><textElement><font size="13" isBold="true"/></textElement><text><![CDATA[RP-05 · Rutas más recorridas y mejor valoradas por categoría y región]]></text></staticText>
+      <textField><reportElement x="12" y="26" width="510" height="14" forecolor="#D7EFEA"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA["Categoría: " + ($P{P_CATEGORIA} == null ? "Todas" : $P{P_CATEGORIA}) + " | Región: " + ($P{P_ESTADO} == null ? "Todas" : $P{P_ESTADO})]]></textFieldExpression></textField>
+      <barChart>
+        <chart evaluationTime="Report">
+          <reportElement x="0" y="54" width="535" height="185"/>
+          <chartTitle><titleExpression><![CDATA["Recorridos por ruta"]]></titleExpression></chartTitle>
+          <chartSubtitle/>
+          <chartLegend position="Bottom"/>
+        </chart>
+        <categoryDataset>
+          <dataset resetType="Report"/>
+          <categorySeries>
+            <seriesExpression><![CDATA["Recorridos"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{NOMBRE_RUTA}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{TOTAL_RECORRIDOS}]]></valueExpression>
+          </categorySeries>
+        </categoryDataset>
+        <barPlot>
+          <plot orientation="Horizontal"><seriesColor seriesOrder="0" color="#136F63"/></plot>
+          <itemLabel/>
+          <categoryAxisFormat><axisFormat/></categoryAxisFormat>
+          <valueAxisFormat><axisFormat/></valueAxisFormat>
+        </barPlot>
+      </barChart>
+    </band>
+  </title>
+
+  <columnHeader>
+    <band height="22">
+      <rectangle><reportElement x="0" y="0" width="535" height="22" backcolor="#E8F1EE" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="6" y="4" width="200" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Ruta]]></text></staticText>
+      <staticText><reportElement x="210" y="4" width="140" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Región]]></text></staticText>
+      <staticText><reportElement x="355" y="4" width="90" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Recorridos]]></text></staticText>
+      <staticText><reportElement x="450" y="4" width="80" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Valoración]]></text></staticText>
+    </band>
+  </columnHeader>
+
+  <detail>
+    <band height="20">
+      <textField isStretchWithOverflow="true"><reportElement x="6" y="3" width="200" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{NOMBRE_RUTA}]]></textFieldExpression></textField>
+      <textField><reportElement x="210" y="3" width="140" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{REGION}]]></textFieldExpression></textField>
+      <textField><reportElement x="355" y="3" width="90" height="14"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{TOTAL_RECORRIDOS}]]></textFieldExpression></textField>
+      <textField><reportElement x="450" y="3" width="80" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{VALORACION_PROM} + " / 5"]]></textFieldExpression></textField>
+      <line><reportElement x="0" y="19" width="535" height="1" forecolor="#E5E7EB"/></line>
+    </band>
+  </detail>
+</jasperReport>

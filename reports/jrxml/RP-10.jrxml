@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="RP-10" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail"
+              columnWidth="535" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20"
+              uuid="11111111-1111-4111-8111-111111110010">
+  <parameter name="P_RUTA" class="java.lang.String"/>
+  <parameter name="P_HITO" class="java.lang.String"/>
+  <queryString language="SQL"><![CDATA[
+    SELECT CASE WHEN e.nombreR IS NOT NULL THEN 'Ruta' ELSE 'Hito' END AS tipo,
+           COALESCE(e.nombreR, e.nombreH) AS nombre,
+           COALESCE(e.nombreE, e.nombreEH) AS estado,
+           COUNT(*) AS total_evaluaciones,
+           ROUND(AVG(e.calificacion), 2) AS satisfaccion_prom,
+           ROUND(AVG(e.indiceSeguridad), 2) AS seguridad_prom
+    FROM Evaluacion e
+    WHERE ($P{P_RUTA} IS NULL OR e.nombreR = $P{P_RUTA})
+      AND ($P{P_HITO} IS NULL OR e.nombreH = $P{P_HITO})
+    GROUP BY CASE WHEN e.nombreR IS NOT NULL THEN 'Ruta' ELSE 'Hito' END,
+             COALESCE(e.nombreR, e.nombreH),
+             COALESCE(e.nombreE, e.nombreEH)
+    ORDER BY seguridad_prom ASC, satisfaccion_prom DESC
+  ]]></queryString>
+  <field name="TIPO" class="java.lang.String"/>
+  <field name="NOMBRE" class="java.lang.String"/>
+  <field name="ESTADO" class="java.lang.String"/>
+  <field name="TOTAL_EVALUACIONES" class="java.math.BigDecimal"/>
+  <field name="SATISFACCION_PROM" class="java.math.BigDecimal"/>
+  <field name="SEGURIDAD_PROM" class="java.math.BigDecimal"/>
+
+  <title>
+    <band height="245">
+      <rectangle><reportElement x="0" y="0" width="535" height="46" backcolor="#0D4F4B" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="12" y="6" width="480" height="18" forecolor="#FFFFFF"/><textElement><font size="13" isBold="true"/></textElement><text><![CDATA[RP-10 · Satisfacción y seguridad percibida por ruta y hito]]></text></staticText>
+      <textField><reportElement x="12" y="26" width="510" height="14" forecolor="#D7EFEA"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA["Ruta: " + ($P{P_RUTA} == null ? "Todas" : $P{P_RUTA}) + " | Hito: " + ($P{P_HITO} == null ? "Todos" : $P{P_HITO})]]></textFieldExpression></textField>
+      <barChart>
+        <chart evaluationTime="Report">
+          <reportElement x="0" y="54" width="535" height="185"/>
+          <chartTitle><titleExpression><![CDATA["Satisfacción vs Seguridad percibida (1-5)"]]></titleExpression></chartTitle>
+          <chartSubtitle/>
+          <chartLegend position="Bottom"/>
+        </chart>
+        <categoryDataset>
+          <dataset resetType="Report"/>
+          <categorySeries>
+            <seriesExpression><![CDATA["Satisfacción"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{NOMBRE}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{SATISFACCION_PROM}]]></valueExpression>
+          </categorySeries>
+          <categorySeries>
+            <seriesExpression><![CDATA["Seguridad"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{NOMBRE}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{SEGURIDAD_PROM}]]></valueExpression>
+          </categorySeries>
+        </categoryDataset>
+        <barPlot>
+          <plot orientation="Vertical"/>
+          <itemLabel/>
+          <categoryAxisFormat><axisFormat/></categoryAxisFormat>
+          <valueAxisFormat><axisFormat/></valueAxisFormat>
+        </barPlot>
+      </barChart>
+    </band>
+  </title>
+
+  <columnHeader>
+    <band height="22">
+      <rectangle><reportElement x="0" y="0" width="535" height="22" backcolor="#E8F1EE" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="6" y="4" width="215" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Ruta o Hito]]></text></staticText>
+      <staticText><reportElement x="225" y="4" width="75" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Tipo]]></text></staticText>
+      <staticText><reportElement x="305" y="4" width="110" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Satisfacción]]></text></staticText>
+      <staticText><reportElement x="420" y="4" width="110" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Seguridad]]></text></staticText>
+    </band>
+  </columnHeader>
+
+  <detail>
+    <band height="20">
+      <textField isStretchWithOverflow="true"><reportElement x="6" y="3" width="215" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{NOMBRE}]]></textFieldExpression></textField>
+      <textField><reportElement x="225" y="3" width="75" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{TIPO}]]></textFieldExpression></textField>
+      <textField><reportElement x="305" y="3" width="110" height="14"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{SATISFACCION_PROM} + " / 5"]]></textFieldExpression></textField>
+      <textField><reportElement x="420" y="3" width="110" height="14"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{SEGURIDAD_PROM} + " / 5"]]></textFieldExpression></textField>
+      <line><reportElement x="0" y="19" width="535" height="1" forecolor="#E5E7EB"/></line>
+    </band>
+  </detail>
+</jasperReport>

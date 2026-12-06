@@ -4,24 +4,31 @@ const DEFAULT_ACTORS = [
    {
       key: "vis-1",
       role: "Visitante",
-      label: "Juan González · Visitante",
+      label: "Camila Mendoza · Visitante",
       idUsuario: 1,
-      docIdentidadVis: "V-20111222",
+      docIdentidadVis: "V-28111222",
    },
    {
-      key: "guia-2",
+      key: "guia-5",
       role: "Guia",
-      label: "Guía Certificado (LIC-001)",
-      idUsuario: 2,
-      codLicencia: "LIC-001",
-      nroRegistro: "REG-001",
+      label: "Guía LIC-101 (RTN-1001)",
+      idUsuario: 5,
+      codLicencia: "LIC-101",
+      nroRegistro: "RTN-1001",
    },
    {
-      key: "inst-3",
+      key: "com-8",
+      role: "Comercio",
+      label: "Cafe Patrimonial El Centro C.A. · Comercio",
+      idUsuario: 8,
+      rifJ: "J-30123456-7",
+   },
+   {
+      key: "inst-11",
       role: "Institucion",
-      label: "Institución Turística",
-      idUsuario: 3,
-      rifI: "G-20000001-1",
+      label: "Instituto del Patrimonio Cultural · Institución",
+      idUsuario: 11,
+      rifI: "G-20000111-1",
    },
    {
       key: "com-4",
@@ -38,14 +45,14 @@ const NAV_ITEMS = [
       key: "explorar-hitos",
       label: "Explorar hitos",
       href: "/views/explorar-hitos.html",
-      roles: ["Visitante", "Guia"],
+      roles: ["Visitante", "Guia", "Comercio"],
       group: "Exploración",
    },
    {
       key: "explorar",
       label: "Explorar rutas",
       href: "/views/explorar-rutas.html",
-      roles: ["Visitante", "Guia"],
+      roles: ["Visitante", "Guia", "Comercio"],
       group: "Exploración",
    },
    {
@@ -166,16 +173,9 @@ const NAV_ITEMS = [
       group: "Administración",
    },
    {
-      key: "reportes-m1",
-      label: "Reportes M1 (Patrimonio)",
-      href: "/views/reportes-m1.html",
-      roles: ["Institucion"],
-      group: "Reportes",
-   },
-   {
-      key: "reportes-m3",
-      label: "Reportes M3 (Comercial)",
-      href: "/views/reportes-m3.html",
+      key: "reportes",
+      label: "Reportes",
+      href: "/views/reportes.html",
       roles: ["Institucion", "Comercio", "Guia"],
       group: "Reportes",
    },
@@ -260,7 +260,7 @@ function getActiveActor() {
       role: "Visitante",
       label: "Invitado",
       idUsuario: 1,
-      docIdentidadVis: "V-20111222",
+      docIdentidadVis: "V-28111222",
    };
 }
 
@@ -291,9 +291,16 @@ function rvIcon(name, size = 14) {
       up: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
       down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
       close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+      edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/>',
+      wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>',
+      alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+      lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/>',
+      starOutline: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
    };
    const body = icons[name] || "";
-   return `<svg class="rv-svg-icon" style="width:${size}px;height:${size}px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+   return `<svg class="rv-svg-icon" style="width:${size}px;height:${size}px;display:inline-block;vertical-align:-2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
 function routeDetailUrl(r) {
@@ -348,7 +355,7 @@ async function apiFetch(url, options = {}) {
 
 function badgeEstadoOperativo(estado) {
    const e = (estado || "").toLowerCase();
-   if (["operativa", "operativo", "activa", "resuelto", "s"].includes(e)) {
+   if (["operativa", "operativo", "activa", "resuelto", "s", "canjeado", "disponible"].includes(e)) {
       return `<span class="badge badge-emerald">${escapeHtml(estado)}</span>`;
    }
    if (
@@ -357,6 +364,7 @@ function badgeEstadoOperativo(estado) {
          "cierre parcial",
          "en mantenimiento",
          "en restauracion",
+         "emitido",
       ].includes(e)
    ) {
       return `<span class="badge badge-amber">${escapeHtml(estado)}</span>`;
@@ -397,7 +405,7 @@ function badgeEstadoCredencial(estado) {
 
 function renderStars(val) {
    const n = Math.max(0, Math.min(5, Math.round(Number(val) || 0)));
-   return `${"★".repeat(n)}${"☆".repeat(5 - n)}`;
+   return `<span style="display:inline-flex; gap:2px; align-items:center; color:#d99b26;" aria-label="${n} de 5">${rvIcon("star", 13).repeat(n)}${rvIcon("starOutline", 13).repeat(5 - n)}</span>`;
 }
 
 async function renderLayout(activeKey, onActorChange) {
@@ -498,7 +506,7 @@ async function renderLayout(activeKey, onActorChange) {
             await apiFetch("/api/auth/logout", { method: "POST" });
          } catch (_) {}
          localStorage.removeItem("rv_actor");
-         window.location.href = "/views/login.html";
+         window.location.href = "/index.html";
       });
    }
 
@@ -539,19 +547,10 @@ async function syncRealActors() {
          list.push({
             key: `guia-${g.idUsuario}`,
             role: "Guia",
-            label: `Guía ${g.codLicencia}`,
+            label: `Guía ${g.codLicencia} (${g.zona || ""})`,
             idUsuario: g.idUsuario,
             codLicencia: g.codLicencia,
             nroRegistro: g.nroRegistro,
-         }),
-      );
-      (actores.instituciones || []).forEach((i) =>
-         list.push({
-            key: `inst-${i.idUsuario}`,
-            role: "Institucion",
-            label: `${i.denomOf} · Institución`,
-            idUsuario: i.idUsuario,
-            rifI: i.rifI,
          }),
       );
       (actores.comercios || []).forEach((c) =>
@@ -563,11 +562,20 @@ async function syncRealActors() {
             rifJ: c.rifJ,
          }),
       );
+      (actores.instituciones || []).forEach((i) =>
+         list.push({
+            key: `inst-${i.idUsuario}`,
+            role: "Institucion",
+            label: `${i.denomOf} · Institución`,
+            idUsuario: i.idUsuario,
+            rifI: i.rifI,
+         }),
+      );
       (actores.otros || []).forEach((o) =>
          list.push({
-            key: `com-${o.idUsuario}`,
-            role: "Comercio",
-            label: `Comercio Aliado (#${o.idUsuario})`,
+            key: `usr-${o.idUsuario}`,
+            role: "Visitante",
+            label: `Usuario (#${o.idUsuario})`,
             idUsuario: o.idUsuario,
          }),
       );

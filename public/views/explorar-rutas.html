@@ -60,6 +60,10 @@
           </select>
         </div>
         <div class="rv-field">
+          <label for="f-categoria">Categoría</label>
+          <select id="f-categoria" class="rv-select"><option value="">Todas</option></select>
+        </div>
+        <div class="rv-field">
           <label for="f-duracion">Duracion maxima</label>
           <select id="f-duracion" class="rv-select">
             <option value="">Sin limite</option>
@@ -121,14 +125,18 @@
 
     async function loadCatalogos() {
       try {
-        const [estados, municipios] = await Promise.all([
+        const [estados, municipios, categorias] = await Promise.all([
           apiFetch('/api/catalogos/estados'),
           apiFetch('/api/catalogos/municipios'),
+          apiFetch('/api/territorio/categorias'),
         ]);
         allMunicipios = municipios;
         const estSel = document.getElementById('f-estado');
         estSel.innerHTML = '<option value="">Todos</option>' +
           estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join('');
+        const catSel = document.getElementById('f-categoria');
+        catSel.innerHTML = '<option value="">Todas</option>' +
+          categorias.map((c) => `<option value="${escapeHtml(c.nombreC)}">${escapeHtml(c.nombreC)}</option>`).join('');
         populateMunicipios('');
       } catch (_) {}
     }
@@ -147,6 +155,7 @@
       const nombreM = document.getElementById('f-municipio').value;
       const tipo = document.getElementById('f-tipo').value;
       const dificultad = document.getElementById('f-dificultad').value;
+      const categoria = document.getElementById('f-categoria').value;
       const duracionMax = document.getElementById('f-duracion').value;
 
       if (search) params.set('search', search);
@@ -154,6 +163,7 @@
       if (nombreM) params.set('nombreM', nombreM);
       if (tipo) params.set('tipo', tipo);
       if (dificultad) params.set('dificultad', dificultad);
+      if (categoria) params.set('categoria', categoria);
       if (duracionMax) params.set('duracionMax', duracionMax);
       if (document.getElementById('f-operativa').checked) params.set('soloOperativas', 'S');
       if (document.getElementById('f-accesible').checked) params.set('soloAccesibles', 'S');
@@ -209,6 +219,7 @@
       populateMunicipios('');
       document.getElementById('f-tipo').value = '';
       document.getElementById('f-dificultad').value = '';
+      document.getElementById('f-categoria').value = '';
       document.getElementById('f-duracion').value = '';
       document.getElementById('f-operativa').checked = false;
       document.getElementById('f-accesible').checked = false;

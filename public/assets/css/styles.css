@@ -479,7 +479,7 @@ article.rv-card:hover {
 
 .rv-grid-sidebar {
    display: grid;
-   grid-template-columns: 345px minmax(0, 1fr);
+   grid-template-columns: 285px minmax(0, 1fr);
    gap: 24px;
    align-items: start;
 }
@@ -757,36 +757,42 @@ input[type="radio"] {
    color: var(--ink-muted);
 }
 
-/* ======================== TABLES (SIN SCROLL HORIZONTAL) ======================== */
+/* ======================== TABLES (CONTENIDAS EN TARJETA) ======================== */
 .rv-table-wrap {
    width: 100%;
-   overflow-x: visible;
+   max-width: 100%;
+   overflow-x: auto;
+   -webkit-overflow-scrolling: touch;
 }
 
 .rv-table {
    width: 100%;
    border-collapse: collapse;
-   font-size: 0.855rem;
+   font-size: 0.85rem;
 }
 
 .rv-table th {
    text-align: left;
-   padding: 11px 10px;
+   padding: 10px 8px;
    font-size: 0.72rem;
    text-transform: uppercase;
-   letter-spacing: 0.06em;
+   letter-spacing: 0.05em;
    color: var(--ink-muted);
    border-bottom: 2px solid var(--border);
-   white-space: normal;
+   white-space: nowrap;
    line-height: 1.25;
 }
 
 .rv-table td {
-   padding: 12px 10px;
+   padding: 11px 8px;
    border-bottom: 1px solid var(--border);
    vertical-align: middle;
    overflow-wrap: break-word;
    word-break: normal;
+}
+
+.rv-table .btn-sm {
+   white-space: nowrap;
 }
 
 .rv-table tbody tr {

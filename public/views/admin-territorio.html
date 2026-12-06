@@ -288,14 +288,8 @@
                return;
             }
 
-            const editBtn = (nivel, idx, hijos = 0, extra = "") => {
-                const disabled = Number(hijos) > 0;
-                const reason = disabled ? `No se puede renombrar: tiene ${hijos} dependiente(s)` : `Editar ${nivel}`;
-                return `<button type="button" class="btn btn-secondary btn-sm" ${extra} title="${escapeHtml(reason)}" aria-label="${escapeHtml(reason)}" onclick="editUnidadByIdx('${nivel}', ${idx})" ${disabled ? "disabled" : ""}>? Editar</button>`;
-             };
-
             box.innerHTML = data.estados
-               .map((e, ei) => {
+               .map((e) => {
                   const muns = data.municipios.filter(
                      (m) => m.nombreE === e.nombreE,
                   );
@@ -303,7 +297,6 @@
           <div style="border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px;">
             <div class="flex-row" style="justify-content:space-between;">
               <strong style="color:var(--brand-deep); font-size:1rem;">${escapeHtml(e.nombreE)}</strong>
-              ${editBtn("estado", ei, e.hijos)}
             </div>
             <div style="margin-top:8px; padding-left:16px; display:flex; flex-direction:column; gap:8px;">
               ${muns
@@ -316,7 +309,6 @@
                   <div>
                     <div class="flex-row" style="justify-content:space-between;">
                       <span style="font-weight:600; font-size:0.9rem;">Municipio ${escapeHtml(m.nombreM)}</span>
-                      ${editBtn("municipio", data.municipios.indexOf(m), m.hijos)}
                     </div>
                     <div style="margin-top:4px; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
                       ${parrs
@@ -324,7 +316,6 @@
                             (p) => `
                         <div class="flex-row" style="justify-content:space-between; font-size:0.85rem; color:var(--ink-muted);">
                           <span>Parroquia ${escapeHtml(p.nombreP)}</span>
-                          ${editBtn("parroquia", data.parroquias.indexOf(p), p.hijos, 'style="padding:3px 9px;"')}
                         </div>
                       `,
                          )
@@ -340,73 +331,6 @@
                })
                .join("");
          }
-
-         window.editUnidadByIdx = (nivel, idx) => {
-            if (!arbolData) return;
-            const lista =
-               nivel === "estado"
-                  ? arbolData.estados
-                  : nivel === "municipio"
-                    ? arbolData.municipios
-                    : arbolData.parroquias;
-            const obj = lista[idx];
-            if (obj) editUnidad(nivel, obj);
-         };
-
-         window.editUnidad = (nivel, obj) => {
-            const actual =
-               nivel === "estado"
-                  ? obj.nombreE
-                  : nivel === "municipio"
-                    ? obj.nombreM
-                    : obj.nombreP;
-
-            // Duplicados dentro del mismo ámbito (la clave es compuesta, RF-02)
-            const validar = (nuevo) => {
-               if (nivel === "estado") {
-                  return arbolData.estados.some((e) => mismo(e.nombreE, nuevo))
-                     ? "Ya existe un estado con ese nombre."
-                     : "";
-               }
-               if (nivel === "municipio") {
-                  return arbolData.municipios.some(
-                     (m) => m.nombreE === obj.nombreE && mismo(m.nombreM, nuevo),
-                  )
-                     ? `Ya existe ese municipio en ${obj.nombreE}.`
-                     : "";
-               }
-               return arbolData.parroquias.some(
-                  (p) =>
-                     p.nombreE === obj.nombreE &&
-                     p.nombreM === obj.nombreM &&
-                     mismo(p.nombreP, nuevo),
-               )
-                  ? `Ya existe esa parroquia en el municipio ${obj.nombreM}.`
-                  : "";
-            };
-
-            const ctx =
-               nivel === "estado"
-                  ? ""
-                  : nivel === "municipio"
-                    ? ` (${obj.nombreE})`
-                    : ` (${obj.nombreM}, ${obj.nombreE})`;
-
-            openRename({
-               titulo: `Editar ${nivel}${ctx}`,
-               label: `Nuevo nombre del ${nivel} *`,
-               actual,
-               validar,
-               onSave: async (nuevo) => {
-                  const res = await apiFetch(`/api/territorio/${nivel}`, {
-                     method: "PATCH",
-                     body: JSON.stringify({ ...obj, actual, nuevo }),
-                  });
-                  showToast(res.message, "success");
-                  await loadArbol();
-               },
-            });
-         };
 
          /* ---------- Categorías ---------- */
          async function loadCategories() {
@@ -457,7 +381,7 @@
           <td class="mono">${c._cod}</td>
           <td><strong>${escapeHtml(c.nombreC)}</strong></td>
           <td>
-            <button type="button" class="btn btn-secondary btn-sm" title="Editar categoría" aria-label="Editar categoría" onclick="editCatByIdx(${start + idx})">✎ Editar</button>
+            <button type="button" class="btn btn-secondary btn-sm" title="Editar categoría" aria-label="Editar categoría" onclick="editCatByIdx(${start + idx})">${rvIcon("edit", 13)} Editar</button>
           </td>
         </tr>
       `,

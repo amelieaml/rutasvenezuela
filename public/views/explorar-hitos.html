@@ -224,39 +224,28 @@
                               style="cursor: pointer"
                               onclick="sortHitos('estadoOperativo')"
                            >
-                              Estado operativo ⇅
-                           </th>
-                           <th
-                              style="cursor: pointer"
-                              onclick="sortHitos('nombreP')"
-                           >
-                              Parroquia ⇅
-                           </th>
-                           <th
-                              style="cursor: pointer"
-                              onclick="sortHitos('nombreM')"
-                           >
-                              Municipio ⇅
+                              Estado ⇅
                            </th>
                            <th
                               style="cursor: pointer"
                               onclick="sortHitos('nombreE')"
                            >
-                              Estado ⇅
+                              Ubicación ⇅
                            </th>
                            <th>Horario</th>
                            <th
                               style="cursor: pointer; text-align: center"
+                              title="¿Disponible hoy?"
                               onclick="sortHitos('disponibleAhora')"
                            >
-                              ¿Disponible hoy? ⇅
+                              Hoy ⇅
                            </th>
-                           <th>Acciones</th>
+                           <th style="text-align: right">Acciones</th>
                         </tr>
                      </thead>
                      <tbody id="hitos-tbody">
                         <tr>
-                           <td colspan="9" class="empty-state">
+                           <td colspan="7" class="empty-state">
                               Cargando hitos patrimoniales...
                            </td>
                         </tr>
@@ -322,12 +311,12 @@
          function badgeHitoEstado(estado) {
             const e = (estado || "").toLowerCase();
             if (e === "disponible")
-               return `<span class="badge badge-emerald">✓ ${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-emerald">${rvIcon("check", 12)} ${escapeHtml(estado)}</span>`;
             if (e === "en restauracion")
-               return `<span class="badge badge-amber">🔧 ${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-amber">${rvIcon("wrench", 12)} ${escapeHtml(estado)}</span>`;
             if (e === "clausurado temporalmente")
-               return `<span class="badge badge-coral">⚠ ${escapeHtml(estado)}</span>`;
-            return `<span class="badge badge-crimson">✕ ${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-coral">${rvIcon("alert", 12)} ${escapeHtml(estado)}</span>`;
+            return `<span class="badge badge-crimson">${rvIcon("close", 12)} ${escapeHtml(estado)}</span>`;
          }
 
          function renderCategoriasBadges(cats) {
@@ -487,28 +476,35 @@
             const tbody = document.getElementById("hitos-tbody");
             if (!slice.length) {
                tbody.innerHTML =
-                  '<tr><td colspan="9" class="empty-state">No se encontraron hitos con los filtros aplicados.</td></tr>';
+                  '<tr><td colspan="7" class="empty-state">No se encontraron hitos con los filtros aplicados.</td></tr>';
                return;
             }
 
             tbody.innerHTML = slice
-               .map(
-                  (h) => `
+               .map((h) => {
+                  const horarioHtml =
+                     h.libreAcceso === "S"
+                        ? '<span class="badge badge-neutral">Libre acceso</span>'
+                        : escapeHtml(h.horarioResumen || "Con horario")
+                             .split(" | ")
+                             .join("<br>");
+                  return `
         <tr>
           <td><strong>${escapeHtml(h.nombreH)}</strong></td>
           <td>${renderCategoriasBadges(h.categorias)}</td>
           <td>${badgeHitoEstado(h.estadoOperativo)}</td>
-          <td>${escapeHtml(h.nombreP)}</td>
-          <td>${escapeHtml(h.nombreM)}</td>
-          <td>${escapeHtml(h.nombreE)}</td>
-          <td style="font-size:0.8rem;">${h.libreAcceso === "S" ? '<span class="badge badge-neutral">Libre acceso</span>' : escapeHtml(h.horarioResumen || "Con horario")}</td>
-          <td style="text-align:center; font-weight:700; color:${h.disponibleAhora === "S" ? "var(--emerald)" : "var(--crimson)"};">
-            ${h.disponibleAhora === "S" ? "✓" : "✕"}
+          <td>
+            <strong>${escapeHtml(h.nombreE)}</strong>
+            <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(h.nombreM)} · ${escapeHtml(h.nombreP)}</div>
           </td>
-          <td><a class="btn btn-primary btn-sm" href="${hitoDetailUrl(h)}">Ver ficha</a></td>
+          <td style="font-size:0.79rem; line-height:1.35;">${horarioHtml}</td>
+          <td style="text-align:center; font-weight:700; color:${h.disponibleAhora === "S" ? "var(--emerald)" : "var(--crimson)"};">
+            ${h.disponibleAhora === "S" ? rvIcon("check", 14) : rvIcon("close", 14)}
+          </td>
+          <td style="text-align:right;"><a class="btn btn-primary btn-sm" href="${hitoDetailUrl(h)}">Ver ficha</a></td>
         </tr>
-      `,
-               )
+      `;
+               })
                .join("");
          }
 

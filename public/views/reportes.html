@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel de Reportes · RutasVenezuela</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="stylesheet" href="/assets/css/styles.css" />
+    <style>
+      .jasper-box {
+        background: var(--bg-sand);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 10px;
+      }
+      .jasper-frame {
+        width: 100%;
+        height: 440px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: #ffffff;
+        display: block;
+      }
+      .tbl-toolbar {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .tbl-toolbar input {
+        max-width: 260px;
+        width: 100%;
+        padding: 6px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.84rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="rv-navbar-host"></div>
+
+    <main class="rv-container">
+      <div class="rv-breadcrumb">
+        <a href="/index.html">Inicio</a> <span>/</span>
+        <span>Reportes</span>
+      </div>
+
+      <div class="mb-3">
+        <h1 style="font-size: 1.85rem; color: var(--brand-deep)">Panel de reportes</h1>
+      </div>
+
+      <!-- ==================== RP-01 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-01</span>
+            <h2 class="rv-card-title">Afluencia de visitantes por hito, estado y mes</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp01')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp01-estado" class="rv-select" style="max-width: 210px"><option value="">Estado: Todos</option></select>
+          <select id="rp01-mes" class="rv-select" style="max-width: 190px"><option value="">Mes: Todos</option></select>
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp01-kpi-total">0</div><div class="rv-stat-label">Visitantes totales</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp01-kpi-top" style="font-size: 1.25rem">--</div><div class="rv-stat-label">Hito más visitado</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp01-kpi-mes" style="font-size: 1.25rem">--</div><div class="rv-stat-label">Mes pico</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp01-frame" class="jasper-frame" title="RP-01 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp01-search" placeholder="Buscar hito, estado o mes..." oninput="applySearch('rp01')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp01','hito')">Hito ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp01','estado')">Estado ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp01','mes')">Mes ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp01','totalVisitas')">Visitantes ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp01-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp01-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp01-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp01')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp01', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp01', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-02 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-02</span>
+            <h2 class="rv-card-title">Estado de conservación de los hitos</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp02')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp02-estado" class="rv-select" style="max-width: 230px">
+            <option value="">Estado operativo: Todos</option>
+            <option value="disponible">Disponible</option>
+            <option value="en restauracion">En restauración</option>
+            <option value="clausurado temporalmente">Clausurado temporalmente</option>
+            <option value="cerrado permanentemente">Cerrado permanentemente</option>
+          </select>
+          <select id="rp02-municipio" class="rv-select" style="max-width: 220px"><option value="">Municipio: Todos</option></select>
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp02-kpi-rest">0</div><div class="rv-stat-label">Hitos en restauración</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp02-kpi-inc">0</div><div class="rv-stat-label">Incidencias activas</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp02-kpi-dias">0</div><div class="rv-stat-label">Días promedio sin servicio</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp02-frame" class="jasper-frame" title="RP-02 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp02-search" placeholder="Buscar hito o estado..." oninput="applySearch('rp02')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp02','hito')">Hito ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp02','estadoOperativo')">Estado operativo ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp02','incidenciasActivas')">Incidencias ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp02','diasSinServicio')">Días ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp02-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp02-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp02-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp02')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp02', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp02', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-03 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-03</span>
+            <h2 class="rv-card-title">Hitos sin ninguna ruta asociada</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp03')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp03-estado" class="rv-select" style="max-width: 210px"><option value="">Estado: Todos</option></select>
+          <select id="rp03-categoria" class="rv-select" style="max-width: 210px"><option value="">Categoría: Todas</option></select>
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp03-kpi-sin">0</div><div class="rv-stat-label">Hitos sin ruta</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp03-kpi-pct">0 %</div><div class="rv-stat-label">Porcentaje del total</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp03-kpi-cat" style="font-size: 1.25rem">--</div><div class="rv-stat-label">Categoría más frecuente</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp03-frame" class="jasper-frame" title="RP-03 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp03-search" placeholder="Buscar hito o municipio..." oninput="applySearch('rp03')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp03','hito')">Hito ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp03','categorias')">Categoría ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp03','municipio')">Municipio ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp03','estado')">Estado ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp03-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp03-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp03-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp03')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp03', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp03', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-04 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-04</span>
+            <h2 class="rv-card-title">Incidencias por severidad, zona y tiempo de resolución</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp04')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp04-severidad" class="rv-select" style="max-width: 170px">
+            <option value="">Severidad: Todas</option>
+            <option value="alta">Alta</option>
+            <option value="media">Media</option>
+            <option value="baja">Baja</option>
+          </select>
+          <select id="rp04-zona" class="rv-select" style="max-width: 210px"><option value="">Zona: Todas</option></select>
+          <input id="rp04-desde" type="date" class="rv-select" style="max-width: 155px" title="Desde" />
+          <input id="rp04-hasta" type="date" class="rv-select" style="max-width: 155px" title="Hasta" />
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp04-kpi-total">0</div><div class="rv-stat-label">Incidencias totales</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp04-kpi-crit">0</div><div class="rv-stat-label">Severidad alta</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp04-kpi-dias">0 días</div><div class="rv-stat-label">Resolución promedio</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp04-frame" class="jasper-frame" title="RP-04 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp04-search" placeholder="Buscar zona o severidad..." oninput="applySearch('rp04')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp04','zona')">Zona ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp04','severidad')">Severidad ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp04','totalIncidencias')">Incidencias ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp04','promedioDiasResolucion')">Días ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp04-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp04-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp04-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp04')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp04', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp04', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-05 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-05</span>
+            <h2 class="rv-card-title">Rutas más recorridas y mejor valoradas por categoría y región</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp05')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp05-categoria" class="rv-select" style="max-width: 210px"><option value="">Categoría: Todas</option></select>
+          <select id="rp05-region" class="rv-select" style="max-width: 210px"><option value="">Región (Estado): Todas</option></select>
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp05-kpi-rec">0</div><div class="rv-stat-label">Recorridos totales</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp05-kpi-top" style="font-size: 1.2rem">--</div><div class="rv-stat-label">Ruta más recorrida</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp05-kpi-val" style="font-size: 1.2rem">--</div><div class="rv-stat-label">Mejor valorada</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp05-frame" class="jasper-frame" title="RP-05 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp05-search" placeholder="Buscar ruta o región..." oninput="applySearch('rp05')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp05','nombreR')">Ruta ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp05','estado')">Región ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp05','totalRecorridos')">Recorridos ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp05','calificacionPromedio')">Valoración ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp05-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp05-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp05-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp05')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp05', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp05', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-06 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-06</span>
+            <h2 class="rv-card-title">Paradas de transporte: disponibilidad, accesibilidad y equipamiento</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp06')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp06-municipio" class="rv-select" style="max-width: 220px"><option value="">Municipio: Todos</option></select>
+          <select id="rp06-modalidad" class="rv-select" style="max-width: 200px">
+            <option value="">Modalidad: Todas</option>
+            <option value="metro">Metro</option>
+            <option value="autobus">Autobús</option>
+            <option value="teleferico">Teleférico</option>
+            <option value="maritima">Marítima</option>
+            <option value="ferroviario">Ferroviario</option>
+          </select>
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp06-kpi-total">0</div><div class="rv-stat-label">Paradas totales</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp06-kpi-acc">0</div><div class="rv-stat-label">Accesibles</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp06-kpi-eq">0</div><div class="rv-stat-label">Con equipamiento</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp06-frame" class="jasper-frame" title="RP-06 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp06-search" placeholder="Buscar parada, municipio o modalidad..." oninput="applySearch('rp06')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp06','nombrePT')">Parada ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp06','municipio')">Municipio ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp06','modalidad')">Modalidad ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp06','nivelDiscapacidad')">Accesible ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp06-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp06-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp06-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp06')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp06', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp06', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-07 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-07</span>
+            <h2 class="rv-card-title">Ingresos y ocupación de experiencias por comercio y guía</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp07')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp07-tipo" class="rv-select" style="max-width: 210px">
+            <option value="">Tipo: Comercio y Guía</option>
+            <option value="Comercio">Solo Comercio</option>
+            <option value="Guia">Solo Guía</option>
+          </select>
+          <input id="rp07-mes" type="month" class="rv-select" style="max-width: 190px" title="Mes (YYYY-MM)" />
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp07-kpi-ing">Bs. 0.00</div><div class="rv-stat-label">Ingresos totales</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp07-kpi-ocp">0 %</div><div class="rv-stat-label">Ocupación promedio</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp07-kpi-exp">0</div><div class="rv-stat-label">Experiencias activas</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp07-frame" class="jasper-frame" title="RP-07 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp07-search" placeholder="Buscar comercio o guía..." oninput="applySearch('rp07')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp07','nombre')">Nombre ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp07','tipo')">Tipo ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp07','ingresoEstimado')">Ingresos ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp07','ocupacionPct')">Ocupación ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp07-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp07-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp07-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp07')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp07', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp07', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-08 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-08</span>
+            <h2 class="rv-card-title">Credenciales emitidas, canjeadas, canceladas y vencidas</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp08')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp08-estado" class="rv-select" style="max-width: 210px">
+            <option value="">Estado: Todos</option>
+            <option value="emitido">Emitidas</option>
+            <option value="canjeado">Canjeadas</option>
+            <option value="cancelado">Canceladas</option>
+            <option value="vencido">Vencidas</option>
+          </select>
+          <input id="rp08-mes" type="month" class="rv-select" style="max-width: 190px" title="Mes (YYYY-MM)" />
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp08-kpi-emit">0</div><div class="rv-stat-label">Emitidas</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp08-kpi-canj">0</div><div class="rv-stat-label">Canjeadas</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp08-kpi-venc">0</div><div class="rv-stat-label">Canceladas / Vencidas</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp08-frame" class="jasper-frame" title="RP-08 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp08-search" placeholder="Buscar mes (YYYY-MM)..." oninput="applySearch('rp08')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp08','mes')">Mes ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp08','emitidas')">Emitidas ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp08','canjeadas')">Canjeadas ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp08','canceladas')">Canceladas ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp08','vencidas')">Vencidas ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp08-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp08-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp08-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp08')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp08', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp08', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-09 ==================== -->
+      <section class="rv-card mb-4">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-09</span>
+            <h2 class="rv-card-title">Ranking de guías por evaluaciones, horas de servicio y especialidad</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp09')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <input id="rp09-esp" class="rv-select" style="max-width: 240px" placeholder="Especialidad (ej. Historia, Cultura)..." />
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp09-kpi-guias">0</div><div class="rv-stat-label">Guías evaluados</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp09-kpi-best">--</div><div class="rv-stat-label">Mejor evaluación</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp09-kpi-horas">0</div><div class="rv-stat-label">Horas de servicio totales</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp09-frame" class="jasper-frame" title="RP-09 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp09-search" placeholder="Buscar guía o especialidad..." oninput="applySearch('rp09')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th>Pos.</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp09','codLicencia')">Guía ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp09','especialidades')">Especialidad ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp09','calificacionPromedio')">Evaluación ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp09','horasServicio')">Horas ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp09-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp09-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp09-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp09')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp09', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp09', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== RP-10 ==================== -->
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <div class="flex-row">
+            <span class="badge badge-purple mono">RP-10</span>
+            <h2 class="rv-card-title">Satisfacción y seguridad percibida por ruta y hito</h2>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportJasperPdf('rp10')">Exportar PDF</button>
+        </div>
+
+        <div class="flex-row mb-3">
+          <select id="rp10-ruta" class="rv-select" style="max-width: 240px"><option value="">Ruta: Todas</option></select>
+          <select id="rp10-hito" class="rv-select" style="max-width: 240px"><option value="">Hito: Todos</option></select>
+        </div>
+
+        <div class="rv-grid-3 mb-3">
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp10-kpi-sat">0</div><div class="rv-stat-label">Satisfacción promedio</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp10-kpi-seg">0</div><div class="rv-stat-label">Seguridad percibida promedio</div></div>
+          <div class="rv-stat-card"><div class="rv-stat-value" id="rp10-kpi-zona" style="font-size: 1.2rem">--</div><div class="rv-stat-label">Zona con menor seguridad</div></div>
+        </div>
+
+        <div class="rv-grid-2" style="align-items:start;">
+          <div class="jasper-box">
+            <iframe id="rp10-frame" class="jasper-frame" title="RP-10 PDF"></iframe>
+          </div>
+          <div>
+            <div class="tbl-toolbar">
+              <input id="rp10-search" placeholder="Buscar ruta, hito o tipo..." oninput="applySearch('rp10')" />
+            </div>
+            <div class="rv-table-wrap">
+              <table class="rv-table">
+                <thead>
+                  <tr>
+                    <th style="cursor:pointer" onclick="sortRp('rp10','nombre')">Ruta o Hito ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp10','tipo')">Tipo ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp10','satisfaccionPromedio')">Satisfacción ⇅</th>
+                    <th style="cursor:pointer" onclick="sortRp('rp10','seguridadPromedio')">Seguridad ⇅</th>
+                  </tr>
+                </thead>
+                <tbody id="rp10-tbody"></tbody>
+              </table>
+            </div>
+            <div class="flex-row mt-2" style="justify-content:space-between">
+              <span id="rp10-pag-info" style="font-size:0.8rem; color:var(--ink-muted)">Mostrando 0</span>
+              <div class="flex-row">
+                <select id="rp10-size" class="rv-select" style="width:72px; padding:5px 8px" onchange="changePageSize('rp10')"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp10', -1)">Anterior</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="changePage('rp10', 1)">Siguiente</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/assets/js/app.js"></script>
+    <script>
+      const state = {
+        rp01: { all: [], rows: [], page: 1, sortCol: "totalVisitas", asc: false },
+        rp02: { all: [], rows: [], page: 1, sortCol: "diasSinServicio", asc: false },
+        rp03: { all: [], rows: [], page: 1, sortCol: "hito", asc: true },
+        rp04: { all: [], rows: [], page: 1, sortCol: "totalIncidencias", asc: false },
+        rp05: { all: [], rows: [], page: 1, sortCol: "totalRecorridos", asc: false },
+        rp06: { all: [], rows: [], page: 1, sortCol: "nombrePT", asc: true },
+        rp07: { all: [], rows: [], page: 1, sortCol: "ingresoEstimado", asc: false },
+        rp08: { all: [], rows: [], page: 1, sortCol: "mes", asc: false },
+        rp09: { all: [], rows: [], page: 1, sortCol: "calificacionPromedio", asc: false },
+        rp10: { all: [], rows: [], page: 1, sortCol: "seguridadPromedio", asc: true },
+        totalHitosGlobal: 0,
+      };
+
+      function getFilterParams(key) {
+        const qs = new URLSearchParams();
+        if (key === "rp01") {
+          const e = document.getElementById("rp01-estado").value;
+          const m = document.getElementById("rp01-mes").value;
+          if (e) qs.set("estado", e);
+          if (m) qs.set("mes", m);
+        } else if (key === "rp02") {
+          const eo = document.getElementById("rp02-estado").value;
+          const munOpt = document.getElementById("rp02-municipio").selectedOptions[0];
+          if (eo) qs.set("estadoOperativo", eo);
+          if (munOpt && munOpt.value) qs.set("municipio", munOpt.value);
+          if (munOpt && munOpt.dataset.estado) qs.set("estado", munOpt.dataset.estado);
+        } else if (key === "rp03") {
+          const e = document.getElementById("rp03-estado").value;
+          const c = document.getElementById("rp03-categoria").value;
+          if (e) qs.set("estado", e);
+          if (c) qs.set("categoria", c);
+        } else if (key === "rp04") {
+          const sev = document.getElementById("rp04-severidad").value;
+          const zona = document.getElementById("rp04-zona").value;
+          const d1 = document.getElementById("rp04-desde").value;
+          const d2 = document.getElementById("rp04-hasta").value;
+          if (sev) qs.set("severidad", sev);
+          if (zona) qs.set("zona", zona);
+          if (d1) qs.set("fechaDesde", d1);
+          if (d2) qs.set("fechaHasta", d2);
+        } else if (key === "rp05") {
+          const c = document.getElementById("rp05-categoria").value;
+          const r = document.getElementById("rp05-region").value;
+          if (c) qs.set("categoria", c);
+          if (r) qs.set("estado", r);
+        } else if (key === "rp06") {
+          const m = document.getElementById("rp06-municipio").value;
+          const mod = document.getElementById("rp06-modalidad").value;
+          if (m) qs.set("municipio", m);
+          if (mod) qs.set("modalidad", mod);
+        } else if (key === "rp07") {
+          const t = document.getElementById("rp07-tipo").value;
+          const m = document.getElementById("rp07-mes").value;
+          if (t) qs.set("tipo", t);
+          if (m) qs.set("mes", m);
+        } else if (key === "rp08") {
+          const e = document.getElementById("rp08-estado").value;
+          const m = document.getElementById("rp08-mes").value;
+          if (e) qs.set("estado", e);
+          if (m) qs.set("mes", m);
+        } else if (key === "rp09") {
+          const esp = document.getElementById("rp09-esp").value.trim();
+          if (esp) qs.set("especialidad", esp);
+        } else if (key === "rp10") {
+          const r = document.getElementById("rp10-ruta").value;
+          const h = document.getElementById("rp10-hito").value;
+          if (r) {
+            qs.set("tipo", "Ruta");
+            qs.set("ruta", r);
+          } else if (h) {
+            qs.set("tipo", "Hito");
+            qs.set("hito", h);
+          }
+        }
+        return qs;
+      }
+
+      window.refreshPdfFrame = (key) => {
+        const qs = getFilterParams(key);
+        qs.set("format", "pdf");
+        qs.set("inline", "1");
+        document.getElementById(`${key}-frame`).src = `/api/jasper/${key}?${qs.toString()}#view=FitH`;
+      };
+
+      window.exportJasperPdf = (key) => {
+        const qs = getFilterParams(key);
+        qs.set("format", "pdf");
+        window.location.href = `/api/jasper/${key}?${qs.toString()}`;
+      };
+
+      function pageSizeOf(key) {
+        return Number(document.getElementById(`${key}-size`)?.value) || 5;
+      }
+
+      window.changePageSize = (key) => { state[key].page = 1; renderRpTable(key); };
+
+      window.applySearch = (key) => {
+        const q = (document.getElementById(`${key}-search`)?.value || "").trim().toLowerCase();
+        const s = state[key];
+        s.rows = q ? s.all.filter((row) => Object.values(row).some((v) => String(v ?? "").toLowerCase().includes(q))) : [...s.all];
+        s.page = 1;
+        renderRpTable(key);
+      };
+
+      window.sortRp = (key, col) => {
+        const s = state[key];
+        if (s.sortCol === col) s.asc = !s.asc;
+        else { s.sortCol = col; s.asc = true; }
+        s.rows.sort((a, b) => {
+          const va = a[col], vb = b[col];
+          if (typeof va === "number" && typeof vb === "number") return s.asc ? va - vb : vb - va;
+          return s.asc ? String(va ?? "").localeCompare(String(vb ?? "")) : String(vb ?? "").localeCompare(String(va ?? ""));
+        });
+        s.page = 1;
+        renderRpTable(key);
+      };
+
+      window.changePage = (key, delta) => {
+        const s = state[key];
+        const pages = Math.max(1, Math.ceil(s.rows.length / pageSizeOf(key)));
+        const next = s.page + delta;
+        if (next >= 1 && next <= pages) { s.page = next; renderRpTable(key); }
+      };
+
+      function renderRpTable(key) {
+        const s = state[key];
+        const total = s.rows.length;
+        const size = pageSizeOf(key);
+        const start = (s.page - 1) * size;
+        const slice = s.rows.slice(start, start + size);
+        document.getElementById(`${key}-pag-info`).textContent = total
+          ? `Mostrando ${start + 1}-${Math.min(start + size, total)} de ${total}`
+          : "Mostrando 0 de 0";
+
+        const tbody = document.getElementById(`${key}-tbody`);
+        if (!slice.length) {
+          tbody.innerHTML = `<tr><td colspan="${key === 'rp08' || key === 'rp09' ? 5 : 4}" class="empty-state">Sin resultados para los filtros elegidos.</td></tr>`;
+          return;
+        }
+        if (key === "rp01") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td><strong>${escapeHtml(r.hito)}</strong></td><td>${escapeHtml(r.estado)}</td><td class="mono">${escapeHtml(r.mes)}</td><td class="mono"><strong>${r.totalVisitas}</strong></td></tr>
+          `).join("");
+        } else if (key === "rp02") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td><strong>${escapeHtml(r.hito)}</strong></td><td>${badgeEstadoOperativo(r.estadoOperativo)}</td><td class="mono">${r.incidenciasActivas} / ${r.totalIncidencias}</td><td class="mono"><strong>${r.diasSinServicio}</strong></td></tr>
+          `).join("");
+        } else if (key === "rp03") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td><strong>${escapeHtml(r.hito)}</strong></td><td>${escapeHtml(r.categorias || "General")}</td><td>${escapeHtml(r.municipio)}</td><td>${escapeHtml(r.estado)}</td></tr>
+          `).join("");
+        } else if (key === "rp04") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td><strong>${escapeHtml(r.zona)}</strong></td><td><span class="badge ${r.severidad === 'alta' ? 'badge-crimson' : r.severidad === 'media' ? 'badge-amber' : 'badge-neutral'}">${escapeHtml(r.severidad)}</span></td><td class="mono"><strong>${r.totalIncidencias}</strong></td><td class="mono">${r.promedioDiasResolucion ?? "--"}</td></tr>
+          `).join("");
+        } else if (key === "rp05") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td><strong>${escapeHtml(r.nombreR)}</strong></td><td>${escapeHtml(r.estado)}</td><td class="mono"><strong>${r.totalRecorridos}</strong></td><td class="mono">${r.calificacionPromedio ? `${r.calificacionPromedio}/5` : "--"}</td></tr>
+          `).join("");
+        } else if (key === "rp06") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td><strong>${escapeHtml(r.nombrePT)}</strong></td><td>${escapeHtml(r.municipio || "General")}</td><td>${escapeHtml(r.modalidad)}</td><td>${escapeHtml(r.nivelDiscapacidad)}</td></tr>
+          `).join("");
+        } else if (key === "rp07") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td><strong>${escapeHtml(r.nombre)}</strong></td><td><span class="badge badge-teal">${escapeHtml(r.tipo)}</span></td><td class="mono">Bs. ${Number(r.ingresoEstimado || 0).toFixed(2)}</td><td class="mono">${r.ocupacionPct} %</td></tr>
+          `).join("");
+        } else if (key === "rp08") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td class="mono"><strong>${escapeHtml(r.mes)}</strong></td><td class="mono">${r.emitidas}</td><td class="mono">${r.canjeadas}</td><td class="mono">${r.canceladas}</td><td class="mono">${r.vencidas}</td></tr>
+          `).join("");
+        } else if (key === "rp09") {
+          tbody.innerHTML = slice.map((r, idx) => `
+            <tr><td class="mono"><strong>${start + idx + 1}</strong></td><td><strong>${escapeHtml(r.codLicencia)}</strong></td><td>${escapeHtml(r.especialidades || "General")}</td><td class="mono">${r.calificacionPromedio ? `${r.calificacionPromedio}/5` : "--"}</td><td class="mono">${r.horasServicio}</td></tr>
+          `).join("");
+        } else if (key === "rp10") {
+          tbody.innerHTML = slice.map((r) => `
+            <tr><td><strong>${escapeHtml(r.nombre)}</strong></td><td><span class="badge badge-teal">${escapeHtml(r.tipo)}</span></td><td class="mono">${r.satisfaccionPromedio}/5</td><td class="mono">${r.seguridadPromedio}/5</td></tr>
+          `).join("");
+        }
+      }
+
+      async function loadRp01() {
+        const rows = await apiFetch("/api/reportes/rp01?" + getFilterParams("rp01").toString());
+        state.rp01.all = rows;
+        state.rp01.rows = [...rows];
+        state.rp01.page = 1;
+        const mesSel = document.getElementById("rp01-mes");
+        if (mesSel.options.length === 1) {
+          const meses = [...new Set(rows.map((r) => r.mes).filter((m) => m && m !== "SIN_RECORRIDOS"))].sort();
+          mesSel.innerHTML = '<option value="">Mes: Todos</option>' + meses.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+        }
+        document.getElementById("rp01-kpi-total").textContent = rows.reduce((a, r) => a + Number(r.totalVisitas || 0), 0).toLocaleString("es-VE");
+        const byMes = {};
+        rows.forEach((r) => { if (r.mes !== "SIN_RECORRIDOS") byMes[r.mes] = (byMes[r.mes] || 0) + Number(r.totalVisitas || 0); });
+        const topMes = Object.entries(byMes).sort((a, b) => b[1] - a[1])[0];
+        document.getElementById("rp01-kpi-mes").textContent = topMes ? topMes[0] : "Sin registros";
+        const byHito = {};
+        rows.forEach((r) => { byHito[r.hito] = (byHito[r.hito] || 0) + Number(r.totalVisitas || 0); });
+        const topHito = Object.entries(byHito).sort((a, b) => b[1] - a[1])[0];
+        document.getElementById("rp01-kpi-top").textContent = topHito && topHito[1] > 0 ? topHito[0] : "--";
+        applySearch("rp01");
+        refreshPdfFrame("rp01");
+      }
+
+      async function loadRp02() {
+        const rows = await apiFetch("/api/reportes/rp02?" + getFilterParams("rp02").toString());
+        state.rp02.all = rows;
+        state.rp02.rows = [...rows];
+        state.rp02.page = 1;
+        document.getElementById("rp02-kpi-rest").textContent = rows.filter((r) => r.estadoOperativo === "en restauracion" || r.estadoOperativo === "clausurado temporalmente").length;
+        document.getElementById("rp02-kpi-inc").textContent = rows.reduce((a, r) => a + Number(r.incidenciasActivas || 0), 0);
+        document.getElementById("rp02-kpi-dias").textContent = rows.length ? (rows.reduce((a, r) => a + Number(r.diasSinServicio || 0), 0) / rows.length).toFixed(1) : 0;
+        applySearch("rp02");
+        refreshPdfFrame("rp02");
+      }
+
+      async function loadRp03() {
+        const rows = await apiFetch("/api/reportes/rp03?" + getFilterParams("rp03").toString());
+        state.rp03.all = rows;
+        state.rp03.rows = [...rows];
+        state.rp03.page = 1;
+        document.getElementById("rp03-kpi-sin").textContent = rows.length;
+        const pct = state.totalHitosGlobal > 0 ? Math.round((rows.length / state.totalHitosGlobal) * 100) : 0;
+        document.getElementById("rp03-kpi-pct").textContent = `${pct} %`;
+        const catCount = {};
+        rows.forEach((r) => { (r.categorias || "General").split(",").forEach((c) => { const k = c.trim(); catCount[k] = (catCount[k] || 0) + 1; }); });
+        const topCat = Object.entries(catCount).sort((a, b) => b[1] - a[1])[0];
+        document.getElementById("rp03-kpi-cat").textContent = topCat ? topCat[0] : "--";
+        applySearch("rp03");
+        refreshPdfFrame("rp03");
+      }
+
+      async function loadRp04() {
+        const rows = await apiFetch("/api/reportes/rp04?" + getFilterParams("rp04").toString());
+        state.rp04.all = rows;
+        state.rp04.rows = [...rows];
+        state.rp04.page = 1;
+        const tot = rows.reduce((a, r) => a + Number(r.totalIncidencias || 0), 0);
+        const crit = rows.filter((r) => String(r.severidad || "").toLowerCase() === "alta").reduce((a, r) => a + Number(r.totalIncidencias || 0), 0);
+        const conDias = rows.filter((r) => r.promedioDiasResolucion != null);
+        const prom = conDias.length ? (conDias.reduce((a, r) => a + Number(r.promedioDiasResolucion), 0) / conDias.length).toFixed(1) : "0";
+        document.getElementById("rp04-kpi-total").textContent = tot;
+        document.getElementById("rp04-kpi-crit").textContent = crit;
+        document.getElementById("rp04-kpi-dias").textContent = `${prom} días`;
+        applySearch("rp04");
+        refreshPdfFrame("rp04");
+      }
+
+      async function loadRp05() {
+        const rows = await apiFetch("/api/reportes/rp05?" + getFilterParams("rp05").toString());
+        state.rp05.all = rows;
+        state.rp05.rows = [...rows];
+        state.rp05.page = 1;
+        document.getElementById("rp05-kpi-rec").textContent = rows.reduce((a, r) => a + Number(r.totalRecorridos || 0), 0);
+        const topRec = [...rows].sort((a, b) => Number(b.totalRecorridos || 0) - Number(a.totalRecorridos || 0))[0];
+        const topVal = [...rows].filter((r) => r.calificacionPromedio != null).sort((a, b) => Number(b.calificacionPromedio) - Number(a.calificacionPromedio))[0];
+        document.getElementById("rp05-kpi-top").textContent = topRec ? topRec.nombreR : "--";
+        document.getElementById("rp05-kpi-val").textContent = topVal ? `${topVal.nombreR} (${topVal.calificacionPromedio})` : "--";
+        applySearch("rp05");
+        refreshPdfFrame("rp05");
+      }
+
+      async function loadRp06() {
+        const rows = await apiFetch("/api/reportes/rp06?" + getFilterParams("rp06").toString());
+        state.rp06.all = rows;
+        state.rp06.rows = [...rows];
+        state.rp06.page = 1;
+        document.getElementById("rp06-kpi-total").textContent = rows.length;
+        document.getElementById("rp06-kpi-acc").textContent = rows.filter((r) => !String(r.nivelDiscapacidad || "").toLowerCase().includes("no ")).length;
+        document.getElementById("rp06-kpi-eq").textContent = rows.filter((r) => Number(r.totalEquipamiento || 0) > 0).length;
+        applySearch("rp06");
+        refreshPdfFrame("rp06");
+      }
+
+      async function loadRp07() {
+        const rows = await apiFetch("/api/reportes-sistema/rp07?" + getFilterParams("rp07").toString());
+        state.rp07.all = rows;
+        state.rp07.rows = [...rows];
+        state.rp07.page = 1;
+        const ing = rows.reduce((a, r) => a + Number(r.ingresoEstimado || 0), 0);
+        const ocp = rows.length ? (rows.reduce((a, r) => a + Number(r.ocupacionPct || 0), 0) / rows.length).toFixed(1) : 0;
+        const exp = rows.reduce((a, r) => a + Number(r.experienciasActivas || 0), 0);
+        document.getElementById("rp07-kpi-ing").textContent = `Bs. ${ing.toFixed(2)}`;
+        document.getElementById("rp07-kpi-ocp").textContent = `${ocp} %`;
+        document.getElementById("rp07-kpi-exp").textContent = exp;
+        applySearch("rp07");
+        refreshPdfFrame("rp07");
+      }
+
+      async function loadRp08() {
+        const data = await apiFetch("/api/reportes-sistema/rp08?" + getFilterParams("rp08").toString());
+        const porMes = data.porMes || [];
+        state.rp08.all = porMes;
+        state.rp08.rows = [...porMes];
+        state.rp08.page = 1;
+        const res = data.resumen || [];
+        const cnt = (est) => Number((res.find((x) => x.estado === est) || {}).cantidad || 0);
+        document.getElementById("rp08-kpi-emit").textContent = cnt("emitido");
+        document.getElementById("rp08-kpi-canj").textContent = cnt("canjeado");
+        document.getElementById("rp08-kpi-venc").textContent = cnt("cancelado") + cnt("vencido");
+        applySearch("rp08");
+        refreshPdfFrame("rp08");
+      }
+
+      async function loadRp09() {
+        const rows = await apiFetch("/api/reportes-sistema/rp09?" + getFilterParams("rp09").toString());
+        state.rp09.all = rows;
+        state.rp09.rows = [...rows];
+        state.rp09.page = 1;
+        document.getElementById("rp09-kpi-guias").textContent = rows.length;
+        const best = rows.find((r) => r.calificacionPromedio != null);
+        document.getElementById("rp09-kpi-best").textContent = best ? `${best.calificacionPromedio}/5` : "--";
+        document.getElementById("rp09-kpi-horas").textContent = rows.reduce((a, r) => a + Number(r.horasServicio || 0), 0).toFixed(1);
+        applySearch("rp09");
+        refreshPdfFrame("rp09");
+      }
+
+      async function loadRp10() {
+        const rows = await apiFetch("/api/reportes-sistema/rp10?" + getFilterParams("rp10").toString());
+        state.rp10.all = rows;
+        state.rp10.rows = [...rows];
+        state.rp10.page = 1;
+        const sat = rows.length ? (rows.reduce((a, r) => a + Number(r.satisfaccionPromedio || 0), 0) / rows.length).toFixed(2) : "0";
+        const seg = rows.length ? (rows.reduce((a, r) => a + Number(r.seguridadPromedio || 0), 0) / rows.length).toFixed(2) : "0";
+        const low = [...rows].sort((a, b) => Number(a.seguridadPromedio || 9) - Number(b.seguridadPromedio || 9))[0];
+        document.getElementById("rp10-kpi-sat").textContent = sat;
+        document.getElementById("rp10-kpi-seg").textContent = seg;
+        document.getElementById("rp10-kpi-zona").textContent = low ? (low.estado || low.nombre) : "--";
+        applySearch("rp10");
+        refreshPdfFrame("rp10");
+      }
+
+      document.getElementById("rp01-estado").onchange = loadRp01;
+      document.getElementById("rp01-mes").onchange = loadRp01;
+      document.getElementById("rp02-estado").onchange = loadRp02;
+      document.getElementById("rp02-municipio").onchange = loadRp02;
+      document.getElementById("rp03-estado").onchange = loadRp03;
+      document.getElementById("rp03-categoria").onchange = loadRp03;
+      document.getElementById("rp04-severidad").onchange = loadRp04;
+      document.getElementById("rp04-zona").onchange = loadRp04;
+      document.getElementById("rp04-desde").onchange = loadRp04;
+      document.getElementById("rp04-hasta").onchange = loadRp04;
+      document.getElementById("rp05-categoria").onchange = loadRp05;
+      document.getElementById("rp05-region").onchange = loadRp05;
+      document.getElementById("rp06-municipio").onchange = loadRp06;
+      document.getElementById("rp06-modalidad").onchange = loadRp06;
+      document.getElementById("rp07-tipo").onchange = loadRp07;
+      document.getElementById("rp07-mes").onchange = loadRp07;
+      document.getElementById("rp08-estado").onchange = loadRp08;
+      document.getElementById("rp08-mes").onchange = loadRp08;
+      document.getElementById("rp09-esp").oninput = loadRp09;
+      document.getElementById("rp10-ruta").onchange = () => {
+        if (document.getElementById("rp10-ruta").value) {
+          document.getElementById("rp10-hito").value = "";
+        }
+        loadRp10();
+      };
+      document.getElementById("rp10-hito").onchange = () => {
+        if (document.getElementById("rp10-hito").value) {
+          document.getElementById("rp10-ruta").value = "";
+        }
+        loadRp10();
+      };
+
+      (async () => {
+        await renderLayout("reportes");
+        if (!guardPage(["Institucion", "Comercio", "Guia"])) return;
+        try {
+          const [arb, cats, allHitos, rutas] = await Promise.all([
+            apiFetch("/api/territorio/arbol"),
+            apiFetch("/api/territorio/categorias"),
+            apiFetch("/api/hitos"),
+            apiFetch("/api/rutas"),
+          ]);
+          state.totalHitosGlobal = allHitos.length;
+
+          const estOpts = '<option value="">Estado: Todos</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
+          document.getElementById("rp01-estado").innerHTML = estOpts;
+          document.getElementById("rp03-estado").innerHTML = estOpts;
+          document.getElementById("rp05-region").innerHTML = '<option value="">Región (Estado): Todas</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
+          document.getElementById("rp04-zona").innerHTML = '<option value="">Zona: Todas</option><option value="Vías / Tránsito">Vías / Tránsito</option>' + arb.estados.map((e) => `<option value="${escapeHtml(e.nombreE)}">${escapeHtml(e.nombreE)}</option>`).join("");
+
+          const munsOrdenados = [...arb.municipios].sort((a, b) => a.nombreE.localeCompare(b.nombreE) || a.nombreM.localeCompare(b.nombreM));
+          const munOpts = '<option value="">Municipio: Todos</option>' + munsOrdenados.map((m) => `<option value="${escapeHtml(m.nombreM)}" data-estado="${escapeHtml(m.nombreE)}">${escapeHtml(m.nombreM)} (${escapeHtml(m.nombreE)})</option>`).join("");
+          document.getElementById("rp02-municipio").innerHTML = munOpts;
+          document.getElementById("rp06-municipio").innerHTML = munOpts;
+
+          const catOpts = '<option value="">Categoría: Todas</option>' + cats.map((c) => `<option value="${escapeHtml(c.nombreC)}">${escapeHtml(c.nombreC)}</option>`).join("");
+          document.getElementById("rp03-categoria").innerHTML = catOpts;
+          document.getElementById("rp05-categoria").innerHTML = catOpts;
+
+          document.getElementById("rp10-ruta").innerHTML = '<option value="">Ruta: Todas</option>' + (rutas || []).map((r) => `<option value="${escapeHtml(r.nombreR)}">${escapeHtml(r.nombreR)}</option>`).join("");
+          document.getElementById("rp10-hito").innerHTML = '<option value="">Hito: Todos</option>' + (allHitos || []).map((h) => `<option value="${escapeHtml(h.nombreH)}">${escapeHtml(h.nombreH)}</option>`).join("");
+
+          await Promise.all([
+            loadRp01(), loadRp02(), loadRp03(), loadRp04(), loadRp05(),
+            loadRp06(), loadRp07(), loadRp08(), loadRp09(), loadRp10(),
+          ]);
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      })();
+    </script>
+  </body>
+</html>

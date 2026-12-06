@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="RP-02" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail"
+              columnWidth="535" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20"
+              uuid="11111111-1111-4111-8111-111111110002">
+  <parameter name="P_ESTADO_OP" class="java.lang.String"/>
+  <parameter name="P_MUNICIPIO" class="java.lang.String"/>
+  <queryString language="SQL"><![CDATA[
+    SELECT h.nombreH AS hito,
+           h.nombreM AS municipio,
+           h.estadoOperativo AS estado_operativo,
+           COUNT(i.numReporte) AS total_incidencias,
+           SUM(CASE WHEN i.estadoOperativo = 'activo' THEN 1 ELSE 0 END) AS incidencias_activas,
+           ROUND(COALESCE(SUM(
+             CASE
+               WHEN i.fechaCierre IS NOT NULL THEN (i.fechaCierre - i.fechaDeteccion)
+               WHEN i.estadoOperativo = 'activo' THEN (SYSDATE - i.fechaDeteccion)
+               ELSE 0
+             END
+           ), 0), 1) AS dias_sin_servicio
+    FROM Hito h
+    LEFT JOIN Incidencia i
+      ON i.nombreH = h.nombreH AND i.nombreP = h.nombreP
+     AND i.nombreMH = h.nombreM AND i.nombreEH = h.nombreE
+    WHERE ($P{P_ESTADO_OP} IS NULL OR h.estadoOperativo = $P{P_ESTADO_OP})
+      AND ($P{P_MUNICIPIO} IS NULL OR h.nombreM = $P{P_MUNICIPIO})
+    GROUP BY h.nombreH, h.nombreM, h.estadoOperativo
+    ORDER BY dias_sin_servicio DESC, incidencias_activas DESC, h.nombreH ASC
+  ]]></queryString>
+  <field name="HITO" class="java.lang.String"/>
+  <field name="MUNICIPIO" class="java.lang.String"/>
+  <field name="ESTADO_OPERATIVO" class="java.lang.String"/>
+  <field name="TOTAL_INCIDENCIAS" class="java.math.BigDecimal"/>
+  <field name="INCIDENCIAS_ACTIVAS" class="java.math.BigDecimal"/>
+  <field name="DIAS_SIN_SERVICIO" class="java.math.BigDecimal"/>
+
+  <title>
+    <band height="245">
+      <rectangle><reportElement x="0" y="0" width="535" height="46" backcolor="#0D4F4B" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="12" y="6" width="420" height="18" forecolor="#FFFFFF"/><textElement><font size="13" isBold="true"/></textElement><text><![CDATA[RP-02 · Estado de conservación de los hitos]]></text></staticText>
+      <textField><reportElement x="12" y="26" width="510" height="14" forecolor="#D7EFEA"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA["Filtros -> Estado operativo: " + ($P{P_ESTADO_OP} == null ? "Todos" : $P{P_ESTADO_OP}) + " | Municipio: " + ($P{P_MUNICIPIO} == null ? "Todos" : $P{P_MUNICIPIO})]]></textFieldExpression></textField>
+      <barChart>
+        <chart evaluationTime="Report">
+          <reportElement x="0" y="54" width="535" height="185"/>
+          <chartTitle><titleExpression><![CDATA["Días acumulados sin servicio por hito"]]></titleExpression></chartTitle>
+          <chartSubtitle/>
+          <chartLegend position="Bottom"/>
+        </chart>
+        <categoryDataset>
+          <dataset resetType="Report"/>
+          <categorySeries>
+            <seriesExpression><![CDATA["Días sin servicio"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{HITO}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{DIAS_SIN_SERVICIO}]]></valueExpression>
+          </categorySeries>
+        </categoryDataset>
+        <barPlot>
+          <plot orientation="Horizontal"><seriesColor seriesOrder="0" color="#D9534F"/></plot>
+          <itemLabel/>
+          <categoryAxisFormat><axisFormat/></categoryAxisFormat>
+          <valueAxisFormat><axisFormat/></valueAxisFormat>
+        </barPlot>
+      </barChart>
+    </band>
+  </title>
+
+  <columnHeader>
+    <band height="22">
+      <rectangle><reportElement x="0" y="0" width="535" height="22" backcolor="#E8F1EE" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="6" y="4" width="170" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Hito]]></text></staticText>
+      <staticText><reportElement x="180" y="4" width="100" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Municipio]]></text></staticText>
+      <staticText><reportElement x="285" y="4" width="120" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Estado operativo]]></text></staticText>
+      <staticText><reportElement x="410" y="4" width="60" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Incid.]]></text></staticText>
+      <staticText><reportElement x="475" y="4" width="55" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Días]]></text></staticText>
+    </band>
+  </columnHeader>
+
+  <detail>
+    <band height="20">
+      <textField isStretchWithOverflow="true"><reportElement x="6" y="3" width="170" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{HITO}]]></textFieldExpression></textField>
+      <textField><reportElement x="180" y="3" width="100" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{MUNICIPIO}]]></textFieldExpression></textField>
+      <textField><reportElement x="285" y="3" width="120" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{ESTADO_OPERATIVO}]]></textFieldExpression></textField>
+      <textField><reportElement x="410" y="3" width="60" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{INCIDENCIAS_ACTIVAS}]]></textFieldExpression></textField>
+      <textField><reportElement x="475" y="3" width="55" height="14"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{DIAS_SIN_SERVICIO}]]></textFieldExpression></textField>
+      <line><reportElement x="0" y="19" width="535" height="1" forecolor="#E5E7EB"/></line>
+    </band>
+  </detail>
+</jasperReport>

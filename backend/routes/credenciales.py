@@ -38,11 +38,18 @@ def listar_credenciales():
         conds.append("c.docIdentidad = :doc")
         binds["doc"] = doc
     if estado:
-        if estado.lower() == "vencida":
-            conds.append("LOWER(c.estado) IN ('emitida', 'emitido') AND TRUNC(c.fecha) < TRUNC(SYSDATE)")
+        est = estado.lower()
+        if est in ("vencida", "vencido"):
+            conds.append("(LOWER(c.estado) IN ('emitida', 'emitido') AND TRUNC(c.fecha) < TRUNC(SYSDATE)) OR LOWER(c.estado) IN ('vencida', 'vencido')")
+        elif est in ("emitida", "emitido"):
+            conds.append("LOWER(c.estado) IN ('emitida', 'emitido')")
+        elif est in ("canjeada", "canjeado"):
+            conds.append("LOWER(c.estado) IN ('canjeada', 'canjeado')")
+        elif est in ("cancelada", "cancelado"):
+            conds.append("LOWER(c.estado) IN ('cancelada', 'cancelado')")
         else:
             conds.append("LOWER(c.estado) = :estado")
-            binds["estado"] = estado.lower()
+            binds["estado"] = est
     if rif_j:
         conds.append("c.rifJ = :rifJ")
         binds["rifJ"] = rif_j
@@ -53,7 +60,7 @@ def listar_credenciales():
         conds.append(
             "(LOWER(c.codCredencial) LIKE :q OR LOWER(c.docIdentidad) LIKE :q "
             "OR LOWER(v.nombres || ' ' || v.apellidos) LIKE :q "
-            "OR LOWER(NVL(c.nombreH, '')) LIKE :q OR LOWER(NVL(co.razonSocial, '')) LIKE :q)"
+            "OR LOWER(COALESCE(c.nombreH, '')) LIKE :q OR LOWER(COALESCE(co.razonSocial, '')) LIKE :q)"
         )
         binds["q"] = f"%{search.lower()}%"
 
@@ -183,6 +190,8 @@ def emitir_credencial():
 
     if not rif_j and not (cod_lic and nro_reg):
         raise InvalidPayload("Debe indicar un comercio aliado (rifJ) o un guía validador.")
+    if rif_j and (cod_lic or nro_reg):
+        raise InvalidPayload("La credencial debe asociarse a un guía o a un comercio, no a ambos.")
     if (cod_lic and not nro_reg) or (nro_reg and not cod_lic):
         raise InvalidPayload("Debe indicar tanto código de licencia como número de registro del guía.")
 
@@ -205,7 +214,7 @@ def emitir_credencial():
           docIdentidad, codLicencia, nroRegistro, rifJ,
           nombreH, nombreP, nombreMH, nombreEH
         ) VALUES (
-          :codCredencial, :fecha, :hora, :monto, 'Emitida', :cantBeneficiarios,
+          :codCredencial, :fecha, :hora, :monto, 'emitido', :cantBeneficiarios,
           :docIdentidad, :codLicencia, :nroRegistro, :rifJ,
           :nombreH, :nombreP, :nombreMH, :nombreEH
         )
@@ -284,7 +293,7 @@ def canjear_credencial(cod_credencial: str):
                         )
 
             cur.execute(
-                "UPDATE CredencialAcceso SET estado = 'Canjeada' WHERE codCredencial = :cod",
+                "UPDATE CredencialAcceso SET estado = 'canjeado' WHERE codCredencial = :cod",
                 {"cod": cod_credencial},
             )
 
@@ -298,7 +307,7 @@ def cancelar_credencial(cod_credencial: str):
             cur.execute(
                 """
                 UPDATE CredencialAcceso
-                   SET estado = 'Cancelada'
+                   SET estado = 'cancelado'
                  WHERE codCredencial = :cod AND LOWER(estado) IN ('emitida', 'emitido')
                 """,
                 {"cod": cod_credencial},
