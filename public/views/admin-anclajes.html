@@ -25,7 +25,7 @@
       <section class="rv-card">
         <div class="rv-card-header">
           <div class="flex-row" style="gap:8px;">
-            <span aria-hidden="true">🔍</span>
+            <span aria-hidden="true" style="color:var(--ink-muted);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
             <input id="a-search" class="rv-input" style="max-width:300px;" placeholder="Buscar anclaje, código o hito" />
             <button type="button" class="btn btn-secondary btn-sm" id="btn-a-filtros" aria-expanded="false">Filtros</button>
           </div>
@@ -244,8 +244,8 @@
           <td class="mono">${escapeHtml(a.codRecurso3D)}</td>
           <td>
             <div class="rv-actions-cell">
-              <button type="button" class="btn btn-secondary btn-sm" title="Editar anclaje" aria-label="Editar anclaje" onclick="editAncByIdx(${start + idx})">✎</button>
-              <button type="button" class="btn btn-danger btn-sm" title="Eliminar anclaje" aria-label="Eliminar anclaje" onclick="delAnc(${a.idAnclaje})">⊘</button>
+              <button type="button" class="btn btn-secondary btn-sm" title="Editar anclaje" aria-label="Editar anclaje" onclick="editAncByIdx(${start + idx})">${rvIcon("edit", 14)}</button>
+              <button type="button" class="btn btn-danger btn-sm" title="Eliminar anclaje" aria-label="Eliminar anclaje" onclick="delAnc(${a.idAnclaje})">${rvIcon("close", 14)}</button>
             </div>
           </td>
         </tr>

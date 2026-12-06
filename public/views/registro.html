@@ -77,7 +77,7 @@
                <h2 class="rv-card-title mb-3">Beneficios por tipo de cuenta</h2>
                <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.87rem">
                   <div>
-                     <span class="badge badge-purple">Visitante (RF-25)</span>
+                     <span class="badge badge-purple">Visitante</span>
                      <p class="mt-2" style="color: var(--ink-muted)">
                         Arma rutas dinámicas, inicia recorridos en vivo, canjea experiencias promocionales,
                         emite credenciales, evalúa destinos y desbloquea insignias.
@@ -85,7 +85,7 @@
                   </div>
                   <hr style="border: none; border-top: 1px solid var(--border)" />
                   <div>
-                     <span class="badge badge-emerald">Guía certificado (RF-26)</span>
+                     <span class="badge badge-emerald">Guía certificado</span>
                      <p class="mt-2" style="color: var(--ink-muted)">
                         Aparece en el directorio de contratación con tus idiomas, especialidades y tarifa,
                         participa en experiencias combinadas y valida credenciales.
@@ -93,7 +93,7 @@
                   </div>
                   <hr style="border: none; border-top: 1px solid var(--border)" />
                   <div>
-                     <span class="badge badge-coral">Comercio aliado (RF-27)</span>
+                     <span class="badge badge-coral">Comercio aliado</span>
                      <p class="mt-2" style="color: var(--ink-muted)">
                         Publica experiencias con descuento, valida códigos promocionales, canjea credenciales
                         y consulta reportes de ingresos y ocupación.
@@ -101,7 +101,7 @@
                   </div>
                   <hr style="border: none; border-top: 1px solid var(--border)" />
                   <div>
-                     <span class="badge badge-crimson">Institución (RF-28)</span>
+                     <span class="badge badge-crimson">Institución</span>
                      <p class="mt-2" style="color: var(--ink-muted)">
                         Administra hitos, territorio, rutas oficiales, vías, incidencias y accede a todos los
                         reportes y moderación de reseñas.
@@ -188,6 +188,7 @@
                      <div class="rv-field"><label for="ri-nivel">Nivel territorial *</label><input id="ri-nivel" class="rv-input" required placeholder="Nacional / Estadal / Municipal" /></div>
                      <div class="rv-field"><label for="ri-dec">Decreto de adscripción *</label><input id="ri-dec" class="rv-input mono" required placeholder="Ej. DEC-2026-005" /></div>
                   </div>
+                  <div class="rv-field"><label for="ri-func">Funcionario responsable *</label><input id="ri-func" class="rv-input" required placeholder="Ej. Carlos Duarte" /></div>
                `;
             }
          }
@@ -271,6 +272,7 @@
                   denomOf: document.getElementById("ri-denom").value.trim(),
                   nivelTerritorial: document.getElementById("ri-nivel").value.trim(),
                   decretoAP: document.getElementById("ri-dec").value.trim(),
+                  nomFuncionario: document.getElementById("ri-func").value.trim(),
                };
             }
 

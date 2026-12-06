@@ -45,7 +45,7 @@
                </section>
 
                <section class="rv-card">
-                  <h2 class="rv-card-title mb-3">Seguridad de cuenta (RF-36)</h2>
+                  <h2 class="rv-card-title mb-3">Seguridad de cuenta</h2>
                   <p style="font-size: 0.85rem; color: var(--ink-muted); margin-bottom: 12px">
                      Actualiza la contraseña de acceso asociada al usuario activo (<span class="mono" id="pwd-user-id">#--</span>).
                   </p>
@@ -67,7 +67,7 @@
 
             <section class="rv-card mb-3" id="mi-historial-card" style="display: none">
                <div class="rv-card-header">
-                  <h2 class="rv-card-title">Historial de actividad del visitante (RF-33)</h2>
+                  <h2 class="rv-card-title">Historial de actividad del visitante</h2>
                </div>
                <div class="rv-table-wrap">
                   <table class="rv-table">
@@ -86,7 +86,7 @@
             <section class="rv-card">
                <div class="rv-card-header">
                   <div>
-                     <h2 class="rv-card-title">Cuadro de honor: Insignias y reputación (RF-47)</h2>
+                     <h2 class="rv-card-title">Cuadro de honor: Insignias y reputación</h2>
                      <p style="font-size: 0.84rem; color: var(--ink-muted)">
                         Reconocimiento a visitantes con rutas verificadas y a los guías y comercios mejor evaluados.
                      </p>
@@ -142,17 +142,17 @@
                   <div class="rv-field">
                      <label for="f-actor-tipo">Tipo de actor *</label>
                      <select id="f-actor-tipo" class="rv-select">
-                        <option value="visitante">Visitante (RF-25)</option>
-                        <option value="guia">Guía turístico (RF-26)</option>
-                        <option value="comercio">Comercio aliado (RF-27)</option>
-                        <option value="institucion">Institución (RF-28)</option>
+                        <option value="visitante">Visitante</option>
+                        <option value="guia">Guía turístico</option>
+                        <option value="comercio">Comercio aliado</option>
+                        <option value="institucion">Institución</option>
                      </select>
                   </div>
 
                   <div id="campos-dinamicos" style="display: flex; flex-direction: column; gap: 10px"></div>
 
                   <div class="rv-field" id="wrap-f-pass">
-                     <label for="f-contrasena">Contraseña de acceso (RF-29) *</label>
+                     <label for="f-contrasena">Contraseña de acceso *</label>
                      <input type="password" id="f-contrasena" class="rv-input" placeholder="Mínimo 4 caracteres" required />
                   </div>
 
@@ -213,7 +213,7 @@
                      <strong style="font-size:0.88rem;">Insignias obtenidas</strong>
                      <div class="flex-row mt-2">
                         ${badges.length
-                           ? badges.map((b) => `<span class="badge badge-emerald" title="${escapeHtml(b.motivo)}">★ ${escapeHtml(b.nombre)} (${escapeHtml(b.nivel)})</span>`).join("")
+                           ? badges.map((b) => `<span class="badge badge-emerald" title="${escapeHtml(b.motivo)}">${rvIcon("star", 12)} ${escapeHtml(b.nombre)} (${escapeHtml(b.nivel)})</span>`).join("")
                            : '<span style="font-size:0.84rem; color:var(--ink-muted);">Completa una ruta o evalúa un hito para desbloquear tu primera insignia.</span>'}
                      </div>
                   `;
@@ -305,7 +305,7 @@
                   <div style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-sand);">
                      <div class="flex-row" style="justify-content:space-between;">
                         <strong class="mono">${escapeHtml(g.codLicencia)}</strong>
-                        <span class="badge badge-gold">${g.promedioCalificacion != null ? `${Number(g.promedioCalificacion).toFixed(1)} ★` : "Nuevo"}</span>
+                        <span class="badge badge-gold">${g.promedioCalificacion != null ? `${Number(g.promedioCalificacion).toFixed(1)} ${rvIcon("star", 12)}` : "Nuevo"}</span>
                      </div>
                      <small style="color:var(--ink-muted);">${escapeHtml(g.zona)} · ${g.anosTrayectoria} años exp.</small>
                   </div>
@@ -317,7 +317,7 @@
                         <strong>${escapeHtml(c.razonSocial)}</strong>
                         <span class="badge badge-coral">${c.canjesTotales} canjes</span>
                      </div>
-                     <small style="color:var(--ink-muted);">${escapeHtml(c.categoria)} ${c.promedioRutas != null ? `· ${Number(c.promedioRutas).toFixed(1)} ★` : ""}</small>
+                     <small style="color:var(--ink-muted);">${escapeHtml(c.categoria)} ${c.promedioRutas != null ? `· ${Number(c.promedioRutas).toFixed(1)} ${rvIcon("star", 12)}` : ""}</small>
                   </div>
                `).join("");
 
@@ -413,6 +413,7 @@
                      <div class="rv-field"><label for="ai-nivel">Nivel territorial *</label><input id="ai-nivel" class="rv-input" required placeholder="Nacional / Estadal / Municipal" /></div>
                      <div class="rv-field"><label for="ai-dec">Decreto adscripción *</label><input id="ai-dec" class="rv-input mono" required placeholder="DEC-2026-01" /></div>
                   </div>
+                  <div class="rv-field"><label for="ai-func">Funcionario responsable *</label><input id="ai-func" class="rv-input" required placeholder="Ej. Carlos Duarte" /></div>
                `;
             }
          }
@@ -523,6 +524,7 @@
                document.getElementById("ai-denom").value = ins.denomOf;
                document.getElementById("ai-nivel").value = ins.nivelTerritorial || "";
                document.getElementById("ai-dec").value = ins.decretoAP || "";
+               document.getElementById("ai-func").value = ins.nomFuncionario || "";
             }
          };
 
@@ -601,6 +603,7 @@
                   denomOf: document.getElementById("ai-denom").value.trim(),
                   nivelTerritorial: document.getElementById("ai-nivel").value.trim(),
                   decretoAP: document.getElementById("ai-dec").value.trim(),
+                  nomFuncionario: document.getElementById("ai-func").value.trim(),
                };
             }
 

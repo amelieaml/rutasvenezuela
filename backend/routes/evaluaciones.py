@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request
+import oracledb
 from backend.db import db
 from backend.validation import InvalidPayload, parse_int
 
@@ -55,8 +56,8 @@ def listar_evaluaciones():
             binds["nombreEH"] = nombre_e
     if search:
         conds.append(
-            "(LOWER(NVL(ev.comentario, '')) LIKE :q OR LOWER(NVL(ev.nombreR, '')) LIKE :q "
-            "OR LOWER(NVL(ev.nombreH, '')) LIKE :q OR LOWER(v.nombres || ' ' || v.apellidos) LIKE :q)"
+            "(LOWER(COALESCE(ev.comentario, '')) LIKE :q OR LOWER(COALESCE(ev.nombreR, '')) LIKE :q "
+            "OR LOWER(COALESCE(ev.nombreH, '')) LIKE :q OR LOWER(v.nombres || ' ' || v.apellidos) LIKE :q)"
         )
         binds["q"] = f"%{search.lower()}%"
 
@@ -124,15 +125,22 @@ def objetivos_elegibles():
 
     hitos = db.query(
         """
-        SELECT DISTINCT scp.nombreH AS "nombreH",
-                        scp.nombreP AS "nombreP",
-                        scp.nombreMH AS "nombreM",
-                        scp.nombreEH AS "nombreE"
+        SELECT nombreH AS "nombreH",
+               nombreP AS "nombreP",
+               nombreMH AS "nombreM",
+               nombreEH AS "nombreE"
+        FROM pasaPor
+        WHERE docIdentidad = :doc
+        UNION
+        SELECT scp.nombreH AS "nombreH",
+               scp.nombreP AS "nombreP",
+               scp.nombreMH AS "nombreM",
+               scp.nombreEH AS "nombreE"
         FROM Recorrido rec
         JOIN SeConformaPor scp
           ON scp.nombreR = rec.nombreR AND scp.nombreM = rec.nombreM AND scp.nombreE = rec.nombreE
         WHERE rec.docIdentidadVis = :doc AND rec.completado = 'S'
-        ORDER BY scp.nombreH
+        ORDER BY 1
         """,
         {"doc": doc},
     )
@@ -184,40 +192,54 @@ def registrar_evaluacion():
                     raise InvalidPayload("Debe indicar nombreH, nombreP, nombreMH y nombreEH del hito.")
                 cur.execute(
                     """
-                    SELECT COUNT(*)
-                    FROM Recorrido rec
-                    JOIN SeConformaPor scp
-                      ON scp.nombreR = rec.nombreR AND scp.nombreM = rec.nombreM AND scp.nombreE = rec.nombreE
-                    WHERE rec.docIdentidadVis = :doc AND rec.completado = 'S'
-                      AND scp.nombreH = :nh AND scp.nombreP = :np AND scp.nombreMH = :nm AND scp.nombreEH = :ne
+                    SELECT COUNT(*) FROM pasaPor
+                    WHERE docIdentidad = :doc AND nombreH = :nh AND nombreP = :np
+                      AND nombreMH = :nm AND nombreEH = :ne
                     """,
                     {"doc": doc, "nh": nombre_h, "np": nombre_p, "nm": nombre_mh, "ne": nombre_eh},
                 )
-                visitado = cur.fetchone()[0] > 0
-                if not visitado:
-                    raise InvalidPayload("Solo puedes evaluar un hito si completaste un recorrido que pasa por él.")
+                en_pasapor = cur.fetchone()[0] > 0
+                if not en_pasapor:
+                    cur.execute(
+                        """
+                        SELECT COUNT(*)
+                        FROM Recorrido rec
+                        JOIN SeConformaPor scp
+                          ON scp.nombreR = rec.nombreR AND scp.nombreM = rec.nombreM AND scp.nombreE = rec.nombreE
+                        WHERE rec.docIdentidadVis = :doc AND rec.completado = 'S'
+                          AND scp.nombreH = :nh AND scp.nombreP = :np AND scp.nombreMH = :nm AND scp.nombreEH = :ne
+                        """,
+                        {"doc": doc, "nh": nombre_h, "np": nombre_p, "nm": nombre_mh, "ne": nombre_eh},
+                    )
+                    if cur.fetchone()[0] == 0:
+                        raise InvalidPayload("Solo puedes evaluar un hito después de visitarlo o completar un recorrido que pase por él.")
+                    cur.execute(
+                        """
+                        INSERT INTO pasaPor (docIdentidad, nombreH, nombreP, nombreMH, nombreEH)
+                        VALUES (:doc, :nh, :np, :nm, :ne)
+                        """,
+                        {"doc": doc, "nh": nombre_h, "np": nombre_p, "nm": nombre_mh, "ne": nombre_eh},
+                    )
                 nombre_m = None
                 nombre_e = None
 
-            cur.execute("SELECT NVL(MAX(codResena), 0) + 1 FROM Evaluacion")
-            next_id = int(cur.fetchone()[0])
-
+            cod_out = cur.var(oracledb.NUMBER)
             cur.execute(
                 """
                 INSERT INTO Evaluacion (
-                  codResena, calificacion, indiceSeguridad, fechaEmision,
+                  calificacion, indiceSeguridad, fechaEmision,
                   comentario, verificacion, docIdentidad,
                   nombreR, nombreM, nombreE,
                   nombreH, nombreP, nombreMH, nombreEH
                 ) VALUES (
-                  :codResena, :calificacion, :indiceSeguridad, SYSDATE,
+                  :calificacion, :indiceSeguridad, SYSDATE,
                   :comentario, 1, :docIdentidad,
                   :nombreR, :nombreM, :nombreE,
                   :nombreH, :nombreP, :nombreMH, :nombreEH
                 )
+                RETURNING codResena INTO :codOut
                 """,
                 {
-                    "codResena": next_id,
                     "calificacion": calif,
                     "indiceSeguridad": seg,
                     "comentario": (body.get("comentario") or "").strip() or None,
@@ -229,8 +251,11 @@ def registrar_evaluacion():
                     "nombreP": nombre_p,
                     "nombreMH": nombre_mh,
                     "nombreEH": nombre_eh,
+                    "codOut": cod_out,
                 },
             )
+            raw_id = cod_out.getvalue()
+            next_id = int(raw_id[0] if isinstance(raw_id, list) else raw_id)
 
     return jsonify({"message": "Evaluación verificada registrada correctamente.", "codResena": next_id})
 

@@ -43,6 +43,15 @@ def subir_modelo_3d():
     return jsonify({"codRecurso3D": filename})
 
 
+def _modelo_url(cod_recurso):
+    if not cod_recurso:
+        return None
+    candidate = os.path.join(os.getcwd(), "public", "assets", "models", str(cod_recurso))
+    if os.path.isfile(candidate):
+        return f"/assets/models/{cod_recurso}"
+    return None
+
+
 @bp.get("")
 def listar_anclajes():
     search = request.args.get("search")
@@ -72,7 +81,15 @@ def listar_anclajes():
                pa.nombreP AS "nombreP",
                pa.nombreM AS "nombreM",
                pa.nombreE AS "nombreE",
-               h.estadoOperativo AS "estadoHito"
+               h.estadoOperativo AS "estadoHito",
+               h.elevacion AS "elevacionHito",
+               h.libreAcceso AS "libreAcceso",
+               (
+                 SELECT LISTAGG(p.nombreC, ', ') WITHIN GROUP (ORDER BY p.nombreC)
+                 FROM Pertenece p
+                 WHERE p.nombreH = h.nombreH AND p.nombreP = h.nombreP
+                   AND p.nombreM = h.nombreM AND p.nombreE = h.nombreE
+               ) AS "categorias"
         FROM PuntoAnclaje pa
         JOIN Hito h
           ON h.nombreH = pa.nombreH AND h.nombreP = pa.nombreP
@@ -82,6 +99,8 @@ def listar_anclajes():
         """,
         binds,
     )
+    for r in rows:
+        r["modeloUrl"] = _modelo_url(r.get("codRecurso3D"))
     return jsonify(rows)
 
 
@@ -89,8 +108,9 @@ def listar_anclajes():
 def buscar_anclajes_cercanos():
     lat = parse_float(request.args.get("lat"), "lat", default=10.5061)
     lon = parse_float(request.args.get("lon"), "lon", default=-66.9146)
-    elev = parse_float(request.args.get("elev"), "elev", default=920.0)
-    radio_busqueda = parse_float(request.args.get("radio"), "radio", default=500000.0)
+    elev = parse_float(request.args.get("elev"), "elev", default=2.0)
+    radio_busqueda = parse_float(request.args.get("radio"), "radio", default=5000.0)
+    ignorar_elev = 1 if request.args.get("ignorarElev") in ("1", "true", "S") else 0
 
     rows = db.query(
         """
@@ -109,16 +129,54 @@ def buscar_anclajes_cercanos():
                pa.nombreM AS "nombreM",
                pa.nombreE AS "nombreE",
                h.estadoOperativo AS "estadoHito",
-               fn_distancia_3d(:lat, :lon, :elev, pa.latitud, pa.longitud, pa.altitud) AS "distanciaM"
+               h.elevacion AS "elevacionHito",
+               h.libreAcceso AS "libreAcceso",
+               (
+                 SELECT LISTAGG(p.nombreC, ', ') WITHIN GROUP (ORDER BY p.nombreC)
+                 FROM Pertenece p
+                 WHERE p.nombreH = h.nombreH AND p.nombreP = h.nombreP
+                   AND p.nombreM = h.nombreM AND p.nombreE = h.nombreE
+               ) AS "categorias",
+               fn_distancia_3d(
+                 :lat,
+                 :lon,
+                 CASE
+                   WHEN :ignorarElev = 1 THEN pa.altitud
+                   WHEN ABS(:elev) > 50 AND pa.altitud <= 50 THEN 1.7
+                   ELSE :elev
+                 END,
+                 pa.latitud,
+                 pa.longitud,
+                 pa.altitud
+               ) AS "distanciaM"
         FROM PuntoAnclaje pa
         JOIN Hito h
           ON h.nombreH = pa.nombreH AND h.nombreP = pa.nombreP
          AND h.nombreM = pa.nombreM AND h.nombreE = pa.nombreE
-        WHERE fn_distancia_3d(:lat, :lon, :elev, pa.latitud, pa.longitud, pa.altitud) <= :radioBusqueda
-        ORDER BY fn_distancia_3d(:lat, :lon, :elev, pa.latitud, pa.longitud, pa.altitud) ASC
+        WHERE fn_distancia_3d(
+                :lat,
+                :lon,
+                CASE
+                  WHEN :ignorarElev = 1 THEN pa.altitud
+                  WHEN ABS(:elev) > 50 AND pa.altitud <= 50 THEN 1.7
+                  ELSE :elev
+                END,
+                pa.latitud,
+                pa.longitud,
+                pa.altitud
+              ) <= :radioBusqueda
+        ORDER BY "distanciaM" ASC, pa.idAnclaje ASC
         """,
-        {"lat": lat, "lon": lon, "elev": elev, "radioBusqueda": radio_busqueda},
+        {
+            "lat": lat,
+            "lon": lon,
+            "elev": elev,
+            "ignorarElev": ignorar_elev,
+            "radioBusqueda": radio_busqueda,
+        },
     )
+    for r in rows:
+        r["modeloUrl"] = _modelo_url(r.get("codRecurso3D"))
     return jsonify(rows)
 
 

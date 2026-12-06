@@ -49,7 +49,7 @@ def listar_todos_actores():
             cond = (
                 "WHERE LOWER(v.docIdentidad) LIKE :q "
                 "OR LOWER(v.nombres || ' ' || v.apellidos) LIKE :q "
-                "OR LOWER(NVL(v.paisOrigen, '')) LIKE :q"
+                "OR LOWER(COALESCE(v.paisOrigen, '')) LIKE :q"
             )
             binds["q"] = f"%{search}%"
         visitantes = db.query(
@@ -147,6 +147,7 @@ def listar_todos_actores():
                    i.denomOf AS "denomOf",
                    i.nivelTerritorial AS "nivelTerritorial",
                    i.decretoAP AS "decretoAP",
+                   i.nomFuncionario AS "nomFuncionario",
                    i.idUsuario AS "idUsuario"
             FROM Institucion i
             {cond}
@@ -860,6 +861,7 @@ def perfil_institucion(rif_i: str):
                denomOf AS "denomOf",
                nivelTerritorial AS "nivelTerritorial",
                decretoAP AS "decretoAP",
+               nomFuncionario AS "nomFuncionario",
                idUsuario AS "idUsuario"
         FROM Institucion
         WHERE rifI = :rif
@@ -876,6 +878,7 @@ def create_institucion_actor(body: dict) -> dict:
     denom = _require_str(body, "denomOf", "denomOf")
     nivel = _require_str(body, "nivelTerritorial", "nivelTerritorial")
     decreto = _require_str(body, "decretoAP", "decretoAP")
+    funcionario = (body.get("nomFuncionario") or "").strip() or "Funcionario Responsable"
     contrasena = _require_str(body, "contrasena", "contrasena")
     hashed_pw = hash_password(contrasena)
 
@@ -890,14 +893,15 @@ def create_institucion_actor(body: dict) -> dict:
 
             cur.execute(
                 """
-                INSERT INTO Institucion (rifI, denomOf, nivelTerritorial, decretoAP, idUsuario)
-                VALUES (:rifI, :denomOf, :nivelTerritorial, :decretoAP, :idUsuario)
+                INSERT INTO Institucion (rifI, denomOf, nivelTerritorial, decretoAP, nomFuncionario, idUsuario)
+                VALUES (:rifI, :denomOf, :nivelTerritorial, :decretoAP, :nomFuncionario, :idUsuario)
                 """,
                 {
                     "rifI": rif_i,
                     "denomOf": denom,
                     "nivelTerritorial": nivel,
                     "decretoAP": decreto,
+                    "nomFuncionario": funcionario,
                     "idUsuario": id_usuario,
                 },
             )
@@ -929,6 +933,7 @@ def actualizar_institucion(rif_i: str):
     denom = _require_str(body, "denomOf", "denomOf")
     nivel = _require_str(body, "nivelTerritorial", "nivelTerritorial")
     decreto = _require_str(body, "decretoAP", "decretoAP")
+    funcionario = (body.get("nomFuncionario") or "").strip()
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
@@ -937,10 +942,17 @@ def actualizar_institucion(rif_i: str):
                 UPDATE Institucion
                    SET denomOf = :denomOf,
                        nivelTerritorial = :nivelTerritorial,
-                       decretoAP = :decretoAP
+                       decretoAP = :decretoAP,
+                       nomFuncionario = COALESCE(:nomFuncionario, nomFuncionario)
                  WHERE rifI = :rifI
                 """,
-                {"rifI": rif_i, "denomOf": denom, "nivelTerritorial": nivel, "decretoAP": decreto},
+                {
+                    "rifI": rif_i,
+                    "denomOf": denom,
+                    "nivelTerritorial": nivel,
+                    "decretoAP": decreto,
+                    "nomFuncionario": funcionario or None,
+                },
             )
             if cur.rowcount == 0:
                 return jsonify({"statusCode": 404, "message": "Institución no encontrada."}), 404

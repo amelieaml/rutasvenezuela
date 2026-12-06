@@ -28,7 +28,7 @@
                </div>
                <div class="rv-hero-actions">
                   <a href="/views/mi-recorrido.html" class="btn btn-ghost-light">Mi recorrido</a>
-                  <a href="/views/reportes-m3.html" class="btn btn-accent">Ver reporte RP-10</a>
+                  <a href="/views/reportes.html" class="btn btn-accent">Ver reportes</a>
                </div>
             </div>
          </section>
@@ -50,7 +50,7 @@
 
          <div class="rv-grid-split-form-left">
             <aside class="rv-card">
-               <h2 class="rv-card-title mb-3" id="ev-form-title">Registrar evaluación (RF-32)</h2>
+               <h2 class="rv-card-title mb-3" id="ev-form-title">Registrar evaluación</h2>
                <div class="rv-alert rv-alert-info" id="ev-actor-banner"></div>
 
                <form id="form-evaluacion" style="display: flex; flex-direction: column; gap: 12px">
@@ -82,11 +82,11 @@
                      <div class="rv-field">
                         <label for="ev-calif">Calificación (1 a 5) *</label>
                         <select id="ev-calif" class="rv-select" required>
-                           <option value="5" selected>5 ★ · Excelente</option>
-                           <option value="4">4 ★ · Muy buena</option>
-                           <option value="3">3 ★ · Aceptable</option>
-                           <option value="2">2 ★ · Regular</option>
-                           <option value="1">1 ★ · Deficiente</option>
+                           <option value="5" selected>5 · Excelente</option>
+                           <option value="4">4 · Muy buena</option>
+                           <option value="3">3 · Aceptable</option>
+                           <option value="2">2 · Regular</option>
+                           <option value="1">1 · Deficiente</option>
                         </select>
                      </div>
                      <div class="rv-field">
@@ -181,7 +181,7 @@
 
                const rutaList = elig.rutas.length ? elig.rutas : rutas;
                document.getElementById("ev-ruta-sel").innerHTML = rutaList
-                  .map((r, i) => `<option value="${i}">${escapeHtml(r.nombreR)} (${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)})${elig.rutas.length ? " ✓" : ""}</option>`)
+                  .map((r, i) => `<option value="${i}">${escapeHtml(r.nombreR)} (${escapeHtml(r.nombreM)}, ${escapeHtml(r.nombreE)})${elig.rutas.length ? " (Completada)" : ""}</option>`)
                   .join("");
                document.getElementById("ev-ruta-hint").textContent = elig.rutas.length
                   ? `Tienes ${elig.rutas.length} ruta(s) completada(s) lista(s) para evaluar.`
@@ -189,7 +189,7 @@
 
                const hitoList = elig.hitos.length ? elig.hitos : hitos;
                document.getElementById("ev-hito-sel").innerHTML = hitoList
-                  .map((h, i) => `<option value="${i}">${escapeHtml(h.nombreH)} (${escapeHtml(h.nombreP)}, ${escapeHtml(h.nombreM)})${elig.hitos.length ? " ✓" : ""}</option>`)
+                  .map((h, i) => `<option value="${i}">${escapeHtml(h.nombreH)} (${escapeHtml(h.nombreP)}, ${escapeHtml(h.nombreM)})${elig.hitos.length ? " (Visitado)" : ""}</option>`)
                   .join("");
                document.getElementById("ev-hito-hint").textContent = elig.hitos.length
                   ? `Tienes ${elig.hitos.length} hito(s) visitado(s) listo(s) para evaluar.`
@@ -228,7 +228,7 @@
                const res = data.resumen || {};
                evaluaciones = data.items || [];
                document.getElementById("ev-kpi-total").textContent = res.total ?? 0;
-               document.getElementById("ev-kpi-cal").textContent = res.promedioCalificacion != null ? `${Number(res.promedioCalificacion).toFixed(2)} ★` : "--";
+               document.getElementById("ev-kpi-cal").textContent = res.promedioCalificacion != null ? `${Number(res.promedioCalificacion).toFixed(2)} / 5` : "--";
                document.getElementById("ev-kpi-seg").textContent = res.promedioSeguridad != null ? `${Number(res.promedioSeguridad).toFixed(2)} / 5` : "--";
 
                if (!evaluaciones.length) {
@@ -248,7 +248,7 @@
                               <span class="badge ${ev.tipoObjetivo === "Ruta" ? "badge-purple" : "badge-coral"}">${escapeHtml(ev.tipoObjetivo)}</span>
                               <strong style="color: var(--brand-deep);">${escapeHtml(ev.objetivo)}</strong>
                            </div>
-                           <span class="badge badge-emerald">✓ Verificada</span>
+                           <span class="badge badge-emerald">${rvIcon("check", 12)} Verificada</span>
                         </div>
                         <div class="flex-row mt-2" style="font-size: 0.85rem;">
                            <span style="color: var(--gold); font-weight: 700;">${renderStars(ev.calificacion)} (${ev.calificacion}/5)</span>
@@ -290,7 +290,7 @@
 
          function resetEvalForm() {
             editCodResena = null;
-            document.getElementById("ev-form-title").textContent = "Registrar evaluación (RF-32)";
+            document.getElementById("ev-form-title").textContent = "Registrar evaluación";
             document.getElementById("wrap-ev-objetivo-tipo").style.display = "flex";
             syncTipoObjetivo();
             document.getElementById("ev-calif").value = "5";
