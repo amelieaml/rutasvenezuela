@@ -4,26 +4,39 @@ const DEFAULT_ACTORS = [
    {
       key: "vis-1",
       role: "Visitante",
-      label: "Juan González · Visitante",
+      label: "Camila Mendoza · Visitante",
       idUsuario: 1,
-      docIdentidadVis: "V-20111222",
+      docIdentidadVis: "V-28111222",
    },
    {
-      key: "guia-2",
+      key: "guia-5",
       role: "Guia",
-      label: "Guía Certificado (LIC-001)",
-      idUsuario: 2,
-      codLicencia: "LIC-001",
-      nroRegistro: "REG-001",
+      label: "Guía LIC-101 (RTN-1001)",
+      idUsuario: 5,
+      codLicencia: "LIC-101",
+      nroRegistro: "RTN-1001",
    },
    {
-      key: "inst-3",
-      role: "Institucion",
-      label: "Institución Turística",
-      idUsuario: 3,
-      rifI: "G-20000001-1",
+      key: "com-8",
+      role: "Comercio",
+      label: "Cafe Patrimonial El Centro C.A. · Comercio",
+      idUsuario: 8,
+      rifJ: "J-30123456-7",
    },
-   { key: "com-4", role: "Comercio", label: "Comercio Aliado", idUsuario: 4 },
+   {
+      key: "inst-11",
+      role: "Institucion",
+      label: "Instituto del Patrimonio Cultural · Institución",
+      idUsuario: 11,
+      rifI: "G-20000111-1",
+   },
+   {
+      key: "com-4",
+      role: "Comercio",
+      label: "Comercio Aliado",
+      idUsuario: 4,
+      rifJ: "J-30000001-1",
+   },
 ];
 
 const NAV_ITEMS = [
@@ -32,14 +45,14 @@ const NAV_ITEMS = [
       key: "explorar-hitos",
       label: "Explorar hitos",
       href: "/views/explorar-hitos.html",
-      roles: ["Visitante", "Guia"],
+      roles: ["Visitante", "Guia", "Comercio"],
       group: "Exploración",
    },
    {
       key: "explorar",
       label: "Explorar rutas",
       href: "/views/explorar-rutas.html",
-      roles: ["Visitante", "Guia"],
+      roles: ["Visitante", "Guia", "Comercio"],
       group: "Exploración",
    },
    {
@@ -69,6 +82,41 @@ const NAV_ITEMS = [
       href: "/views/visor-ra.html",
       roles: ["Visitante", "Guia", "Institucion"],
       group: "Exploración",
+   },
+   {
+      key: "directorio-guias",
+      label: "Directorio de guías",
+      href: "/views/directorio-guias.html",
+      roles: ["*"],
+      group: "Servicios",
+   },
+   {
+      key: "experiencias",
+      label: "Experiencias y promos",
+      href: "/views/experiencias.html",
+      roles: ["*"],
+      group: "Servicios",
+   },
+   {
+      key: "credenciales",
+      label: "Credenciales digitales",
+      href: "/views/credenciales.html",
+      roles: ["*"],
+      group: "Servicios",
+   },
+   {
+      key: "evaluaciones",
+      label: "Evaluaciones",
+      href: "/views/evaluar-recorrido.html",
+      roles: ["*"],
+      group: "Servicios",
+   },
+   {
+      key: "perfil-actores",
+      label: "Perfiles e insignias",
+      href: "/views/perfil-actores.html",
+      roles: ["*"],
+      group: "Servicios",
    },
    {
       key: "reportar",
@@ -125,10 +173,11 @@ const NAV_ITEMS = [
       group: "Administración",
    },
    {
-      key: "reportes-m1",
+      key: "reportes",
       label: "Reportes",
-      href: "/views/reportes-m1.html",
-      roles: ["Institucion"],
+      href: "/views/reportes.html",
+      roles: ["Institucion", "Comercio", "Guia"],
+      group: "Reportes",
    },
 ];
 
@@ -206,7 +255,13 @@ function getActiveActor() {
       const saved = localStorage.getItem("rv_actor");
       if (saved) return JSON.parse(saved);
    } catch (_) {}
-   return DEFAULT_ACTORS[0];
+   return {
+      key: "guest",
+      role: "Visitante",
+      label: "Invitado",
+      idUsuario: 1,
+      docIdentidadVis: "V-28111222",
+   };
 }
 
 function setActiveActor(actor) {
@@ -236,9 +291,16 @@ function rvIcon(name, size = 14) {
       up: '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
       down: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
       close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+      edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/>',
+      wrench: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/>',
+      alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+      lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/>',
+      starOutline: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
    };
    const body = icons[name] || "";
-   return `<svg class="rv-svg-icon" style="width:${size}px;height:${size}px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+   return `<svg class="rv-svg-icon" style="width:${size}px;height:${size}px;display:inline-block;vertical-align:-2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
 function routeDetailUrl(r) {
@@ -281,7 +343,7 @@ async function apiFetch(url, options = {}) {
    if (!isFormData && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json";
    }
-   const config = { ...options, headers };
+   const config = { credentials: "same-origin", ...options, headers };
    const res = await fetch(url, config);
    const data = await res.json().catch(() => ({}));
    if (!res.ok) {
@@ -293,7 +355,7 @@ async function apiFetch(url, options = {}) {
 
 function badgeEstadoOperativo(estado) {
    const e = (estado || "").toLowerCase();
-   if (["operativa", "operativo", "activa", "resuelto", "s"].includes(e)) {
+   if (["operativa", "operativo", "activa", "resuelto", "s", "canjeado", "disponible"].includes(e)) {
       return `<span class="badge badge-emerald">${escapeHtml(estado)}</span>`;
    }
    if (
@@ -302,6 +364,7 @@ function badgeEstadoOperativo(estado) {
          "cierre parcial",
          "en mantenimiento",
          "en restauracion",
+         "emitido",
       ].includes(e)
    ) {
       return `<span class="badge badge-amber">${escapeHtml(estado)}</span>`;
@@ -326,12 +389,60 @@ function badgeSeveridad(s) {
    return '<span class="badge badge-crimson">Crítico</span>';
 }
 
+function badgeEstadoCredencial(estado) {
+   const e = (estado || "").toLowerCase();
+   if (["canjeada", "canjeado"].includes(e)) {
+      return `<span class="badge badge-emerald">${escapeHtml(estado)}</span>`;
+   }
+   if (["emitida", "emitido"].includes(e)) {
+      return `<span class="badge badge-purple">${escapeHtml(estado)}</span>`;
+   }
+   if (["vencida", "vencido"].includes(e)) {
+      return `<span class="badge badge-amber">${escapeHtml(estado)}</span>`;
+   }
+   return `<span class="badge badge-crimson">${escapeHtml(estado)}</span>`;
+}
+
+function renderStars(val) {
+   const n = Math.max(0, Math.min(5, Math.round(Number(val) || 0)));
+   return `<span style="display:inline-flex; gap:2px; align-items:center; color:#d99b26;" aria-label="${n} de 5">${rvIcon("star", 13).repeat(n)}${rvIcon("starOutline", 13).repeat(5 - n)}</span>`;
+}
+
 async function renderLayout(activeKey, onActorChange) {
    ensureFavicon();
+   let isAuthenticated = false;
+   try {
+      const me = await apiFetch("/api/auth/me");
+      if (me && me.authenticated && me.actor) {
+         isAuthenticated = true;
+         setActiveActor(me.actor);
+      } else {
+         localStorage.removeItem("rv_actor");
+      }
+   } catch (_) {}
+
    const currentActor = getActiveActor();
    const items = navItemsForActor(currentActor);
    const roleLabel = (currentActor && currentActor.role) || "Usuario";
    const actorLabel = (currentActor && currentActor.label) || "Sesión activa";
+
+   const authControlsHtml = isAuthenticated
+      ? `
+          <div class="rv-actor-box" title="${escapeHtml(actorLabel)}">
+            <span class="rv-actor-name">${escapeHtml(actorLabel)}</span>
+            <span class="rv-actor-role">${escapeHtml(roleLabel)} · Sesión activa</span>
+          </div>
+          <a href="/views/perfil-actores.html" class="btn btn-secondary btn-sm">Mi perfil</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="rv-logout-btn">Cerrar sesión</button>
+        `
+      : `
+          <div class="rv-actor-box">
+            <span class="rv-actor-name" style="color:var(--ink-muted);">Sin sesión abierta</span>
+            <span class="rv-actor-role">Modo visitante invitado</span>
+          </div>
+          <a href="/views/login.html" class="btn btn-primary btn-sm">Iniciar sesión</a>
+          <a href="/views/registro.html" class="btn btn-secondary btn-sm">Registrarse</a>
+        `;
 
    const navHtml = `
     <header class="rv-navbar">
@@ -349,22 +460,14 @@ async function renderLayout(activeKey, onActorChange) {
         <nav class="rv-nav-links">
           ${renderNavLinks(items, activeKey)}
         </nav>
-        <div class="rv-nav-right">
+      </div>
+      <div class="rv-nav-subbar">
+        <div class="rv-nav-subbar-inner">
           <div class="rv-db-pill" id="rv-db-pill" title="Estado de la plataforma">
             <span class="rv-dot" id="rv-db-dot"></span>
             <span id="rv-db-label">Conectando...</span>
           </div>
-          <div class="rv-actor-box" title="${escapeHtml(actorLabel)}">
-            <span class="rv-actor-name">${escapeHtml(actorLabel)}</span>
-            <span class="rv-actor-role">${escapeHtml(roleLabel)}</span>
-          </div>
-          <select class="rv-actor-select" id="rv-actor-select" title="Cambiar perfil activo">
-            ${DEFAULT_ACTORS.map(
-               (a) =>
-                  `<option value="${a.key}" ${a.key === currentActor.key ? "selected" : ""}>${a.label}</option>`,
-            ).join("")}
-          </select>
-          <button type="button" class="btn btn-secondary btn-sm" id="rv-logout-btn">Salir</button>
+          ${authControlsHtml}
         </div>
       </div>
     </header>
@@ -372,6 +475,11 @@ async function renderLayout(activeKey, onActorChange) {
 
    const host = document.getElementById("rv-navbar-host");
    if (host) host.innerHTML = navHtml;
+
+   const heroLoginBtn = document.getElementById("hero-login-btn");
+   if (heroLoginBtn && isAuthenticated) {
+      heroLoginBtn.style.display = "none";
+   }
 
    document.querySelectorAll(".rv-nav-dd-btn").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
@@ -393,23 +501,12 @@ async function renderLayout(activeKey, onActorChange) {
 
    const logout = document.getElementById("rv-logout-btn");
    if (logout) {
-      logout.addEventListener("click", () => {
+      logout.addEventListener("click", async () => {
+         try {
+            await apiFetch("/api/auth/logout", { method: "POST" });
+         } catch (_) {}
          localStorage.removeItem("rv_actor");
          window.location.href = "/index.html";
-      });
-   }
-
-   const select = document.getElementById("rv-actor-select");
-   if (select) {
-      select.addEventListener("change", () => {
-         if (select.dataset.synced === "1") return; // lo maneja syncRealActors
-         const chosen =
-            DEFAULT_ACTORS.find((a) => a.key === select.value) ||
-            DEFAULT_ACTORS[0];
-         setActiveActor(chosen);
-         showToast(`Sesión activa: ${chosen.label}`, "info");
-         if (typeof onActorChange === "function") onActorChange(chosen);
-         window.location.reload();
       });
    }
 
@@ -420,7 +517,6 @@ async function renderLayout(activeKey, onActorChange) {
       if (health.connected) {
          if (dot) dot.classList.add("online");
          if (label) label.textContent = "En línea";
-         syncRealActors();
       } else {
          if (dot) dot.classList.add("offline");
          if (label) label.textContent = "Sin conexión";
@@ -451,10 +547,19 @@ async function syncRealActors() {
          list.push({
             key: `guia-${g.idUsuario}`,
             role: "Guia",
-            label: `Guía ${g.codLicencia}`,
+            label: `Guía ${g.codLicencia} (${g.zona || ""})`,
             idUsuario: g.idUsuario,
             codLicencia: g.codLicencia,
             nroRegistro: g.nroRegistro,
+         }),
+      );
+      (actores.comercios || []).forEach((c) =>
+         list.push({
+            key: `com-${c.idUsuario}`,
+            role: "Comercio",
+            label: `${c.razonSocial} · Comercio`,
+            idUsuario: c.idUsuario,
+            rifJ: c.rifJ,
          }),
       );
       (actores.instituciones || []).forEach((i) =>
@@ -468,9 +573,9 @@ async function syncRealActors() {
       );
       (actores.otros || []).forEach((o) =>
          list.push({
-            key: `com-${o.idUsuario}`,
-            role: "Comercio",
-            label: `Comercio Aliado (#${o.idUsuario})`,
+            key: `usr-${o.idUsuario}`,
+            role: "Visitante",
+            label: `Usuario (#${o.idUsuario})`,
             idUsuario: o.idUsuario,
          }),
       );

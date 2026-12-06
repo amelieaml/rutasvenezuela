@@ -8,6 +8,7 @@ from backend.validation import InvalidPayload
 load_dotenv()
 
 app = Flask(__name__, static_folder="public", static_url_path="")
+app.secret_key = os.getenv("FLASK_SECRET_KEY", "rutasvenezuela-dev-secret-key-2026")
 
 for bp in ALL_BLUEPRINTS:
     app.register_blueprint(bp)
@@ -44,5 +45,5 @@ def handle_invalid_payload(err: InvalidPayload):
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "3000"))
-    print(f"\nRutasVenezuela (Modulo 2 - Flask) corriendo en: http://localhost:{port}\n")
+    print(f"\nRutasVenezuela (M1 + M2 + M3 - Flask) corriendo en: http://localhost:{port}\n")
     app.run(host="127.0.0.1", port=port, debug=True)

@@ -161,10 +161,13 @@ def get_guias():
         """
         SELECT codLicencia AS "codLicencia",
                nroRegistro AS "nroRegistro",
+               acreditacion AS "acreditacion",
+               anosTrayectoria AS "anosTrayectoria",
                tarifa AS "tarifa",
+               zona AS "zona",
                idUsuario AS "idUsuario"
         FROM Guia
-        ORDER BY codLicencia
+        ORDER BY codLicencia, nroRegistro
         """
     )
     return jsonify(rows)
@@ -185,9 +188,22 @@ def get_actores():
         """
         SELECT codLicencia AS "codLicencia",
                nroRegistro AS "nroRegistro",
+               acreditacion AS "acreditacion",
+               anosTrayectoria AS "anosTrayectoria",
                tarifa AS "tarifa",
+               zona AS "zona",
                idUsuario AS "idUsuario"
         FROM Guia
+        ORDER BY idUsuario
+        """
+    )
+    comercios = db.query(
+        """
+        SELECT rifJ AS "rifJ",
+               razonSocial AS "razonSocial",
+               categoria AS "categoria",
+               idUsuario AS "idUsuario"
+        FROM Comercio
         ORDER BY idUsuario
         """
     )
@@ -195,19 +211,45 @@ def get_actores():
         """
         SELECT rifI AS "rifI",
                denomOf AS "denomOf",
+               nivelTerritorial AS "nivelTerritorial",
+               nomFuncionario AS "nomFuncionario",
                idUsuario AS "idUsuario"
         FROM Institucion
         ORDER BY idUsuario
         """
     )
+    comercios = []
+    try:
+        comercios = db.query(
+            """
+            SELECT rifJ AS "rifJ",
+                   razonSocial AS "razonSocial",
+                   categoria AS "categoria",
+                   idUsuario AS "idUsuario"
+            FROM Comercio
+            ORDER BY idUsuario
+            """
+        )
+    except Exception:
+        pass
     otros = db.query(
         """
         SELECT u.id AS "idUsuario"
         FROM Usuario u
         WHERE NOT EXISTS (SELECT 1 FROM Visitante v WHERE v.idUsuario = u.id)
           AND NOT EXISTS (SELECT 1 FROM Guia g WHERE g.idUsuario = u.id)
+          AND NOT EXISTS (SELECT 1 FROM Comercio c WHERE c.idUsuario = u.id)
           AND NOT EXISTS (SELECT 1 FROM Institucion i WHERE i.idUsuario = u.id)
+          AND NOT EXISTS (SELECT 1 FROM Comercio c WHERE c.idUsuario = u.id)
         ORDER BY u.id
         """
     )
-    return jsonify({"visitantes": visitantes, "guias": guias, "instituciones": instituciones, "otros": otros})
+    return jsonify(
+        {
+            "visitantes": visitantes,
+            "guias": guias,
+            "instituciones": instituciones,
+            "comercios": comercios,
+            "otros": otros,
+        }
+    )

@@ -66,11 +66,9 @@
 
       <script src="/assets/js/app.js"></script>
       <script>
-         let completedSteps = 0;
-
          async function loadRecorridos() {
             const actor = getActiveActor();
-            const doc = actor.docIdentidadVis || "V-20111222";
+            const doc = actor.docIdentidadVis || "V-28111222";
             try {
                const data = await apiFetch(
                   "/api/recorridos?docIdentidadVis=" + encodeURIComponent(doc),
@@ -126,7 +124,6 @@
                            }),
                         });
                         showToast(res.message, "success");
-                        completedSteps = 0;
                         await loadRecorridos();
                      } catch (err) {
                         showToast(err.message, "error");
@@ -138,6 +135,8 @@
 
             const rec = det.recorrido;
             const hitos = det.hitos || [];
+            const visitedCount = hitos.filter((h) => h.visitado === "S").length;
+            const nextHito = hitos.find((h) => h.visitado !== "S");
             card.innerHTML = `
         <div class="rv-card-header">
           <div>
@@ -146,14 +145,16 @@
             <div style="font-size:0.86rem; color:var(--ink-muted);">Iniciado el ${escapeHtml(rec.fechaInicio)} · ${escapeHtml(rec.nombreM)}, ${escapeHtml(rec.nombreE)}</div>
           </div>
           <div class="flex-row">
-            <button class="btn btn-secondary btn-sm" id="btn-paso-hito">Registrar paso por hito (${Math.min(completedSteps + 1, hitos.length)}/${hitos.length})</button>
+            <button class="btn btn-secondary btn-sm" id="btn-paso-hito" ${!nextHito ? "disabled" : ""}>
+              ${nextHito ? `Registrar paso: ${escapeHtml(nextHito.nombreH)} (${visitedCount + 1}/${hitos.length})` : `Todos visitados (${visitedCount}/${hitos.length})`}
+            </button>
             <button class="btn btn-accent btn-sm" id="btn-finalizar">Finalizar recorrido</button>
           </div>
         </div>
         <div class="rv-grid-3 mt-3">
           ${hitos
-             .map((h, idx) => {
-                const done = idx < completedSteps;
+             .map((h) => {
+                const done = h.visitado === "S";
                 return `
               <div style="padding:12px 14px; border-radius:12px; border:1px solid ${done ? "var(--emerald)" : "var(--border)"}; background:${done ? "var(--emerald-soft)" : "#fff"};">
                 <div class="flex-row" style="justify-content:space-between;">
@@ -162,6 +163,7 @@
                 </div>
                 <strong class="mt-2" style="display:block;">${escapeHtml(h.nombreH)}</strong>
                 <small style="color:var(--ink-muted);">Parroquia ${escapeHtml(h.nombreP)}</small>
+                ${!done ? `<div class="mt-2"><button class="btn btn-secondary btn-sm" onclick="registrarPasoDirecto(${rec.idR}, '${escapeHtml(h.nombreH).replace(/'/g, "\\'")}', '${escapeHtml(h.nombreP).replace(/'/g, "\\'")}', '${escapeHtml(h.nombreMH).replace(/'/g, "\\'")}', '${escapeHtml(h.nombreEH).replace(/'/g, "\\'")}')">Marcar visita</button></div>` : `<div class="mt-2"><a class="btn btn-secondary btn-sm" href="/views/evaluar-recorrido.html?tipo=Hito&nombreH=${encodeURIComponent(h.nombreH)}&nombreP=${encodeURIComponent(h.nombreP)}&nombreMH=${encodeURIComponent(h.nombreMH)}&nombreEH=${encodeURIComponent(h.nombreEH)}">Evaluar hito</a></div>`}
               </div>
             `;
              })
@@ -169,15 +171,15 @@
         </div>
       `;
 
-            document.getElementById("btn-paso-hito").onclick = () => {
-               if (completedSteps < hitos.length) {
-                  completedSteps += 1;
-                  showToast(
-                     `Paso registrado en ${hitos[completedSteps - 1].nombreH}`,
-                     "success",
-                  );
-                  renderActivo(det, doc);
-               }
+            document.getElementById("btn-paso-hito").onclick = async () => {
+               if (!nextHito) return;
+               await window.registrarPasoDirecto(
+                  rec.idR,
+                  nextHito.nombreH,
+                  nextHito.nombreP,
+                  nextHito.nombreMH,
+                  nextHito.nombreEH,
+               );
             };
 
             document.getElementById("btn-finalizar").onclick = async () => {
@@ -187,7 +189,6 @@
                      { method: "PATCH" },
                   );
                   showToast(res.message, "success");
-                  completedSteps = 0;
                   await loadRecorridos();
                } catch (err) {
                   showToast(err.message, "error");
@@ -262,13 +263,26 @@
           <td>${r.completado === "S" ? '<span class="badge badge-emerald">Completado</span>' : '<span class="badge badge-amber">En curso</span>'}</td>
           <td class="flex-row">
             <a class="btn btn-secondary btn-sm" href="${routeDetailUrl(r)}">Ver ruta</a>
-            ${r.completado === "N" ? `<button class="btn btn-primary btn-sm" onclick="completarDirecto(${r.idR})">Completar</button>` : ""}
+            ${r.completado === "N" ? `<button class="btn btn-primary btn-sm" onclick="completarDirecto(${r.idR})">Completar</button>` : `<a class="btn btn-primary btn-sm" href="/views/evaluar-recorrido.html?tipo=Ruta&nombreR=${encodeURIComponent(r.nombreR)}&nombreM=${encodeURIComponent(r.nombreM)}&nombreE=${encodeURIComponent(r.nombreE)}">Evaluar</a>`}
           </td>
         </tr>
       `,
                )
                .join("");
          }
+
+         window.registrarPasoDirecto = async (idR, nombreH, nombreP, nombreMH, nombreEH) => {
+            try {
+               const res = await apiFetch("/api/recorridos/paso", {
+                  method: "POST",
+                  body: JSON.stringify({ idR, nombreH, nombreP, nombreMH, nombreEH }),
+               });
+               showToast(res.message, "success");
+               await loadRecorridos();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
 
          window.completarDirecto = async (idR) => {
             try {

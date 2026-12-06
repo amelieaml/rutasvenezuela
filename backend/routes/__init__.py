@@ -6,7 +6,12 @@ from .recorridos import bp as recorridos_bp
 from .territorio import bp as territorio_bp
 from .hitos import bp as hitos_bp
 from .anclajes import bp as anclajes_bp
-from .reportes_m1 import bp as reportes_m1_bp
+from .actores import bp as actores_bp
+from .experiencias import bp as experiencias_bp
+from .credenciales import bp as credenciales_bp
+from .evaluaciones import bp as evaluaciones_bp
+from .auth import bp as auth_bp
+from .jasper_reports import bp as jasper_reports_bp, reportes_bp
 
 ALL_BLUEPRINTS = [
     catalogos_bp,
@@ -17,5 +22,11 @@ ALL_BLUEPRINTS = [
     territorio_bp,
     hitos_bp,
     anclajes_bp,
-    reportes_m1_bp,
+    actores_bp,
+    experiencias_bp,
+    credenciales_bp,
+    evaluaciones_bp,
+    auth_bp,
+    jasper_reports_bp,
+    reportes_bp,
 ]

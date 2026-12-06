@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Credenciales digitales de acceso · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
+
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Servicios</span> <span>/</span>
+            <span>Credenciales digitales</span>
+         </div>
+
+         <section class="rv-hero">
+            <div class="rv-hero-row">
+               <div>
+                  <h1>Credenciales digitales de acceso</h1>
+                  <p>
+                     Emite pases digitales vinculados a visitantes, hitos, guías y comercios aliados,
+                     valida su autenticidad y realiza el canje único dentro del horario autorizado.
+                  </p>
+               </div>
+               <div class="rv-hero-actions">
+                  <a href="/views/directorio-guias.html" class="btn btn-ghost-light">Buscar guía</a>
+                  <a href="/views/reportes-m3.html" class="btn btn-accent">Ver reporte RP-08</a>
+               </div>
+            </div>
+         </section>
+
+         <section class="rv-grid-3 mb-3">
+            <div class="rv-stat-card">
+               <div class="rv-stat-value" id="kpi-emitidas">0</div>
+               <div class="rv-stat-label">Credenciales emitidas</div>
+            </div>
+            <div class="rv-stat-card">
+               <div class="rv-stat-value" id="kpi-canjeadas">0</div>
+               <div class="rv-stat-label">Credenciales canjeadas</div>
+            </div>
+            <div class="rv-stat-card">
+               <div class="rv-stat-value" id="kpi-monto">Bs. 0.00</div>
+               <div class="rv-stat-label">Monto acumulado en pases</div>
+            </div>
+         </section>
+
+         <section class="rv-card mb-3">
+            <div class="rv-card-header">
+               <div>
+                  <h2 class="rv-card-title">Validador de autenticidad y horario</h2>
+                  <p style="font-size: 0.84rem; color: var(--ink-muted)">
+                     Verifica el código digital antes de autorizar el ingreso o servicio.
+                  </p>
+               </div>
+            </div>
+            <form id="form-validar-cred" class="rv-inline-group" style="max-width: 560px">
+               <input id="val-cod-cred" class="rv-input mono" placeholder="Ej. CRED-261205120000" required />
+               <button type="submit" class="btn btn-primary">Validar credencial</button>
+            </form>
+            <div id="val-cred-res" class="mt-3"></div>
+         </section>
+
+         <div class="rv-grid-split">
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <h2 class="rv-card-title">Credenciales registradas</h2>
+                  <div class="flex-row">
+                     <input id="c-search" class="rv-input" style="max-width: 220px" placeholder="Buscar código o visitante..." />
+                     <select id="c-filter-estado" class="rv-select" style="max-width: 170px">
+                        <option value="">Todos los estados</option>
+                        <option value="emitido">Emitida</option>
+                        <option value="canjeado">Canjeada</option>
+                        <option value="cancelado">Cancelada</option>
+                        <option value="vencida">Vencida</option>
+                     </select>
+                  </div>
+               </div>
+               <div class="rv-table-wrap">
+                  <table class="rv-table">
+                     <thead>
+                        <tr>
+                           <th>Código</th>
+                           <th>Visitante</th>
+                           <th>Hito / Validador</th>
+                           <th>Fecha y hora</th>
+                           <th>Monto / Pers.</th>
+                           <th>Estado</th>
+                           <th style="width: 195px">Acciones</th>
+                        </tr>
+                     </thead>
+                     <tbody id="cred-tbody">
+                        <tr><td colspan="7" class="empty-state">Cargando credenciales...</td></tr>
+                     </tbody>
+                  </table>
+               </div>
+            </section>
+
+            <aside class="rv-card">
+               <h2 class="rv-card-title mb-3">Emitir credencial</h2>
+               <form id="form-emitir-cred" style="display: flex; flex-direction: column; gap: 11px">
+                  <div class="rv-field">
+                     <label for="ec-visitante">Visitante *</label>
+                     <select id="ec-visitante" class="rv-select" required></select>
+                  </div>
+
+                  <div class="rv-field">
+                     <label>Validador *</label>
+                     <div class="flex-row">
+                        <label style="cursor: pointer; font-size: 0.86rem">
+                           <input type="radio" name="tipoValidador" value="comercio" checked /> Comercio aliado
+                        </label>
+                        <label style="cursor: pointer; font-size: 0.86rem; margin-left: 10px">
+                           <input type="radio" name="tipoValidador" value="guia" /> Guía turístico
+                        </label>
+                     </div>
+                  </div>
+
+                  <div class="rv-field" id="wrap-val-comercio">
+                     <label for="ec-comercio">Comercio *</label>
+                     <select id="ec-comercio" class="rv-select"></select>
+                  </div>
+
+                  <div class="rv-field" id="wrap-val-guia" style="display: none">
+                     <label for="ec-guia">Guía *</label>
+                     <select id="ec-guia" class="rv-select"></select>
+                  </div>
+
+                  <div class="rv-field">
+                     <label for="ec-hito">Hito de acceso (opcional)</label>
+                     <select id="ec-hito" class="rv-select"></select>
+                     <small>Si el hito tiene horario restringido, el canje exige estar dentro de su franja.</small>
+                  </div>
+
+                  <div class="rv-cols-2">
+                     <div class="rv-field">
+                        <label for="ec-fecha">Fecha visita *</label>
+                        <input type="date" id="ec-fecha" class="rv-input" required />
+                     </div>
+                     <div class="rv-field">
+                        <label for="ec-hora">Hora (HH:MM) *</label>
+                        <input id="ec-hora" class="rv-input mono" value="10:00" pattern="^([01][0-9]|2[0-3]):[0-5][0-9]$" required />
+                     </div>
+                  </div>
+
+                  <div class="rv-cols-2">
+                     <div class="rv-field">
+                        <label for="ec-monto">Monto (Bs.) *</label>
+                        <input type="number" step="0.01" min="0" id="ec-monto" class="rv-input" value="25.00" required />
+                     </div>
+                     <div class="rv-field">
+                        <label for="ec-benef">Beneficiarios *</label>
+                        <input type="number" min="1" id="ec-benef" class="rv-input" value="1" required />
+                     </div>
+                  </div>
+
+                  <div class="rv-field">
+                     <label for="ec-codigo">Código (opcional)</label>
+                     <input id="ec-codigo" class="rv-input mono" placeholder="Automático si se deja vacío" />
+                  </div>
+
+                  <div class="flex-row mt-2" style="justify-content: flex-end">
+                     <button type="reset" class="btn btn-secondary">Limpiar</button>
+                     <button type="submit" class="btn btn-primary">Emitir credencial</button>
+                  </div>
+               </form>
+            </aside>
+         </div>
+      </main>
+
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let hitosList = [];
+         let guiasList = [];
+         let comerciosList = [];
+
+         function syncValidatorType() {
+            const val = document.querySelector('input[name="tipoValidador"]:checked').value;
+            document.getElementById("wrap-val-comercio").style.display = val === "comercio" ? "flex" : "none";
+            document.getElementById("wrap-val-guia").style.display = val === "guia" ? "flex" : "none";
+         }
+
+         document.querySelectorAll('input[name="tipoValidador"]').forEach((r) => {
+            r.addEventListener("change", syncValidatorType);
+         });
+
+         async function loadCatalogos() {
+            try {
+               const [actores, hitos] = await Promise.all([
+                  apiFetch("/api/actores"),
+                  apiFetch("/api/catalogos/hitos"),
+               ]);
+               hitosList = hitos;
+               guiasList = actores.guias || [];
+               comerciosList = actores.comercios || [];
+               const vis = actores.visitantes || [];
+               const active = getActiveActor();
+
+               document.getElementById("ec-visitante").innerHTML = vis.length
+                  ? vis.map((v) => `<option value="${escapeHtml(v.docIdentidad)}" ${v.docIdentidad === active.docIdentidadVis ? "selected" : ""}>${escapeHtml(v.nombres)} ${escapeHtml(v.apellidos)} (${escapeHtml(v.docIdentidad)})</option>`).join("")
+                  : '<option value="">Sin visitantes registrados</option>';
+
+               document.getElementById("ec-comercio").innerHTML = comerciosList.length
+                  ? comerciosList.map((c) => `<option value="${escapeHtml(c.rifJ)}">${escapeHtml(c.razonSocial)} (${escapeHtml(c.rifJ)})</option>`).join("")
+                  : '<option value="">Sin comercios registrados</option>';
+
+               document.getElementById("ec-guia").innerHTML = guiasList.length
+                  ? guiasList.map((g, i) => `<option value="${i}">${escapeHtml(g.codLicencia)} (${escapeHtml(g.nroRegistro)}) · Bs. ${Number(g.tarifa).toFixed(2)}</option>`).join("")
+                  : '<option value="">Sin guías registrados</option>';
+
+               document.getElementById("ec-hito").innerHTML =
+                  '<option value="">Sin hito específico (servicio general)</option>' +
+                  hitosList.map((h, i) => `<option value="${i}">${escapeHtml(h.nombreH)} (${escapeHtml(h.nombreP)}, ${escapeHtml(h.nombreM)})</option>`).join("");
+
+               const qLic = qs("codLicencia");
+               const qReg = qs("nroRegistro");
+               const qTarifa = qs("tarifa");
+               if (qLic && qReg) {
+                  const guiaRadio = document.querySelector('input[name="tipoValidador"][value="guia"]');
+                  if (guiaRadio) {
+                     guiaRadio.checked = true;
+                     syncValidatorType();
+                  }
+                  const idx = guiasList.findIndex((g) => g.codLicencia === qLic && g.nroRegistro === qReg);
+                  if (idx >= 0) document.getElementById("ec-guia").value = String(idx);
+                  if (qTarifa) document.getElementById("ec-monto").value = qTarifa;
+               }
+            } catch (_) {}
+         }
+
+         async function loadCredenciales() {
+            const params = new URLSearchParams();
+            const q = document.getElementById("c-search").value.trim();
+            const est = document.getElementById("c-filter-estado").value;
+            if (q) params.set("search", q);
+            if (est) params.set("estado", est);
+
+            const tbody = document.getElementById("cred-tbody");
+            try {
+               const rows = await apiFetch("/api/credenciales?" + params.toString());
+               if (!q && !est) {
+                  document.getElementById("kpi-emitidas").textContent = rows.filter((r) => (r.estado || "").toLowerCase().startsWith("emit")).length;
+                  document.getElementById("kpi-canjeadas").textContent = rows.filter((r) => (r.estado || "").toLowerCase().startsWith("canj")).length;
+                  const sum = rows.reduce((acc, r) => acc + Number(r.monto || 0), 0);
+                  document.getElementById("kpi-monto").textContent = `Bs. ${sum.toFixed(2)}`;
+               }
+
+               if (!rows.length) {
+                  tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay credenciales registradas.</td></tr>';
+                  return;
+               }
+               tbody.innerHTML = rows.map((c) => {
+                  const esEmitida = (c.estado || "").toLowerCase().startsWith("emit");
+                  return `
+                     <tr>
+                        <td class="mono"><strong>${escapeHtml(c.codCredencial)}</strong></td>
+                        <td>
+                           <strong>${escapeHtml(c.nombreVisitante)}</strong>
+                           <div class="mono" style="font-size:0.76rem; color:var(--ink-muted);">${escapeHtml(c.docIdentidad)}</div>
+                        </td>
+                        <td>
+                           <div>${escapeHtml(c.nombreH || "Servicio general")}</div>
+                           <small style="color:var(--ink-muted);">${escapeHtml(c.validador || "--")}</small>
+                        </td>
+                        <td class="mono" style="font-size:0.8rem;">${escapeHtml(c.fecha)}<br/>${escapeHtml(c.hora)}</td>
+                        <td>
+                           <strong>Bs. ${Number(c.monto).toFixed(2)}</strong>
+                           <div style="font-size:0.76rem; color:var(--ink-muted);">${c.cantBeneficiarios} pers.</div>
+                        </td>
+                        <td>${badgeEstadoCredencial(c.estadoEfectivo || c.estado)}</td>
+                        <td>
+                           <div class="rv-actions-cell">
+                              <button type="button" class="btn btn-secondary btn-sm" onclick="validarRapido('${escapeHtml(c.codCredencial)}')">Validar</button>
+                              ${esEmitida ? `<button type="button" class="btn btn-primary btn-sm" onclick="canjearCred('${escapeHtml(c.codCredencial)}')">Canjear</button>` : ""}
+                              ${esEmitida ? `<button type="button" class="btn btn-danger btn-sm" onclick="cancelarCred('${escapeHtml(c.codCredencial)}')">Cancelar</button>` : ""}
+                           </div>
+                        </td>
+                     </tr>
+                  `;
+               }).join("");
+            } catch (err) {
+               tbody.innerHTML = `<tr><td colspan="7" class="empty-state">${escapeHtml(err.message)}</td></tr>`;
+            }
+         }
+
+         window.validarRapido = async (cod) => {
+            document.getElementById("val-cod-cred").value = cod;
+            await ejecutarValidacion(cod);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+         };
+
+         async function ejecutarValidacion(cod) {
+            const box = document.getElementById("val-cred-res");
+            try {
+               const res = await apiFetch(`/api/credenciales/validar/${encodeURIComponent(cod)}`);
+               const esEmitida = (res.estado || "").toLowerCase().startsWith("emit");
+               box.innerHTML = `
+                  <div class="rv-alert ${res.horarioValido ? "rv-alert-info" : "rv-alert-warning"}" style="justify-content:space-between; flex-wrap:wrap;">
+                     <div>
+                        <div class="flex-row" style="margin-bottom:4px;">
+                           <span class="badge badge-emerald">Credencial auténtica</span>
+                           ${badgeEstadoCredencial(res.estado)}
+                           <strong class="mono">${escapeHtml(res.codCredencial)}</strong>
+                        </div>
+                        <div><strong>Visitante:</strong> ${escapeHtml(res.nombreVisitante)} (${escapeHtml(res.docIdentidad)}) · <strong>Beneficiarios:</strong> ${res.cantBeneficiarios}</div>
+                        <div><strong>Hito:</strong> ${escapeHtml(res.nombreH || "Servicio general")} · <strong>Fecha:</strong> ${escapeHtml(res.fecha)} ${escapeHtml(res.hora)}</div>
+                        <div><strong>Validación horaria:</strong> ${escapeHtml(res.horarioDetalle)}</div>
+                     </div>
+                     ${esEmitida ? `
+                        <div class="flex-row">
+                           <button type="button" class="btn btn-primary btn-sm" onclick="canjearCred('${escapeHtml(res.codCredencial)}')">Canjear acceso</button>
+                           <button type="button" class="btn btn-danger btn-sm" onclick="cancelarCred('${escapeHtml(res.codCredencial)}')">Cancelar</button>
+                        </div>
+                     ` : ""}
+                  </div>
+               `;
+            } catch (err) {
+               box.innerHTML = `<div class="rv-alert rv-alert-danger"><div><strong>Validación fallida:</strong> ${escapeHtml(err.message)}</div></div>`;
+            }
+         }
+
+         window.canjearCred = async (cod) => {
+            try {
+               const res = await apiFetch(`/api/credenciales/${encodeURIComponent(cod)}/canjear`, { method: "PATCH" });
+               showToast(res.message, "success");
+               await loadCredenciales();
+               if (document.getElementById("val-cod-cred").value.trim().toUpperCase() === cod.toUpperCase()) {
+                  await ejecutarValidacion(cod);
+               }
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         window.cancelarCred = async (cod) => {
+            try {
+               const res = await apiFetch(`/api/credenciales/${encodeURIComponent(cod)}/cancelar`, { method: "PATCH" });
+               showToast(res.message, "success");
+               await loadCredenciales();
+               if (document.getElementById("val-cod-cred").value.trim().toUpperCase() === cod.toUpperCase()) {
+                  await ejecutarValidacion(cod);
+               }
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         document.getElementById("form-validar-cred").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            await ejecutarValidacion(document.getElementById("val-cod-cred").value.trim());
+         });
+
+         document.getElementById("form-emitir-cred").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const tipoVal = document.querySelector('input[name="tipoValidador"]:checked').value;
+            const payload = {
+               docIdentidad: document.getElementById("ec-visitante").value,
+               fecha: document.getElementById("ec-fecha").value,
+               hora: document.getElementById("ec-hora").value.trim(),
+               monto: document.getElementById("ec-monto").value,
+               cantBeneficiarios: document.getElementById("ec-benef").value,
+               codCredencial: document.getElementById("ec-codigo").value.trim(),
+            };
+
+            if (tipoVal === "comercio") {
+               payload.rifJ = document.getElementById("ec-comercio").value;
+            } else {
+               const g = guiasList[Number(document.getElementById("ec-guia").value)];
+               if (g) {
+                  payload.codLicencia = g.codLicencia;
+                  payload.nroRegistro = g.nroRegistro;
+               }
+            }
+
+            const hIdx = document.getElementById("ec-hito").value;
+            if (hIdx !== "") {
+               const h = hitosList[Number(hIdx)];
+               if (h) {
+                  payload.nombreH = h.nombreH;
+                  payload.nombreP = h.nombreP;
+                  payload.nombreMH = h.nombreM;
+                  payload.nombreEH = h.nombreE;
+               }
+            }
+
+            try {
+               const res = await apiFetch("/api/credenciales", {
+                  method: "POST",
+                  body: JSON.stringify(payload),
+               });
+               showToast(`${res.message} (${res.codCredencial})`, "success");
+               document.getElementById("ec-codigo").value = "";
+               await loadCredenciales();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         });
+
+         document.getElementById("c-search").addEventListener("input", loadCredenciales);
+         document.getElementById("c-filter-estado").addEventListener("change", loadCredenciales);
+
+         (async () => {
+            document.getElementById("ec-fecha").value = new Date().toISOString().slice(0, 10);
+            await renderLayout("credenciales");
+            await loadCatalogos();
+            await loadCredenciales();
+         })();
+      </script>
+   </body>
+</html>

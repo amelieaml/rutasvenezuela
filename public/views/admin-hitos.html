@@ -167,7 +167,7 @@
                   <div class="rv-field">
                      <label>Categoría(s) *</label>
                      <div id="h-categorias-list" style="display:flex; flex-direction:column; gap:6px; max-height:160px; overflow:auto; padding:10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--bg-sand);"></div>
-                     <small>Selecciona la categoría principal y, si aplica, otras adicionales (RF-03).</small>
+                     <small>Selecciona la categoría principal y, si aplica, otras adicionales.</small>
                   </div>
 
                   <div class="rv-cols-2">
@@ -303,12 +303,12 @@
          function badgeHito(estado) {
             const e = (estado || "").toLowerCase();
             if (e === "disponible")
-               return `<span class="badge badge-emerald">○ ${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-emerald">${rvIcon("check", 12)} ${escapeHtml(estado)}</span>`;
             if (e === "en restauracion")
-               return `<span class="badge badge-amber">🔧 ${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-amber">${rvIcon("wrench", 12)} ${escapeHtml(estado)}</span>`;
             if (e === "clausurado temporalmente")
-               return `<span class="badge badge-coral">⚠ ${escapeHtml(estado)}</span>`;
-            return `<span class="badge badge-crimson">🔒 ${escapeHtml(estado)}</span>`;
+               return `<span class="badge badge-coral">${rvIcon("alert", 12)} ${escapeHtml(estado)}</span>`;
+            return `<span class="badge badge-crimson">${rvIcon("lock", 12)} ${escapeHtml(estado)}</span>`;
          }
 
          function getSelectedCategorias() {
@@ -479,8 +479,8 @@
            <td>${badgeHito(h.estadoOperativo)}</td>
            <td>
              <div class="rv-actions-cell">
-               <button type="button" class="btn btn-secondary btn-sm" title="Editar hito" aria-label="Editar hito" onclick="editHitoByIdx(${start + idx})">✎</button>
-               <button type="button" class="btn btn-danger btn-sm" title="Dar de baja hito" aria-label="Dar de baja hito" onclick="bajaHitoByIdx(${start + idx})">⊘</button>
+               <button type="button" class="btn btn-secondary btn-sm" title="Editar hito" aria-label="Editar hito" onclick="editHitoByIdx(${start + idx})">${rvIcon("edit", 14)}</button>
+               <button type="button" class="btn btn-danger btn-sm" title="Dar de baja hito" aria-label="Dar de baja hito" onclick="bajaHitoByIdx(${start + idx})">${rvIcon("close", 14)}</button>
              </div>
            </td>
          </tr>
@@ -559,7 +559,7 @@
          }
 
          window.bajaHito = async (h) => {
-            const msg = `¿Dar de baja "${h.nombreH}"?\n\nPolítica RF-10: la operación se ejecuta según la política definida para hitos que pertenecen a rutas. Si el backend impide la baja, se mostrará el motivo.`;
+            const msg = `¿Dar de baja "${h.nombreH}"?\n\nLa operación se ejecutará según la política para hitos que pertenecen a rutas.`;
             if (!confirm(msg)) return;
             try {
                const params = new URLSearchParams({

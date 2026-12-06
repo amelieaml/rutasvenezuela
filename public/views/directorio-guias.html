@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Directorio y contratación de guías · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
+
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Servicios</span> <span>/</span>
+            <span>Directorio de guías</span>
+         </div>
+
+         <section class="rv-hero">
+            <div class="rv-hero-row">
+               <div>
+                  <h1>Directorio y contratación de guías</h1>
+                  <p>
+                     Busca, compara tarifas y contrata guías turísticos certificados por zona,
+                     idioma y especialidad en toda Venezuela.
+                  </p>
+               </div>
+               <div class="rv-hero-actions">
+                  <a href="/views/credenciales.html" class="btn btn-accent">Emitir credencial</a>
+                  <a href="/views/perfil-actores.html" class="btn btn-ghost-light">Registrar guía</a>
+               </div>
+            </div>
+         </section>
+
+         <section class="rv-grid-3 mb-3">
+            <div class="rv-stat-card">
+               <div class="rv-stat-value" id="kpi-guias-total">0</div>
+               <div class="rv-stat-label">Guías verificados encontrados</div>
+            </div>
+            <div class="rv-stat-card">
+               <div class="rv-stat-value" id="kpi-guias-tarifa">--</div>
+               <div class="rv-stat-label">Tarifa horaria promedio (Bs.)</div>
+            </div>
+            <div class="rv-stat-card">
+               <div class="rv-stat-value" id="kpi-guias-destacados">0</div>
+               <div class="rv-stat-label">Guías destacados por reputación</div>
+            </div>
+         </section>
+
+         <div class="rv-grid-sidebar">
+            <aside class="rv-card">
+               <h2 class="rv-card-title mb-3">Filtrar disponibilidad</h2>
+               <form id="form-filtros-guias" style="display: flex; flex-direction: column; gap: 13px">
+                  <div class="rv-field">
+                     <label for="g-search">Búsqueda general</label>
+                     <input id="g-search" class="rv-input" placeholder="Licencia, acreditación o zona..." />
+                  </div>
+                  <div class="rv-field">
+                     <label for="g-zona">Zona asignada</label>
+                     <input id="g-zona" class="rv-input" placeholder="Ej. Caracas, Mérida, Margarita..." />
+                  </div>
+                  <div class="rv-field">
+                     <label for="g-idioma">Idioma</label>
+                     <input id="g-idioma" class="rv-input" placeholder="Ej. Español, Inglés, Francés..." />
+                  </div>
+                  <div class="rv-field">
+                     <label for="g-especialidad">Especialidad</label>
+                     <input id="g-especialidad" class="rv-input" placeholder="Ej. Historia, Montañismo..." />
+                  </div>
+                  <div class="rv-field">
+                     <label for="g-tarifa-max">Tarifa horaria máxima (Bs.)</label>
+                     <input type="number" step="0.01" min="0" id="g-tarifa-max" class="rv-input" placeholder="Ej. 50" />
+                  </div>
+                  <div class="flex-row mt-2" style="justify-content: space-between">
+                     <button type="button" class="btn btn-secondary btn-sm" id="btn-limpiar-guias">Limpiar</button>
+                     <button type="submit" class="btn btn-primary btn-sm">Buscar guías</button>
+                  </div>
+               </form>
+
+               <hr style="border: none; border-top: 1px solid var(--border); margin: 18px 0" />
+               <h3 style="font-size: 0.98rem; color: var(--brand-deep); margin-bottom: 8px">
+                  Comparador (<span id="cmp-count">0</span>/3)
+               </h3>
+               <p style="font-size: 0.82rem; color: var(--ink-muted); margin-bottom: 10px">
+                  Marca hasta 3 guías para comparar tarifa, trayectoria y reputación lado a lado.
+               </p>
+               <button type="button" class="btn btn-secondary btn-sm" id="btn-limpiar-cmp" style="width: 100%">
+                  Vaciar comparador
+               </button>
+            </aside>
+
+            <div>
+               <section class="rv-card mb-3" id="comparador-card" style="display: none">
+                  <div class="rv-card-header">
+                     <h2 class="rv-card-title">Comparativa de guías seleccionados</h2>
+                  </div>
+                  <div class="rv-table-wrap">
+                     <table class="rv-table" id="comparador-table"></table>
+                  </div>
+               </section>
+
+               <section class="rv-card mb-3" id="detalle-guia-card" style="display: none"></section>
+
+               <div class="rv-grid-2" id="guias-grid">
+                  <div class="rv-card empty-state">Cargando directorio de guías...</div>
+               </div>
+            </div>
+         </div>
+      </main>
+
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let guiasList = [];
+         let selectedCompare = [];
+
+         function guideKey(g) {
+            return `${g.codLicencia}|${g.nroRegistro}`;
+         }
+
+         function isDestacado(g) {
+            return (Number(g.promedioCalificacion) >= 4.0) || (Number(g.anosTrayectoria) >= 5);
+         }
+
+         async function loadGuias() {
+            const params = new URLSearchParams();
+            const search = document.getElementById("g-search").value.trim();
+            const zona = document.getElementById("g-zona").value.trim();
+            const idioma = document.getElementById("g-idioma").value.trim();
+            const esp = document.getElementById("g-especialidad").value.trim();
+            const tMax = document.getElementById("g-tarifa-max").value.trim();
+            if (search) params.set("search", search);
+            if (zona) params.set("zona", zona);
+            if (idioma) params.set("idioma", idioma);
+            if (esp) params.set("especialidad", esp);
+            if (tMax) params.set("tarifaMax", tMax);
+
+            const grid = document.getElementById("guias-grid");
+            try {
+               guiasList = await apiFetch("/api/actores/guias?" + params.toString());
+               document.getElementById("kpi-guias-total").textContent = guiasList.length;
+               if (guiasList.length) {
+                  const avg = guiasList.reduce((acc, g) => acc + Number(g.tarifa || 0), 0) / guiasList.length;
+                  document.getElementById("kpi-guias-tarifa").textContent = `Bs. ${avg.toFixed(2)}`;
+                  document.getElementById("kpi-guias-destacados").textContent = guiasList.filter(isDestacado).length;
+               } else {
+                  document.getElementById("kpi-guias-tarifa").textContent = "--";
+                  document.getElementById("kpi-guias-destacados").textContent = "0";
+               }
+               renderGuias();
+            } catch (err) {
+               grid.innerHTML = `<div class="rv-card empty-state">${escapeHtml(err.message)}</div>`;
+            }
+         }
+
+         function renderGuias() {
+            const grid = document.getElementById("guias-grid");
+            if (!guiasList.length) {
+               grid.innerHTML = '<div class="rv-card empty-state" style="grid-column:1/-1;">No se encontraron guías con los criterios seleccionados.</div>';
+               return;
+            }
+            grid.innerHTML = guiasList.map((g) => {
+               const k = guideKey(g);
+               const checked = selectedCompare.includes(k);
+               const dest = isDestacado(g);
+               const hireUrl = `/views/credenciales.html?codLicencia=${encodeURIComponent(g.codLicencia)}&nroRegistro=${encodeURIComponent(g.nroRegistro)}&tarifa=${encodeURIComponent(g.tarifa)}`;
+               return `
+                  <article class="rv-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+                     <div>
+                        <div class="flex-row" style="justify-content:space-between;">
+                           <span class="badge badge-purple mono">${escapeHtml(g.codLicencia)}</span>
+                           ${dest ? `<span class="badge badge-emerald">${rvIcon("star", 12)} Destacado</span>` : '<span class="badge badge-neutral">Verificado</span>'}
+                        </div>
+                        <h3 class="mt-2" style="color:var(--brand-deep);">${escapeHtml(g.zona)}</h3>
+                        <p style="font-size:0.84rem; color:var(--ink-muted);">
+                           Reg. <span class="mono">${escapeHtml(g.nroRegistro)}</span> · ${escapeHtml(g.acreditacion)}
+                        </p>
+
+                        <div class="flex-row mt-2" style="font-size:0.84rem;">
+                           <span class="badge badge-gold">Bs. ${Number(g.tarifa).toFixed(2)} / hora</span>
+                           <span class="badge badge-neutral">${g.anosTrayectoria} años exp.</span>
+                           ${g.promedioCalificacion != null ? `<span class="badge badge-amber">${Number(g.promedioCalificacion).toFixed(1)} ${rvIcon("star", 12)} (${g.totalEvaluaciones})</span>` : ""}
+                        </div>
+
+                        <div style="font-size:0.83rem; color:var(--ink-muted); margin-top:10px; display:flex; flex-direction:column; gap:4px;">
+                           <div><strong>Idiomas:</strong> ${escapeHtml(g.idiomas || "No especificado")}</div>
+                           <div><strong>Especialidades:</strong> ${escapeHtml(g.especialidades || "Turismo general")}</div>
+                           <div><strong>Actividad:</strong> ${g.rutasAdscritas} ruta(s) · ${g.totalExperiencias} experiencia(s)</div>
+                        </div>
+                     </div>
+
+                     <div class="flex-row" style="justify-content:space-between; border-top:1px solid var(--border); padding-top:12px;">
+                        <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                           <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleCompare('${escapeHtml(k)}')" />
+                           Comparar
+                        </label>
+                        <div class="flex-row">
+                           <button type="button" class="btn btn-secondary btn-sm" onclick="verPerfilGuia('${escapeHtml(g.codLicencia)}', '${escapeHtml(g.nroRegistro)}')">Ficha</button>
+                           <a class="btn btn-primary btn-sm" href="${hireUrl}">Contratar</a>
+                        </div>
+                     </div>
+                  </article>
+               `;
+            }).join("");
+         }
+
+         window.toggleCompare = (key) => {
+            if (selectedCompare.includes(key)) {
+               selectedCompare = selectedCompare.filter((k) => k !== key);
+            } else {
+               if (selectedCompare.length >= 3) {
+                  showToast("Puedes comparar máximo 3 guías a la vez.", "info");
+                  renderGuias();
+                  return;
+               }
+               selectedCompare.push(key);
+            }
+            renderComparador();
+            renderGuias();
+         };
+
+         function renderComparador() {
+            document.getElementById("cmp-count").textContent = selectedCompare.length;
+            const card = document.getElementById("comparador-card");
+            if (!selectedCompare.length) {
+               card.style.display = "none";
+               return;
+            }
+            const items = selectedCompare
+               .map((k) => guiasList.find((g) => guideKey(g) === k))
+               .filter(Boolean);
+            card.style.display = "block";
+            document.getElementById("comparador-table").innerHTML = `
+               <thead>
+                  <tr>
+                     <th>Criterio</th>
+                     ${items.map((g) => `<th class="mono">${escapeHtml(g.codLicencia)} (${escapeHtml(g.nroRegistro)})</th>`).join("")}
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr><td><strong>Zona</strong></td>${items.map((g) => `<td>${escapeHtml(g.zona)}</td>`).join("")}</tr>
+                  <tr><td><strong>Tarifa / hora</strong></td>${items.map((g) => `<td><strong>Bs. ${Number(g.tarifa).toFixed(2)}</strong></td>`).join("")}</tr>
+                  <tr><td><strong>Trayectoria</strong></td>${items.map((g) => `<td>${g.anosTrayectoria} años</td>`).join("")}</tr>
+                  <tr><td><strong>Acreditación</strong></td>${items.map((g) => `<td>${escapeHtml(g.acreditacion)}</td>`).join("")}</tr>
+                  <tr><td><strong>Idiomas</strong></td>${items.map((g) => `<td>${escapeHtml(g.idiomas || "--")}</td>`).join("")}</tr>
+                  <tr><td><strong>Especialidades</strong></td>${items.map((g) => `<td>${escapeHtml(g.especialidades || "--")}</td>`).join("")}</tr>
+                  <tr><td><strong>Reputación</strong></td>${items.map((g) => `<td>${g.promedioCalificacion != null ? `${Number(g.promedioCalificacion).toFixed(1)} ${rvIcon("star", 12)} (${g.totalEvaluaciones})` : "Sin reseñas"}</td>`).join("")}</tr>
+               </tbody>
+            `;
+         }
+
+         window.verPerfilGuia = async (lic, reg) => {
+            const card = document.getElementById("detalle-guia-card");
+            try {
+               const data = await apiFetch(`/api/actores/guias/${encodeURIComponent(lic)}/${encodeURIComponent(reg)}`);
+               const p = data.perfil;
+               card.style.display = "block";
+               card.innerHTML = `
+                  <div class="rv-card-header">
+                     <div>
+                        <span class="badge badge-purple mono">${escapeHtml(p.codLicencia)} · ${escapeHtml(p.nroRegistro)}</span>
+                        <h2 class="rv-card-title mt-2">Ficha integral del guía (${escapeHtml(p.zona)})</h2>
+                     </div>
+                     <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('detalle-guia-card').style.display='none'">Cerrar</button>
+                  </div>
+                  <div class="rv-grid-2">
+                     <div>
+                        <p style="font-size:0.88rem;"><strong>Acreditación:</strong> ${escapeHtml(p.acreditacion)}</p>
+                        <p style="font-size:0.88rem;"><strong>Trayectoria:</strong> ${p.anosTrayectoria} años · <strong>Tarifa:</strong> Bs. ${Number(p.tarifa).toFixed(2)}/h</p>
+                        <p style="font-size:0.88rem;"><strong>Idiomas:</strong> ${escapeHtml(p.idiomas || "--")}</p>
+                        <p style="font-size:0.88rem;"><strong>Especialidades:</strong> ${escapeHtml(p.especialidades || "--")}</p>
+                     </div>
+                     <div>
+                        <strong style="font-size:0.88rem;">Rutas adscritas (${data.rutas.length})</strong>
+                        ${data.rutas.length
+                           ? `<ul style="margin:6px 0 0 18px; font-size:0.84rem;">${data.rutas.map((r) => `<li><a href="${routeDetailUrl(r)}">${escapeHtml(r.nombreR)}</a> (${r.duracion} min)</li>`).join("")}</ul>`
+                           : '<p style="font-size:0.83rem; color:var(--ink-muted);">Sin rutas adscritas.</p>'}
+                     </div>
+                  </div>
+               `;
+               card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         document.getElementById("form-filtros-guias").addEventListener("submit", (e) => {
+            e.preventDefault();
+            loadGuias();
+         });
+         document.getElementById("btn-limpiar-guias").addEventListener("click", () => {
+            ["g-search", "g-zona", "g-idioma", "g-especialidad", "g-tarifa-max"].forEach((id) => {
+               document.getElementById(id).value = "";
+            });
+            loadGuias();
+         });
+         document.getElementById("btn-limpiar-cmp").addEventListener("click", () => {
+            selectedCompare = [];
+            renderComparador();
+            renderGuias();
+         });
+
+         (async () => {
+            await renderLayout("directorio-guias");
+            await loadGuias();
+         })();
+      </script>
+   </body>
+</html>

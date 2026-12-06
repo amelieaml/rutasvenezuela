@@ -1,7 +1,7 @@
 -- Autor: Amelie Moreno
 -- Descripcion: crea el usuario de trabajo del proyecto (ejecutar con la conexion admin)
 
-CREATE USER rutas IDENTIFIED BY "CAMBIAR_CLAVE"
+CREATE USER rutas IDENTIFIED BY "Admin2805"
   DEFAULT TABLESPACE users QUOTA UNLIMITED ON users;
 
 GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE,

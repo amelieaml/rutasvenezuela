@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="RP-04" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail"
+              columnWidth="535" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20"
+              uuid="11111111-1111-4111-8111-111111110004">
+  <parameter name="P_SEVERIDAD" class="java.lang.String"/>
+  <parameter name="P_ZONA" class="java.lang.String"/>
+  <parameter name="P_FECHA_DESDE" class="java.lang.String"/>
+  <parameter name="P_FECHA_HASTA" class="java.lang.String"/>
+  <queryString language="SQL"><![CDATA[
+    SELECT i.nivelSeveridad AS severidad,
+           COALESCE(i.nombreEH, 'Vías / Tránsito') AS zona,
+           COUNT(*) AS total_incidencias,
+           SUM(CASE WHEN i.estadoOperativo = 'activo' THEN 1 ELSE 0 END) AS activas,
+           SUM(CASE WHEN i.estadoOperativo = 'resuelto' THEN 1 ELSE 0 END) AS resueltas,
+           COALESCE(ROUND(AVG(CASE WHEN i.fechaCierre IS NOT NULL THEN (i.fechaCierre - i.fechaDeteccion) END), 1), 0) AS promedio_dias
+    FROM Incidencia i
+    WHERE ($P{P_SEVERIDAD} IS NULL OR LOWER(i.nivelSeveridad) = LOWER($P{P_SEVERIDAD}))
+      AND ($P{P_ZONA} IS NULL OR LOWER(COALESCE(i.nombreEH, 'Vías / Tránsito')) = LOWER($P{P_ZONA}))
+      AND ($P{P_FECHA_DESDE} IS NULL OR i.fechaDeteccion >= TO_DATE($P{P_FECHA_DESDE}, 'YYYY-MM-DD'))
+      AND ($P{P_FECHA_HASTA} IS NULL OR i.fechaDeteccion <= TO_DATE($P{P_FECHA_HASTA}, 'YYYY-MM-DD'))
+    GROUP BY i.nivelSeveridad, COALESCE(i.nombreEH, 'Vías / Tránsito')
+    ORDER BY total_incidencias DESC, i.nivelSeveridad ASC
+  ]]></queryString>
+  <field name="SEVERIDAD" class="java.lang.String"/>
+  <field name="ZONA" class="java.lang.String"/>
+  <field name="TOTAL_INCIDENCIAS" class="java.math.BigDecimal"/>
+  <field name="ACTIVAS" class="java.math.BigDecimal"/>
+  <field name="RESUELTAS" class="java.math.BigDecimal"/>
+  <field name="PROMEDIO_DIAS" class="java.math.BigDecimal"/>
+
+  <title>
+    <band height="245">
+      <rectangle><reportElement x="0" y="0" width="535" height="46" backcolor="#0D4F4B" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="12" y="6" width="460" height="18" forecolor="#FFFFFF"/><textElement><font size="13" isBold="true"/></textElement><text><![CDATA[RP-04 · Incidencias por severidad, zona y tiempo de resolución]]></text></staticText>
+      <textField><reportElement x="12" y="26" width="510" height="14" forecolor="#D7EFEA"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA["Severidad: " + ($P{P_SEVERIDAD} == null ? "Todas" : $P{P_SEVERIDAD}) + " | Zona: " + ($P{P_ZONA} == null ? "Todas" : $P{P_ZONA})]]></textFieldExpression></textField>
+      <barChart>
+        <chart evaluationTime="Report">
+          <reportElement x="0" y="54" width="535" height="185"/>
+          <chartTitle><titleExpression><![CDATA["Incidencias por zona y severidad"]]></titleExpression></chartTitle>
+          <chartSubtitle/>
+          <chartLegend position="Bottom"/>
+        </chart>
+        <categoryDataset>
+          <dataset resetType="Report"/>
+          <categorySeries>
+            <seriesExpression><![CDATA[$F{SEVERIDAD}]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{ZONA}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{TOTAL_INCIDENCIAS}]]></valueExpression>
+          </categorySeries>
+        </categoryDataset>
+        <barPlot>
+          <plot orientation="Vertical"/>
+          <itemLabel/>
+          <categoryAxisFormat><axisFormat/></categoryAxisFormat>
+          <valueAxisFormat><axisFormat/></valueAxisFormat>
+        </barPlot>
+      </barChart>
+    </band>
+  </title>
+
+  <columnHeader>
+    <band height="22">
+      <rectangle><reportElement x="0" y="0" width="535" height="22" backcolor="#E8F1EE" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="6" y="4" width="180" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Zona]]></text></staticText>
+      <staticText><reportElement x="190" y="4" width="90" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Severidad]]></text></staticText>
+      <staticText><reportElement x="285" y="4" width="80" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Incidencias]]></text></staticText>
+      <staticText><reportElement x="370" y="4" width="75" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Resueltas]]></text></staticText>
+      <staticText><reportElement x="450" y="4" width="80" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Días prom.]]></text></staticText>
+    </band>
+  </columnHeader>
+
+  <detail>
+    <band height="20">
+      <textField><reportElement x="6" y="3" width="180" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{ZONA}]]></textFieldExpression></textField>
+      <textField><reportElement x="190" y="3" width="90" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{SEVERIDAD}]]></textFieldExpression></textField>
+      <textField><reportElement x="285" y="3" width="80" height="14"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{TOTAL_INCIDENCIAS}]]></textFieldExpression></textField>
+      <textField><reportElement x="370" y="3" width="75" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{RESUELTAS}]]></textFieldExpression></textField>
+      <textField><reportElement x="450" y="3" width="80" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{PROMEDIO_DIAS}]]></textFieldExpression></textField>
+      <line><reportElement x="0" y="19" width="535" height="1" forecolor="#E5E7EB"/></line>
+    </band>
+  </detail>
+</jasperReport>

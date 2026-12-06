@@ -3,138 +3,437 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RutasVenezuela · Agencia de Rutas y Experiencias</title>
+  <title>RutasVenezuela · Descubre el patrimonio de Venezuela</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
   <link rel="stylesheet" href="/assets/css/styles.css" />
+  <style>
+    .welcome-shell {
+      min-height: calc(100vh - 96px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 28px 0 42px;
+      gap: 24px;
+    }
+    .welcome-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      padding: 42px 36px;
+      background: linear-gradient(135deg, #0b3f3b 0%, #136f63 58%, #1d8a7a 100%);
+      color: #ffffff;
+      box-shadow: 0 22px 48px rgba(11, 63, 59, 0.22);
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+    }
+    @media (max-width: 860px) {
+      .welcome-hero { grid-template-columns: 1fr; padding: 30px 22px; }
+    }
+    .welcome-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin-bottom: 14px;
+    }
+    .welcome-hero h1 {
+      font-size: clamp(1.95rem, 3.6vw, 2.75rem);
+      line-height: 1.12;
+      margin-bottom: 14px;
+      color: #ffffff;
+    }
+    .welcome-hero p {
+      font-size: 1rem;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.9);
+      max-width: 58ch;
+    }
+    .welcome-cta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+    .btn-cta-gold {
+      background: #e5a93c;
+      color: #162220;
+      border: none;
+      font-weight: 800;
+      padding: 12px 24px;
+      border-radius: 12px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(229, 169, 60, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .btn-cta-gold:hover { transform: translateY(-1px); background: #edb54d; }
+    .btn-cta-outline {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 12px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-cta-outline:hover { background: rgba(255, 255, 255, 0.22); }
+    .welcome-art {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .step-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--brand-deep);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+    }
+    .guide-banner {
+      background: linear-gradient(120deg, #f3f9f7 0%, #fffaf0 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+  </style>
 </head>
 <body>
   <div id="rv-navbar-host"></div>
 
   <main class="rv-container">
-    <section class="rv-hero">
-      <div class="rv-hero-row">
+    <!-- ==================== PANTALLA DE BIENVENIDA (SIN SESION) ==================== -->
+    <section id="welcome-view" class="welcome-shell" style="display:none;">
+      <div class="welcome-hero">
         <div>
-          <h1>Descubre Venezuela, cada ruta a tu medida</h1>
+          <div class="welcome-pill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+            </svg>
+            <span>Plataforma Turística y Patrimonial de Venezuela</span>
+          </div>
+          <h1>Cada destino cuenta una historia. Arma tu ruta y vívela.</h1>
           <p>
-            Explora circuitos históricos y naturales, recibe recomendaciones personalizadas en tiempo real,
-            arma tu propio itinerario y consulta el estado actualizado de vías, paradas e incidencias.
+            Descubre monumentos históricos, parques naturales, circuitos guiados, paradas de transporte
+            en tiempo real, experiencias con comercios locales y realidad aumentada en un solo lugar.
           </p>
+          <div class="welcome-cta">
+            <a href="/views/login.html" class="btn-cta-gold">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
+              </svg>
+              Iniciar sesión
+            </a>
+            <a href="/views/registro.html" class="btn-cta-outline">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+              </svg>
+              Crear cuenta
+            </a>
+          </div>
         </div>
-        <div class="rv-hero-actions">
-          <a href="/views/explorar-rutas.html" class="btn btn-accent">Explorar rutas</a>
-          <a href="/views/recomendador.html" class="btn btn-ghost-light">¿Qué recorrido te conviene?</a>
+
+        <div class="welcome-art" aria-hidden="true">
+          <svg viewBox="0 0 320 220" width="100%" style="max-width:300px;" fill="none">
+            <rect x="8" y="8" width="304" height="204" rx="16" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.18)"/>
+            <path d="M24 176 L92 92 L144 142 L202 72 L296 176 Z" fill="rgba(229,169,60,0.22)" stroke="#e5a93c" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M58 152 Q125 112 178 138 T276 112" stroke="#ffffff" stroke-width="2.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+            <circle cx="58" cy="152" r="7" fill="#e5a93c"/>
+            <circle cx="178" cy="138" r="7" fill="#ffffff"/>
+            <circle cx="276" cy="112" r="8" fill="#e5a93c" stroke="#ffffff" stroke-width="2.5"/>
+            <circle cx="256" cy="48" r="18" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.5)" stroke-width="1.8"/>
+            <polygon points="262,42 258,52 250,54 254,44" fill="#e5a93c"/>
+          </svg>
+          <div style="font-size:0.84rem; color:rgba(255,255,255,0.86); text-align:center;">
+            Visitantes · Guías Certificados · Comercios Aliados · Instituciones
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="rv-grid-3 mb-3" id="kpi-grid">
-      <div class="rv-stat-card">
-        <div class="rv-stat-value" id="kpi-rutas">--</div>
-        <div class="rv-stat-label">Rutas disponibles (Fijas y Dinámicas)</div>
-      </div>
-      <div class="rv-stat-card">
-        <div class="rv-stat-value" id="kpi-vias-paradas">--</div>
-        <div class="rv-stat-label">Vías y paradas de transporte operativas</div>
-      </div>
-      <div class="rv-stat-card">
-        <div class="rv-stat-value" id="kpi-incidencias">--</div>
-        <div class="rv-stat-label">Novedades e incidencias en seguimiento</div>
-      </div>
-    </section>
-
-    <section class="rv-card">
-      <div class="rv-card-header">
-        <div>
-          <h2 class="rv-card-title">Rutas destacadas disponibles</h2>
-          <p style="color:var(--ink-muted); font-size:0.9rem;">Selección verificada según disponibilidad de vías, accesibilidad y estado del recorrido.</p>
+    <!-- ==================== PORTAL PRINCIPAL (CON SESION) ==================== -->
+    <div id="dashboard-view" style="display:none;">
+      <section class="rv-hero">
+        <div class="rv-hero-row">
+          <div>
+            <h1 id="dash-greeting">Descubre Venezuela, cada ruta a tu medida</h1>
+            <p id="dash-subtitle">
+              Explora circuitos históricos y naturales, recibe recomendaciones personalizadas en tiempo real,
+              arma tu propio itinerario y consulta el estado actualizado de vías, paradas e incidencias.
+            </p>
+          </div>
+          <div class="rv-hero-actions" id="dash-primary-actions">
+            <a href="/views/explorar-rutas.html" class="btn btn-accent">Explorar rutas</a>
+            <a href="/views/recomendador.html" class="btn btn-ghost-light">Recomendador de viaje</a>
+          </div>
         </div>
-        <a href="/views/explorar-rutas.html" class="btn btn-secondary btn-sm">Ver catálogo completo</a>
-      </div>
-      <div class="rv-grid-3" id="featured-routes">
-        <div class="empty-state">Cargando rutas disponibles...</div>
-      </div>
-    </section>
+      </section>
 
-    <section class="rv-card mt-4">
-      <div class="rv-card-header">
-        <h2 class="rv-card-title">Explora nuestros servicios</h2>
-      </div>
-      <div class="rv-grid-3">
-        <a href="/views/explorar-rutas.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-purple">Viajeros</span>
-          <h3 class="mt-2">Explorar rutas</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Filtra por estado, municipio, dificultad, duración y accesibilidad.</p>
-        </a>
-        <a href="/views/recomendador.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-purple">Asesor de viaje</span>
-          <h3 class="mt-2">Recomendador</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Encuentra el recorrido ideal según tu tiempo disponible y ritmo de viaje.</p>
-        </a>
-        <a href="/views/arma-tu-ruta.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-coral">Personalizado</span>
-          <h3 class="mt-2">Arma tu ruta</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Crea, ordena y administra tus propios circuitos turísticos a la carta.</p>
-        </a>
-        <a href="/views/mi-recorrido.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-emerald">En ruta</span>
-          <h3 class="mt-2">Mi recorrido</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Sigue tu viaje paso a paso con alertas en vivo y consulta tu historial.</p>
-        </a>
-        <a href="/views/reportar-incidencia.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-amber">Asistencia</span>
-          <h3 class="mt-2">Reportar novedad</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Informa problemas en destinos o carreteras para alertar a otros viajeros.</p>
-        </a>
-        <a href="/views/gestion-incidencias.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-crimson">Instituciones</span>
-          <h3 class="mt-2">Centro de incidencias</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Verifica reportes ciudadanos, asigna severidad, prorroga o cierra casos.</p>
-        </a>
-        <a href="/views/admin-rutas-fijas.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-crimson">Instituciones</span>
-          <h3 class="mt-2">Rutas oficiales</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Publica circuitos oficiales, organiza su itinerario y asigna guías certificados.</p>
-        </a>
-        <a href="/views/admin-vias-paradas.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-crimson">Instituciones</span>
-          <h3 class="mt-2">Vías y transporte</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Actualiza el estado operativo de vías, senderos y paradas de conexión.</p>
-        </a>
-        <a href="/views/detalle-hito.html" class="rv-card" style="text-decoration:none; color:inherit;">
-          <span class="badge badge-purple">Destinos</span>
-          <h3 class="mt-2">Guía de hitos</h3>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">Descubre qué rutas incluyen cada destino, sus paradas cercanas y novedades.</p>
-        </a>
-      </div>
-    </section>
+      <section class="guide-banner mb-3" id="next-steps-banner"></section>
+
+      <section class="rv-grid-3 mb-3" id="kpi-grid">
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="kpi-rutas">--</div>
+          <div class="rv-stat-label">Rutas disponibles (Fijas y Dinámicas)</div>
+        </div>
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="kpi-vias-paradas">--</div>
+          <div class="rv-stat-label">Vías y paradas de transporte operativas</div>
+        </div>
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="kpi-incidencias">--</div>
+          <div class="rv-stat-label">Novedades e incidencias en seguimiento</div>
+        </div>
+      </section>
+
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <div>
+            <h2 class="rv-card-title">Rutas destacadas disponibles</h2>
+            <p style="color:var(--ink-muted); font-size:0.9rem;">Selección verificada según disponibilidad de vías, accesibilidad y estado del recorrido.</p>
+          </div>
+          <a href="/views/explorar-rutas.html" class="btn btn-secondary btn-sm">Ver catálogo completo</a>
+        </div>
+        <div class="rv-grid-3" id="featured-routes">
+          <div class="empty-state">Cargando rutas disponibles...</div>
+        </div>
+      </section>
+
+      <section class="rv-card mt-4">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Servicios disponibles</h2>
+        </div>
+        <div class="rv-grid-3">
+          <a href="/views/explorar-rutas.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-purple">Viajeros</span>
+            <h3 class="mt-2">Explorar rutas</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Filtra por estado, municipio, dificultad, duración y accesibilidad.</p>
+          </a>
+          <a href="/views/recomendador.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-purple">Asesor de viaje</span>
+            <h3 class="mt-2">Recomendador</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Encuentra el recorrido ideal según tu tiempo disponible y ritmo de viaje.</p>
+          </a>
+          <a href="/views/arma-tu-ruta.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-coral">Personalizado</span>
+            <h3 class="mt-2">Arma tu ruta</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Crea, ordena y administra tus propios circuitos turísticos a la carta.</p>
+          </a>
+          <a href="/views/mi-recorrido.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-emerald">En ruta</span>
+            <h3 class="mt-2">Mi recorrido</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Sigue tu viaje paso a paso con alertas en vivo y consulta tu historial.</p>
+          </a>
+          <a href="/views/reportar-incidencia.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-amber">Asistencia</span>
+            <h3 class="mt-2">Reportar novedad</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Informa problemas en destinos o carreteras para alertar a otros viajeros.</p>
+          </a>
+          <a href="/views/gestion-incidencias.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-crimson">Instituciones</span>
+            <h3 class="mt-2">Centro de incidencias</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Verifica reportes ciudadanos, asigna severidad, prorroga o cierra casos.</p>
+          </a>
+          <a href="/views/admin-rutas-fijas.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-crimson">Instituciones</span>
+            <h3 class="mt-2">Rutas oficiales</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Publica circuitos oficiales, organiza su itinerario y asigna guías certificados.</p>
+          </a>
+          <a href="/views/admin-vias-paradas.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-crimson">Instituciones</span>
+            <h3 class="mt-2">Vías y transporte</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Actualiza el estado operativo de vías, senderos y paradas de conexión.</p>
+          </a>
+          <a href="/views/detalle-hito.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-purple">Destinos</span>
+            <h3 class="mt-2">Guía de hitos</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Descubre qué rutas incluyen cada destino, sus paradas cercanas y novedades.</p>
+          </a>
+          <a href="/views/directorio-guias.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-emerald">Guías</span>
+            <h3 class="mt-2">Directorio de guías</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Busca, compara tarifas y contrata guías certificados por zona, idioma y especialidad.</p>
+          </a>
+          <a href="/views/experiencias.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-coral">Promociones</span>
+            <h3 class="mt-2">Experiencias y paquetes</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Explora paquetes con descuento, valida códigos promocionales y canjea cupos.</p>
+          </a>
+          <a href="/views/credenciales.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-purple">Accesos</span>
+            <h3 class="mt-2">Credenciales digitales</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Emite, valida autenticidad y canjea pases digitales en horario autorizado.</p>
+          </a>
+          <a href="/views/evaluar-recorrido.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-amber">Reseñas</span>
+            <h3 class="mt-2">Evaluaciones verificadas</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Califica rutas e hitos recorridos, mide seguridad percibida y consulta reseñas.</p>
+          </a>
+          <a href="/views/perfil-actores.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-emerald">Comunidad</span>
+            <h3 class="mt-2">Perfiles e insignias</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Administra tu perfil, seguridad de cuenta, historial de viajes e insignias.</p>
+          </a>
+          <a href="/views/reportes.html" class="rv-card" style="text-decoration:none; color:inherit;">
+            <span class="badge badge-crimson">Analítica</span>
+            <h3 class="mt-2">Panel de reportes</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">Consulta y exporta en PDF los reportes de visitas, conservación, ingresos, guías y seguridad.</p>
+          </a>
+        </div>
+      </section>
+    </div>
   </main>
 
   <script src="/assets/js/app.js"></script>
   <script>
+    function renderGuidedBanner(actor) {
+      const box = document.getElementById("next-steps-banner");
+      const role = actor && actor.role ? actor.role : "Visitante";
+      let title = "¿Qué quieres hacer hoy?";
+      let desc = "Sigue este camino sugerido para aprovechar toda la plataforma.";
+      let links = [];
+
+      if (role === "Visitante") {
+        title = "Tu ruta paso a paso";
+        desc = "Explora un circuito o arma el tuyo, inicia el recorrido en vivo y evalúalo al terminar.";
+        links = [
+          { label: "1. Explorar rutas", href: "/views/explorar-rutas.html", cls: "btn-primary" },
+          { label: "2. Armar mi ruta", href: "/views/arma-tu-ruta.html", cls: "btn-secondary" },
+          { label: "3. Mi recorrido", href: "/views/mi-recorrido.html", cls: "btn-secondary" },
+          { label: "4. Evaluar visita", href: "/views/evaluar-recorrido.html", cls: "btn-secondary" },
+        ];
+      } else if (role === "Guia") {
+        title = "Panel de guía certificado";
+        desc = "Revisa tus credenciales asignadas, explora experiencias conjuntas y consulta métricas.";
+        links = [
+          { label: "Ver credenciales", href: "/views/credenciales.html", cls: "btn-primary" },
+          { label: "Experiencias", href: "/views/experiencias.html", cls: "btn-secondary" },
+          { label: "Ver reportes", href: "/views/reportes.html", cls: "btn-secondary" },
+        ];
+      } else if (role === "Comercio") {
+        title = "Panel de comercio aliado";
+        desc = "Publica experiencias promocionales, valida credenciales de visitantes y revisa ingresos.";
+        links = [
+          { label: "Gestionar experiencias", href: "/views/experiencias.html", cls: "btn-primary" },
+          { label: "Validar credenciales", href: "/views/credenciales.html", cls: "btn-secondary" },
+          { label: "Ver reportes", href: "/views/reportes.html", cls: "btn-secondary" },
+        ];
+      } else {
+        title = "Panel de gestión institucional";
+        desc = "Administra hitos, territorio, rutas oficiales, incidencias y reportes en PDF.";
+        links = [
+          { label: "Centro de incidencias", href: "/views/gestion-incidencias.html", cls: "btn-primary" },
+          { label: "Gestión de hitos", href: "/views/admin-hitos.html", cls: "btn-secondary" },
+          { label: "Panel de reportes", href: "/views/reportes.html", cls: "btn-secondary" },
+        ];
+      }
+
+      box.innerHTML = `
+        <div>
+          <strong style="color:var(--brand-deep); font-size:1rem;">${escapeHtml(title)}</strong>
+          <p style="font-size:0.86rem; color:var(--ink-muted); margin-top:2px;">${escapeHtml(desc)}</p>
+        </div>
+        <div class="flex-row" style="gap:8px; flex-wrap:wrap;">
+          ${links.map((l) => `<a href="${l.href}" class="btn ${l.cls} btn-sm">${escapeHtml(l.label)}</a>`).join("")}
+        </div>
+      `;
+    }
+
     async function initHome() {
-      await renderLayout('inicio');
+      await renderLayout("inicio");
+
+      let authenticated = false;
+      let sessionActor = null;
       try {
-        const [rutas, vias, paradas, incidencias] = await Promise.all([
-          apiFetch('/api/rutas'),
-          apiFetch('/api/vias'),
-          apiFetch('/api/paradas'),
-          apiFetch('/api/incidencias'),
-        ]);
-
-        document.getElementById('kpi-rutas').textContent = rutas.length;
-        const viasOp = vias.filter((v) => v.estadoOperativo === 'operativa').length;
-        const paradasAct = paradas.filter((p) => p.estadoOperativo === 'activa').length;
-        document.getElementById('kpi-vias-paradas').textContent = `${viasOp} vías · ${paradasAct} paradas`;
-        const incAbiertas = incidencias.filter((i) => i.estadoOperativo !== 'resuelto').length;
-        document.getElementById('kpi-incidencias').textContent = incAbiertas;
-
-        const container = document.getElementById('featured-routes');
-        if (!rutas.length) {
-          container.innerHTML = '<div class="empty-state">Aún no hay rutas publicadas. Crea una nueva experiencia desde Arma tu ruta.</div>';
-          return;
+        const me = await apiFetch("/api/auth/me");
+        if (me && me.authenticated && me.actor) {
+          authenticated = true;
+          sessionActor = me.actor;
         }
+      } catch (_) {}
 
-        container.innerHTML = rutas.slice(0, 6).map((r) => `
+      const welcomeView = document.getElementById("welcome-view");
+      const dashView = document.getElementById("dashboard-view");
+
+      if (!authenticated) {
+        welcomeView.style.display = "flex";
+        dashView.style.display = "none";
+        return;
+      }
+
+      welcomeView.style.display = "none";
+      dashView.style.display = "block";
+      document.getElementById("dash-greeting").textContent = `Bienvenido, ${sessionActor.label}`;
+      renderGuidedBanner(sessionActor);
+
+      const [rutasRes, viasRes, paradasRes, incRes] = await Promise.allSettled([
+        apiFetch("/api/rutas"),
+        apiFetch("/api/vias"),
+        apiFetch("/api/paradas"),
+        apiFetch("/api/incidencias"),
+      ]);
+
+      const rutas = rutasRes.status === "fulfilled" ? rutasRes.value : null;
+      const vias = viasRes.status === "fulfilled" ? viasRes.value : [];
+      const paradas = paradasRes.status === "fulfilled" ? paradasRes.value : [];
+      const incidencias = incRes.status === "fulfilled" ? incRes.value : null;
+
+      document.getElementById("kpi-rutas").textContent = rutas ? rutas.length : "0";
+      const viasOp = vias.filter((v) => v.estadoOperativo === "operativa").length;
+      const paradasAct = paradas.filter((p) => p.estadoOperativo === "activa").length;
+      document.getElementById("kpi-vias-paradas").textContent = `${viasOp} vías · ${paradasAct} paradas`;
+      document.getElementById("kpi-incidencias").textContent = incidencias
+        ? incidencias.filter((i) => i.estadoOperativo !== "resuelto").length
+        : "0";
+
+      const container = document.getElementById("featured-routes");
+      if (!rutas) {
+        container.innerHTML = `<div class="empty-state">${escapeHtml(rutasRes.reason?.message || "No se pudieron cargar las rutas.")}</div>`;
+        return;
+      }
+      if (!rutas.length) {
+        container.innerHTML = '<div class="empty-state">Aún no hay rutas publicadas. Crea una nueva experiencia desde Arma tu ruta.</div>';
+        return;
+      }
+
+      container.innerHTML = rutas.slice(0, 6).map((r) => `
           <article class="rv-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
             <div>
               <div class="flex-row" style="justify-content:space-between;">
@@ -158,11 +457,9 @@
             </div>
             <a class="btn btn-primary btn-sm" href="${routeDetailUrl(r)}">Ver ruta e itinerario</a>
           </article>
-        `).join('');
-      } catch (err) {
-        document.getElementById('featured-routes').innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
-      }
+        `).join("");
     }
+
     initHome();
   </script>
 </body>

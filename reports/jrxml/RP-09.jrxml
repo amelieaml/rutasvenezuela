@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="RP-09" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail"
+              columnWidth="535" leftMargin="30" rightMargin="30" topMargin="20" bottomMargin="20"
+              uuid="11111111-1111-4111-8111-111111110009">
+  <parameter name="P_ESPECIALIDAD" class="java.lang.String"/>
+  <queryString language="SQL"><![CDATA[
+    WITH esp AS (
+        SELECT e.codLicencia,
+               e.nroRegistro,
+               LISTAGG(e.valor, ', ') WITHIN GROUP (ORDER BY e.valor) AS especialidad,
+               MAX(CASE WHEN LOWER(e.valor) LIKE '%' || LOWER($P{P_ESPECIALIDAD}) || '%'
+                        THEN 1 ELSE 0 END) AS coincide
+        FROM especialidades e
+        GROUP BY e.codLicencia, e.nroRegistro
+    ),
+    eva AS (
+        SELECT ad.codLicencia,
+               ad.nroRegistro,
+               ROUND(AVG(ev.calificacion), 2) AS evaluacion_prom
+        FROM Adscribe ad
+        JOIN Evaluacion ev ON ev.nombreR = ad.nombreR
+                          AND ev.nombreM = ad.nombreM
+                          AND ev.nombreE = ad.nombreE
+        GROUP BY ad.codLicencia, ad.nroRegistro
+    ),
+    hrs AS (
+        SELECT ad.codLicencia,
+               ad.nroRegistro,
+               ROUND(SUM(r.duracion) / 60, 2) AS horas_servicio
+        FROM Adscribe ad
+        JOIN Recorrido rc ON rc.nombreR = ad.nombreR
+                         AND rc.nombreM = ad.nombreM
+                         AND rc.nombreE = ad.nombreE
+        JOIN Ruta r ON r.nombreR = rc.nombreR
+                   AND r.nombreM = rc.nombreM
+                   AND r.nombreE = rc.nombreE
+        WHERE rc.completado = 'S'
+        GROUP BY ad.codLicencia, ad.nroRegistro
+    )
+    SELECT g.codLicencia || ' (' || g.nroRegistro || ')' AS guia,
+           g.zona AS zona,
+           COALESCE(esp.especialidad, 'General')  AS especialidad,
+           COALESCE(eva.evaluacion_prom, 0)       AS evaluacion_prom,
+           COALESCE(hrs.horas_servicio, 0)        AS horas_servicio
+    FROM Guia g
+    LEFT JOIN esp ON esp.codLicencia = g.codLicencia AND esp.nroRegistro = g.nroRegistro
+    LEFT JOIN eva ON eva.codLicencia = g.codLicencia AND eva.nroRegistro = g.nroRegistro
+    LEFT JOIN hrs ON hrs.codLicencia = g.codLicencia AND hrs.nroRegistro = g.nroRegistro
+    WHERE $P{P_ESPECIALIDAD} IS NULL OR esp.coincide = 1
+    ORDER BY evaluacion_prom DESC, horas_servicio DESC, g.anosTrayectoria DESC
+  ]]></queryString>
+  <field name="GUIA" class="java.lang.String"/>
+  <field name="ZONA" class="java.lang.String"/>
+  <field name="ESPECIALIDAD" class="java.lang.String"/>
+  <field name="EVALUACION_PROM" class="java.math.BigDecimal"/>
+  <field name="HORAS_SERVICIO" class="java.math.BigDecimal"/>
+
+  <title>
+    <band height="245">
+      <rectangle><reportElement x="0" y="0" width="535" height="46" backcolor="#0D4F4B" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="12" y="6" width="490" height="18" forecolor="#FFFFFF"/><textElement><font size="12" isBold="true"/></textElement><text><![CDATA[RP-09 · Ranking de guías por evaluaciones, horas de servicio y especialidad]]></text></staticText>
+      <textField><reportElement x="12" y="26" width="510" height="14" forecolor="#D7EFEA"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA["Especialidad: " + ($P{P_ESPECIALIDAD} == null ? "Todas" : $P{P_ESPECIALIDAD})]]></textFieldExpression></textField>
+      <barChart>
+        <chart evaluationTime="Report">
+          <reportElement x="0" y="54" width="535" height="185"/>
+          <chartTitle><titleExpression><![CDATA["Evaluación promedio por guía"]]></titleExpression></chartTitle>
+          <chartSubtitle/>
+          <chartLegend position="Bottom"/>
+        </chart>
+        <categoryDataset>
+          <dataset resetType="Report"/>
+          <categorySeries>
+            <seriesExpression><![CDATA["Calificación (1-5)"]]></seriesExpression>
+            <categoryExpression><![CDATA[$F{GUIA}]]></categoryExpression>
+            <valueExpression><![CDATA[$F{EVALUACION_PROM}]]></valueExpression>
+          </categorySeries>
+        </categoryDataset>
+        <barPlot>
+          <plot orientation="Horizontal"><seriesColor seriesOrder="0" color="#136F63"/></plot>
+          <itemLabel/>
+          <categoryAxisFormat><axisFormat/></categoryAxisFormat>
+          <valueAxisFormat><axisFormat/></valueAxisFormat>
+        </barPlot>
+      </barChart>
+    </band>
+  </title>
+
+  <columnHeader>
+    <band height="22">
+      <rectangle><reportElement x="0" y="0" width="535" height="22" backcolor="#E8F1EE" mode="Opaque"/></rectangle>
+      <staticText><reportElement x="6" y="4" width="40" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Pos.]]></text></staticText>
+      <staticText><reportElement x="50" y="4" width="160" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Guía]]></text></staticText>
+      <staticText><reportElement x="215" y="4" width="150" height="14"/><textElement><font size="9" isBold="true"/></textElement><text><![CDATA[Especialidad]]></text></staticText>
+      <staticText><reportElement x="370" y="4" width="80" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Evaluación]]></text></staticText>
+      <staticText><reportElement x="455" y="4" width="75" height="14"/><textElement textAlignment="Right"><font size="9" isBold="true"/></textElement><text><![CDATA[Horas est.]]></text></staticText>
+    </band>
+  </columnHeader>
+
+  <detail>
+    <band height="20">
+      <textField><reportElement x="6" y="3" width="40" height="14"/><textElement><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{REPORT_COUNT}]]></textFieldExpression></textField>
+      <textField isStretchWithOverflow="true"><reportElement x="50" y="3" width="160" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{GUIA}]]></textFieldExpression></textField>
+      <textField isStretchWithOverflow="true"><reportElement x="215" y="3" width="150" height="14"/><textElement><font size="8"/></textElement><textFieldExpression><![CDATA[$F{ESPECIALIDAD}]]></textFieldExpression></textField>
+      <textField><reportElement x="370" y="3" width="80" height="14"/><textElement textAlignment="Right"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{EVALUACION_PROM} + " / 5"]]></textFieldExpression></textField>
+      <textField><reportElement x="455" y="3" width="75" height="14"/><textElement textAlignment="Right"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{HORAS_SERVICIO}]]></textFieldExpression></textField>
+      <line><reportElement x="0" y="19" width="535" height="1" forecolor="#E5E7EB"/></line>
+    </band>
+  </detail>
+</jasperReport>
