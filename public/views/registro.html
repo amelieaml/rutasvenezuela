@@ -1,301 +1,312 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crear Cuenta · Rutas Venezuela</title>
-  <link rel="stylesheet" href="/assets/css/styles.css" />
-</head>
-<body>
-  <main class="rv-container" style="max-width: 780px; margin-top: 28px;">
-    <section class="rv-card">
-      <div class="mb-4">
-        <span class="badge badge-teal">Registro de actores · RF-25, RF-26, RF-27, RF-28</span>
-        <h1 style="font-size: 1.85rem; color: var(--brand-deep); margin-top: 8px;">Crear cuenta</h1>
-        <p style="font-size: 0.92rem; color: var(--ink-muted);">
-          Elige tu tipo de actor para mostrar exactamente los datos requeridos por el sistema.
-        </p>
-      </div>
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Crear cuenta · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
 
-      <div id="role-selector" class="flex-row mb-4" style="gap: 8px;">
-        <button type="button" class="btn btn-primary btn-sm" data-role="Visitante">Visitante</button>
-        <button type="button" class="btn btn-secondary btn-sm" data-role="Guia">Guía Turístico</button>
-        <button type="button" class="btn btn-secondary btn-sm" data-role="Comercio">Comercio Aliado</button>
-        <button type="button" class="btn btn-secondary btn-sm" data-role="Institucion">Institución Pública</button>
-      </div>
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <a href="/views/login.html">Iniciar sesión</a> <span>/</span>
+            <span>Registro</span>
+         </div>
 
-      <div id="reg-alert" class="rv-alert rv-alert-danger mb-3" style="display:none;"></div>
+         <section class="rv-hero">
+            <div class="rv-hero-row">
+               <div>
+                  <h1>Crear cuenta en RutasVenezuela</h1>
+                  <p>
+                     Regístrate como visitante, guía turístico, comercio aliado o institución. Tu
+                     contraseña se cifra con hash seguro PBKDF2-SHA256 antes de guardarse en Oracle.
+                  </p>
+               </div>
+               <div class="rv-hero-actions">
+                  <a href="/views/login.html" class="btn btn-ghost-light">Ya tengo cuenta</a>
+               </div>
+            </div>
+         </section>
 
-      <form id="registro-form">
-        <!-- VISITANTE -->
-        <div id="fields-Visitante" class="role-fields">
-          <div class="rv-grid-2">
-            <div class="rv-field">
-              <label for="vis-doc">Documento de identidad *</label>
-              <input id="vis-doc" placeholder="Ej. V-29123456 o P-11223344" />
-            </div>
-            <div class="rv-field">
-              <label for="vis-tlf">Teléfono de emergencia</label>
-              <input id="vis-tlf" placeholder="Ej. +58-414-0001122" />
-            </div>
-            <div class="rv-field">
-              <label for="vis-nombres">Nombres *</label>
-              <input id="vis-nombres" placeholder="Ej. Valentina" />
-            </div>
-            <div class="rv-field">
-              <label for="vis-apellidos">Apellidos *</label>
-              <input id="vis-apellidos" placeholder="Ej. Mendoza" />
-            </div>
-            <div class="rv-field">
-              <label for="vis-sangre">Grupo sanguíneo *</label>
-              <select id="vis-sangre">
-                <option value="O+">O+</option><option value="O-">O-</option>
-                <option value="A+">A+</option><option value="A-">A-</option>
-                <option value="B+">B+</option><option value="B-">B-</option>
-                <option value="AB+">AB+</option><option value="AB-">AB-</option>
-              </select>
-            </div>
-            <div class="rv-field">
-              <label for="vis-pais">País de origen *</label>
-              <input id="vis-pais" value="Venezuela" />
-            </div>
-            <div class="rv-field">
-              <label for="vis-idioma">Idioma nativo *</label>
-              <input id="vis-idioma" value="Espanol" />
-            </div>
-            <div class="rv-field">
-              <label for="vis-acc">Condiciones de accesibilidad (separadas por coma)</label>
-              <input id="vis-acc" placeholder="Ej. silla de ruedas, lectura facil" />
-            </div>
-          </div>
-        </div>
+         <div class="rv-grid-split">
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <h2 class="rv-card-title">Selecciona tu tipo de perfil</h2>
+               </div>
 
-        <!-- GUIA -->
-        <div id="fields-Guia" class="role-fields" style="display:none;">
-          <div class="rv-grid-2">
-            <div class="rv-field">
-              <label for="guia-lic">Código de licencia *</label>
-              <input id="guia-lic" placeholder="Ej. LIC-901" />
-            </div>
-            <div class="rv-field">
-              <label for="guia-reg">Nro. de registro turístico *</label>
-              <input id="guia-reg" placeholder="Ej. RTN-9001" />
-            </div>
-            <div class="rv-field">
-              <label for="guia-acreditacion">Acreditación *</label>
-              <input id="guia-acreditacion" placeholder="Ej. MINTUR-Nivel-A" />
-            </div>
-            <div class="rv-field">
-              <label for="guia-zona">Zona de operación *</label>
-              <input id="guia-zona" placeholder="Ej. Centro Historico Caracas" />
-            </div>
-            <div class="rv-field">
-              <label for="guia-anos">Años de trayectoria *</label>
-              <input id="guia-anos" type="number" min="0" value="3" />
-            </div>
-            <div class="rv-field">
-              <label for="guia-tarifa">Tarifa por hora (Bs.) *</label>
-              <input id="guia-tarifa" type="number" min="1" step="0.01" value="35.00" />
-            </div>
-            <div class="rv-field">
-              <label for="guia-esp">Especialidades (separadas por coma)</label>
-              <input id="guia-esp" placeholder="Ej. Arquitectura, Historia colonial" />
-            </div>
-            <div class="rv-field">
-              <label for="guia-idiomas">Idiomas (separados por coma)</label>
-              <input id="guia-idiomas" placeholder="Ej. Espanol, Ingles" />
-            </div>
-          </div>
-        </div>
+               <div class="rv-tabs" id="reg-role-tabs">
+                  <button type="button" class="rv-tab active" data-tipo="visitante">Visitante</button>
+                  <button type="button" class="rv-tab" data-tipo="guia">Guía</button>
+                  <button type="button" class="rv-tab" data-tipo="comercio">Comercio</button>
+                  <button type="button" class="rv-tab" data-tipo="institucion">Institución</button>
+               </div>
 
-        <!-- COMERCIO -->
-        <div id="fields-Comercio" class="role-fields" style="display:none;">
-          <div class="rv-grid-2">
-            <div class="rv-field">
-              <label for="com-rif">RIF Jurídico *</label>
-              <input id="com-rif" placeholder="Ej. J-40998877-1" />
-            </div>
-            <div class="rv-field">
-              <label for="com-razon">Razón social *</label>
-              <input id="com-razon" placeholder="Ej. Posada Patrimonial El Avila C.A." />
-            </div>
-            <div class="rv-field">
-              <label for="com-cat">Categoría *</label>
-              <input id="com-cat" placeholder="Ej. Gastronomia / Hospedaje / Artesania" />
-            </div>
-            <div class="rv-field">
-              <label for="com-horario">Horario *</label>
-              <input id="com-horario" placeholder="Ej. Lun-Dom 08:00-20:00" />
-            </div>
-            <div class="rv-field">
-              <label for="com-aforo">Aforo máximo *</label>
-              <input id="com-aforo" type="number" min="1" value="40" />
-            </div>
-            <div class="rv-field">
-              <label for="com-san">Nro. Permiso sanitario *</label>
-              <input id="com-san" placeholder="Ej. PSAN-2026-09" />
-            </div>
-            <div class="rv-field" style="grid-column: 1 / -1;">
-              <label for="com-cuenta">Cuenta bancaria institucional *</label>
-              <input id="com-cuenta" placeholder="Ej. 0102-0555-00-0011223344" />
-            </div>
-          </div>
-        </div>
+               <form id="form-registro" style="display: flex; flex-direction: column; gap: 13px">
+                  <div id="reg-campos-dinamicos" style="display: flex; flex-direction: column; gap: 12px"></div>
 
-        <!-- INSTITUCION -->
-        <div id="fields-Institucion" class="role-fields" style="display:none;">
-          <div class="rv-grid-2">
-            <div class="rv-field">
-              <label for="inst-rif">RIF Institucional *</label>
-              <input id="inst-rif" placeholder="Ej. G-20009999-1" />
-            </div>
-            <div class="rv-field">
-              <label for="inst-denom">Denominación oficial *</label>
-              <input id="inst-denom" placeholder="Ej. Fundacion Patrimonio Regional" />
-            </div>
-            <div class="rv-field">
-              <label for="inst-nivel">Nivel territorial *</label>
-              <select id="inst-nivel">
-                <option value="Nacional">Nacional</option>
-                <option value="Estadal">Estadal</option>
-                <option value="Municipal">Municipal</option>
-              </select>
-            </div>
-            <div class="rv-field">
-              <label for="inst-decreto">Decreto o acto administrativo *</label>
-              <input id="inst-decreto" placeholder="Ej. DEC-2026-014" />
-            </div>
-            <div class="rv-field" style="grid-column: 1 / -1;">
-              <label for="inst-func">Nombre del funcionario responsable *</label>
-              <input id="inst-func" placeholder="Ej. Elena Rojas" />
-            </div>
-          </div>
-        </div>
+                  <hr style="border: none; border-top: 1px solid var(--border); margin: 4px 0" />
 
-        <!-- PASSWORD COMUN -->
-        <div class="rv-grid-2 mt-4" style="padding-top:14px; border-top:1px solid var(--border);">
-          <div class="rv-field">
-            <label for="reg-pass">Contraseña (mínimo 4 caracteres) *</label>
-            <input id="reg-pass" type="password" required placeholder="Contraseña de acceso" />
-          </div>
-          <div class="rv-field">
-            <label for="reg-pass2">Confirmar contraseña *</label>
-            <input id="reg-pass2" type="password" required placeholder="Repite la contraseña" />
-          </div>
-        </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field">
+                        <label for="reg-pass">Contraseña * (mín. 6 caracteres)</label>
+                        <div class="rv-inline-group">
+                           <input type="password" id="reg-pass" class="rv-input" minlength="6" required autocomplete="new-password" />
+                           <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-reg-pass">Ver</button>
+                        </div>
+                     </div>
+                     <div class="rv-field">
+                        <label for="reg-pass2">Confirmar contraseña *</label>
+                        <input type="password" id="reg-pass2" class="rv-input" minlength="6" required autocomplete="new-password" />
+                     </div>
+                  </div>
 
-        <button type="submit" id="btn-submit-reg" class="btn btn-primary mt-4" style="width:100%;">
-          Registrar cuenta e iniciar sesión
-        </button>
-      </form>
+                  <div id="reg-error" class="rv-alert rv-alert-danger" style="display: none; margin-bottom: 0"></div>
 
-      <p class="mt-4" style="text-align:center; font-size:0.9rem; color:var(--ink-soft);">
-        ¿Ya tienes cuenta? <a href="/views/login.html" style="color:var(--brand-main); font-weight:700;">Iniciar sesión</a>
-      </p>
-    </section>
-  </main>
+                  <div class="flex-row mt-2" style="justify-content: space-between">
+                     <a href="/views/login.html" class="btn btn-secondary">Volver al login</a>
+                     <button type="submit" class="btn btn-primary" id="btn-reg-submit">Crear cuenta e iniciar sesión</button>
+                  </div>
+               </form>
+            </section>
 
-  <script src="/assets/js/app.js"></script>
-  <script>
-    let currentRole = 'Visitante';
-    const alertBox = document.getElementById('reg-alert');
+            <aside class="rv-card">
+               <h2 class="rv-card-title mb-3">Beneficios por tipo de cuenta</h2>
+               <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.87rem">
+                  <div>
+                     <span class="badge badge-purple">Visitante (RF-25)</span>
+                     <p class="mt-2" style="color: var(--ink-muted)">
+                        Arma rutas dinámicas, inicia recorridos en vivo, canjea experiencias promocionales,
+                        emite credenciales, evalúa destinos y desbloquea insignias.
+                     </p>
+                  </div>
+                  <hr style="border: none; border-top: 1px solid var(--border)" />
+                  <div>
+                     <span class="badge badge-emerald">Guía certificado (RF-26)</span>
+                     <p class="mt-2" style="color: var(--ink-muted)">
+                        Aparece en el directorio de contratación con tus idiomas, especialidades y tarifa,
+                        participa en experiencias combinadas y valida credenciales.
+                     </p>
+                  </div>
+                  <hr style="border: none; border-top: 1px solid var(--border)" />
+                  <div>
+                     <span class="badge badge-coral">Comercio aliado (RF-27)</span>
+                     <p class="mt-2" style="color: var(--ink-muted)">
+                        Publica experiencias con descuento, valida códigos promocionales, canjea credenciales
+                        y consulta reportes de ingresos y ocupación.
+                     </p>
+                  </div>
+                  <hr style="border: none; border-top: 1px solid var(--border)" />
+                  <div>
+                     <span class="badge badge-crimson">Institución (RF-28)</span>
+                     <p class="mt-2" style="color: var(--ink-muted)">
+                        Administra hitos, territorio, rutas oficiales, vías, incidencias y accede a todos los
+                        reportes y moderación de reseñas.
+                     </p>
+                  </div>
+               </div>
+            </aside>
+         </div>
+      </main>
 
-    function selectRole(role) {
-      currentRole = role;
-      document.querySelectorAll('#role-selector button').forEach((b) => {
-        const active = b.dataset.role === role;
-        b.classList.toggle('btn-primary', active);
-        b.classList.toggle('btn-secondary', !active);
-      });
-      document.querySelectorAll('.role-fields').forEach((div) => {
-        div.style.display = div.id === `fields-${role}` ? 'block' : 'none';
-      });
-      alertBox.style.display = 'none';
-    }
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let currentTipo = "visitante";
 
-    document.querySelectorAll('#role-selector button').forEach((btn) => {
-      btn.addEventListener('click', () => selectRole(btn.dataset.role));
-    });
+         function renderDynamicFields(tipo) {
+            const box = document.getElementById("reg-campos-dinamicos");
+            if (tipo === "visitante") {
+               box.innerHTML = `
+                  <div class="rv-cols-2">
+                     <div class="rv-field">
+                        <label for="rv-doc">Cédula o pasaporte *</label>
+                        <input id="rv-doc" class="rv-input mono" required placeholder="Ej. V-25123456" />
+                     </div>
+                     <div class="rv-field">
+                        <label for="rv-gsang">Grupo sanguíneo</label>
+                        <select id="rv-gsang" class="rv-select">
+                           <option value="">No indicado</option>
+                           ${["O+","O-","A+","A-","B+","B-","AB+","AB-"].map((g) => `<option value="${g}">${g}</option>`).join("")}
+                        </select>
+                     </div>
+                  </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="rv-nom">Nombres *</label><input id="rv-nom" class="rv-input" required placeholder="Ej. Sofía" /></div>
+                     <div class="rv-field"><label for="rv-ape">Apellidos *</label><input id="rv-ape" class="rv-input" required placeholder="Ej. Mendoza" /></div>
+                  </div>
+                  <div class="rv-cols-3">
+                     <div class="rv-field"><label for="rv-pais">País de origen</label><input id="rv-pais" class="rv-input" value="Venezuela" /></div>
+                     <div class="rv-field"><label for="rv-idioma">Idioma nativo</label><input id="rv-idioma" class="rv-input" value="Español" /></div>
+                     <div class="rv-field"><label for="rv-tlf">Tel. emergencia</label><input id="rv-tlf" class="rv-input" placeholder="0414-0000000" /></div>
+                  </div>
+                  <div class="rv-field">
+                     <label for="rv-acc">Requerimientos de accesibilidad (separados por coma)</label>
+                     <input id="rv-acc" class="rv-input" placeholder="Ej. rampa, movilidad reducida" />
+                  </div>
+               `;
+            } else if (tipo === "guia") {
+               box.innerHTML = `
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="rg-lic">Código de licencia (RTN) *</label><input id="rg-lic" class="rv-input mono" required placeholder="Ej. LIC-101" /></div>
+                     <div class="rv-field"><label for="rg-reg">Número de registro *</label><input id="rg-reg" class="rv-input mono" required placeholder="Ej. REG-101" /></div>
+                  </div>
+                  <div class="rv-field"><label for="rg-acred">Acreditación *</label><input id="rg-acred" class="rv-input" required placeholder="Ej. Guía Nacional Mintur" /></div>
+                  <div class="rv-cols-3">
+                     <div class="rv-field"><label for="rg-anos">Años de trayectoria *</label><input type="number" min="0" id="rg-anos" class="rv-input" value="2" required /></div>
+                     <div class="rv-field"><label for="rg-tarifa">Tarifa horaria (Bs.) *</label><input type="number" step="0.01" min="0" id="rg-tarifa" class="rv-input" value="30" required /></div>
+                     <div class="rv-field"><label for="rg-zona">Zona asignada *</label><input id="rg-zona" class="rv-input" required placeholder="Ej. Distrito Capital" /></div>
+                  </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="rg-esp">Especialidades (coma)</label><input id="rg-esp" class="rv-input" placeholder="Historia, Ecoturismo" /></div>
+                     <div class="rv-field"><label for="rg-idm">Idiomas (coma)</label><input id="rg-idm" class="rv-input" placeholder="Español, Inglés" /></div>
+                  </div>
+               `;
+            } else if (tipo === "comercio") {
+               box.innerHTML = `
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="rc-rif">RIF del comercio *</label><input id="rc-rif" class="rv-input mono" required placeholder="Ej. J-30999888-1" /></div>
+                     <div class="rv-field"><label for="rc-cat">Categoría *</label><input id="rc-cat" class="rv-input" required placeholder="Ej. Gastronomía / Hospedaje" /></div>
+                  </div>
+                  <div class="rv-field"><label for="rc-razon">Razón social única *</label><input id="rc-razon" class="rv-input" required placeholder="Ej. Posada Colonial Caracas C.A." /></div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="rc-hor">Horario *</label><input id="rc-hor" class="rv-input" required value="08:00 - 18:00" /></div>
+                     <div class="rv-field"><label for="rc-aforo">Aforo máximo *</label><input type="number" min="1" id="rc-aforo" class="rv-input" value="40" required /></div>
+                  </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="rc-san">Permiso sanitario *</label><input id="rc-san" class="rv-input mono" required placeholder="Ej. PS-2026-01" /></div>
+                     <div class="rv-field"><label for="rc-cta">Cuenta bancaria *</label><input id="rc-cta" class="rv-input mono" required placeholder="0102-0000-00-0000000000" /></div>
+                  </div>
+               `;
+            } else {
+               box.innerHTML = `
+                  <div class="rv-field"><label for="ri-rif">RIF institucional *</label><input id="ri-rif" class="rv-input mono" required placeholder="Ej. G-20000888-1" /></div>
+                  <div class="rv-field"><label for="ri-denom">Denominación oficial única *</label><input id="ri-denom" class="rv-input" required placeholder="Ej. Corporación de Turismo Regional" /></div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field"><label for="ri-nivel">Nivel territorial *</label><input id="ri-nivel" class="rv-input" required placeholder="Nacional / Estadal / Municipal" /></div>
+                     <div class="rv-field"><label for="ri-dec">Decreto de adscripción *</label><input id="ri-dec" class="rv-input mono" required placeholder="Ej. DEC-2026-005" /></div>
+                  </div>
+               `;
+            }
+         }
 
-    document.getElementById('registro-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      alertBox.style.display = 'none';
-      const pass = document.getElementById('reg-pass').value;
-      const pass2 = document.getElementById('reg-pass2').value;
-      if (pass !== pass2) {
-        alertBox.textContent = 'Las contraseñas no coinciden.';
-        alertBox.style.display = 'block';
-        return;
-      }
+         document.querySelectorAll("#reg-role-tabs .rv-tab").forEach((btn) => {
+            btn.addEventListener("click", () => {
+               document.querySelectorAll("#reg-role-tabs .rv-tab").forEach((b) => b.classList.remove("active"));
+               btn.classList.add("active");
+               currentTipo = btn.dataset.tipo;
+               renderDynamicFields(currentTipo);
+            });
+         });
 
-      let payload = { role: currentRole, contrasena: pass };
-      if (currentRole === 'Visitante') {
-        payload = {
-          ...payload,
-          docIdentidad: document.getElementById('vis-doc').value.trim(),
-          nombres: document.getElementById('vis-nombres').value.trim(),
-          apellidos: document.getElementById('vis-apellidos').value.trim(),
-          tlfEmergencia: document.getElementById('vis-tlf').value.trim(),
-          gSanguineo: document.getElementById('vis-sangre').value,
-          paisOrigen: document.getElementById('vis-pais').value.trim(),
-          idiomaNativo: document.getElementById('vis-idioma').value.trim(),
-          accesibilidad: document.getElementById('vis-acc').value.trim(),
-        };
-      } else if (currentRole === 'Guia') {
-        payload = {
-          ...payload,
-          codLicencia: document.getElementById('guia-lic').value.trim(),
-          nroRegistro: document.getElementById('guia-reg').value.trim(),
-          acreditacion: document.getElementById('guia-acreditacion').value.trim(),
-          zona: document.getElementById('guia-zona').value.trim(),
-          anosTrayectoria: document.getElementById('guia-anos').value,
-          tarifa: document.getElementById('guia-tarifa').value,
-          especialidades: document.getElementById('guia-esp').value.trim(),
-          idiomas: document.getElementById('guia-idiomas').value.trim(),
-        };
-      } else if (currentRole === 'Comercio') {
-        payload = {
-          ...payload,
-          rifJ: document.getElementById('com-rif').value.trim(),
-          razonSocial: document.getElementById('com-razon').value.trim(),
-          categoria: document.getElementById('com-cat').value.trim(),
-          horario: document.getElementById('com-horario').value.trim(),
-          aforo: document.getElementById('com-aforo').value,
-          nroPSanitario: document.getElementById('com-san').value.trim(),
-          cuentaBancariaI: document.getElementById('com-cuenta').value.trim(),
-        };
-      } else if (currentRole === 'Institucion') {
-        payload = {
-          ...payload,
-          rifI: document.getElementById('inst-rif').value.trim(),
-          denomOf: document.getElementById('inst-denom').value.trim(),
-          nivelTerritorial: document.getElementById('inst-nivel').value,
-          decretoAP: document.getElementById('inst-decreto').value.trim(),
-          nomFuncionario: document.getElementById('inst-func').value.trim(),
-        };
-      }
+         document.getElementById("btn-toggle-reg-pass").addEventListener("click", () => {
+            const p1 = document.getElementById("reg-pass");
+            const p2 = document.getElementById("reg-pass2");
+            const show = p1.type === "password";
+            p1.type = show ? "text" : "password";
+            p2.type = show ? "text" : "password";
+            document.getElementById("btn-toggle-reg-pass").textContent = show ? "Ocultar" : "Ver";
+         });
 
-      const btn = document.getElementById('btn-submit-reg');
-      btn.disabled = true;
-      try {
-        const res = await apiFetch('/api/auth/registro', {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
-        setActiveActor(res.actor);
-        showToast(res.message || 'Cuenta creada correctamente.', 'success');
-        window.location.href = '/views/mi-perfil.html';
-      } catch (err) {
-        alertBox.textContent = err.message;
-        alertBox.style.display = 'block';
-      } finally {
-        btn.disabled = false;
-      }
-    });
+         document.getElementById("form-registro").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const errBox = document.getElementById("reg-error");
+            errBox.style.display = "none";
 
-    document.addEventListener('DOMContentLoaded', () => {
-      renderLayout('registro');
-    });
-  </script>
-</body>
+            const pass = document.getElementById("reg-pass").value;
+            const pass2 = document.getElementById("reg-pass2").value;
+            if (pass !== pass2) {
+               errBox.textContent = "Las contraseñas no coinciden.";
+               errBox.style.display = "flex";
+               return;
+            }
+
+            let payload = {
+               tipo: currentTipo,
+               contrasena: pass,
+               confirmarContrasena: pass2,
+            };
+
+            if (currentTipo === "visitante") {
+               payload = {
+                  ...payload,
+                  docIdentidad: document.getElementById("rv-doc").value.trim(),
+                  nombres: document.getElementById("rv-nom").value.trim(),
+                  apellidos: document.getElementById("rv-ape").value.trim(),
+                  paisOrigen: document.getElementById("rv-pais").value.trim(),
+                  idiomaNativo: document.getElementById("rv-idioma").value.trim(),
+                  tlfEmergencia: document.getElementById("rv-tlf").value.trim(),
+                  gSanguineo: document.getElementById("rv-gsang").value,
+                  accesibilidad: document.getElementById("rv-acc").value.trim(),
+               };
+            } else if (currentTipo === "guia") {
+               payload = {
+                  ...payload,
+                  codLicencia: document.getElementById("rg-lic").value.trim(),
+                  nroRegistro: document.getElementById("rg-reg").value.trim(),
+                  acreditacion: document.getElementById("rg-acred").value.trim(),
+                  anosTrayectoria: document.getElementById("rg-anos").value,
+                  tarifa: document.getElementById("rg-tarifa").value,
+                  zona: document.getElementById("rg-zona").value.trim(),
+                  especialidades: document.getElementById("rg-esp").value.trim(),
+                  idiomas: document.getElementById("rg-idm").value.trim(),
+               };
+            } else if (currentTipo === "comercio") {
+               payload = {
+                  ...payload,
+                  rifJ: document.getElementById("rc-rif").value.trim(),
+                  razonSocial: document.getElementById("rc-razon").value.trim(),
+                  categoria: document.getElementById("rc-cat").value.trim(),
+                  horario: document.getElementById("rc-hor").value.trim(),
+                  aforo: document.getElementById("rc-aforo").value,
+                  nroPSanitario: document.getElementById("rc-san").value.trim(),
+                  cuentaBancariaI: document.getElementById("rc-cta").value.trim(),
+               };
+            } else {
+               payload = {
+                  ...payload,
+                  rifI: document.getElementById("ri-rif").value.trim(),
+                  denomOf: document.getElementById("ri-denom").value.trim(),
+                  nivelTerritorial: document.getElementById("ri-nivel").value.trim(),
+                  decretoAP: document.getElementById("ri-dec").value.trim(),
+               };
+            }
+
+            const btn = document.getElementById("btn-reg-submit");
+            btn.disabled = true;
+            btn.textContent = "Registrando...";
+
+            try {
+               const res = await apiFetch("/api/auth/registro", {
+                  method: "POST",
+                  body: JSON.stringify(payload),
+               });
+               setActiveActor(res.actor);
+               showToast(res.message, "success");
+               setTimeout(() => {
+                  window.location.href = "/index.html";
+               }, 600);
+            } catch (err) {
+               errBox.textContent = err.message;
+               errBox.style.display = "flex";
+               btn.disabled = false;
+               btn.textContent = "Crear cuenta e iniciar sesión";
+            }
+         });
+
+         (async () => {
+            await renderLayout("registro");
+            const qTipo = qs("tipo");
+            if (["visitante", "guia", "comercio", "institucion"].includes(qTipo)) {
+               currentTipo = qTipo;
+               document.querySelectorAll("#reg-role-tabs .rv-tab").forEach((b) => {
+                  b.classList.toggle("active", b.dataset.tipo === qTipo);
+               });
+            }
+            renderDynamicFields(currentTipo);
+         })();
+      </script>
+   </body>
 </html>

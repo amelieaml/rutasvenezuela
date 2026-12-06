@@ -30,6 +30,13 @@ const DEFAULT_ACTORS = [
       idUsuario: 11,
       rifI: "G-20000111-1",
    },
+   {
+      key: "com-4",
+      role: "Comercio",
+      label: "Comercio Aliado",
+      idUsuario: 4,
+      rifJ: "J-30000001-1",
+   },
 ];
 
 const NAV_ITEMS = [
@@ -77,31 +84,38 @@ const NAV_ITEMS = [
       group: "Exploración",
    },
    {
-      key: "experiencias",
-      label: "Experiencias y paquetes",
-      href: "/views/experiencias.html",
-      roles: ["Visitante", "Guia", "Comercio", "Institucion"],
+      key: "directorio-guias",
+      label: "Directorio de guías",
+      href: "/views/directorio-guias.html",
+      roles: ["*"],
       group: "Servicios",
    },
    {
-      key: "contratar-guias",
-      label: "Contratar guías",
-      href: "/views/contratar-guias.html",
-      roles: ["Visitante", "Guia", "Comercio"],
+      key: "experiencias",
+      label: "Experiencias y promos",
+      href: "/views/experiencias.html",
+      roles: ["*"],
       group: "Servicios",
    },
    {
       key: "credenciales",
-      label: "Credenciales",
+      label: "Credenciales digitales",
       href: "/views/credenciales.html",
-      roles: ["Visitante", "Guia", "Comercio"],
+      roles: ["*"],
       group: "Servicios",
    },
    {
-      key: "evaluar",
-      label: "Evaluar experiencia",
+      key: "evaluaciones",
+      label: "Evaluaciones",
       href: "/views/evaluar-recorrido.html",
-      roles: ["Visitante"],
+      roles: ["*"],
+      group: "Servicios",
+   },
+   {
+      key: "perfil-actores",
+      label: "Perfiles e insignias",
+      href: "/views/perfil-actores.html",
+      roles: ["*"],
       group: "Servicios",
    },
    {
@@ -159,39 +173,18 @@ const NAV_ITEMS = [
       group: "Administración",
    },
    {
-      key: "moderacion-eval",
-      label: "Moderar evaluaciones",
-      href: "/views/evaluar-recorrido.html",
+      key: "reportes-m1",
+      label: "Reportes M1 (Patrimonio)",
+      href: "/views/reportes-m1.html",
       roles: ["Institucion"],
-      group: "Administración",
-   },
-   {
-      key: "reportes",
-      label: "Reportes",
-      href: "/views/reportes.html",
-      roles: ["Institucion", "Comercio", "Guia"],
       group: "Reportes",
    },
    {
-      key: "mi-perfil",
-      label: "Mi perfil",
-      href: "/views/mi-perfil.html",
-      roles: ["*"],
-      group: "Cuenta",
-   },
-   {
-      key: "login",
-      label: "Iniciar sesión",
-      href: "/views/login.html",
-      roles: ["*"],
-      group: "Cuenta",
-   },
-   {
-      key: "registro",
-      label: "Crear cuenta",
-      href: "/views/registro.html",
-      roles: ["*"],
-      group: "Cuenta",
+      key: "reportes-m3",
+      label: "Reportes M3 (Comercial)",
+      href: "/views/reportes-m3.html",
+      roles: ["Institucion", "Comercio", "Guia"],
+      group: "Reportes",
    },
 ];
 
@@ -269,7 +262,13 @@ function getActiveActor() {
       const saved = localStorage.getItem("rv_actor");
       if (saved) return JSON.parse(saved);
    } catch (_) {}
-   return DEFAULT_ACTORS[0];
+   return {
+      key: "guest",
+      role: "Visitante",
+      label: "Invitado",
+      idUsuario: 1,
+      docIdentidadVis: "V-20111222",
+   };
 }
 
 function setActiveActor(actor) {
@@ -344,7 +343,7 @@ async function apiFetch(url, options = {}) {
    if (!isFormData && !headers["Content-Type"]) {
       headers["Content-Type"] = "application/json";
    }
-   const config = { ...options, headers };
+   const config = { credentials: "same-origin", ...options, headers };
    const res = await fetch(url, config);
    const data = await res.json().catch(() => ({}));
    if (!res.ok) {
@@ -390,12 +389,60 @@ function badgeSeveridad(s) {
    return '<span class="badge badge-crimson">Crítico</span>';
 }
 
+function badgeEstadoCredencial(estado) {
+   const e = (estado || "").toLowerCase();
+   if (["canjeada", "canjeado"].includes(e)) {
+      return `<span class="badge badge-emerald">${escapeHtml(estado)}</span>`;
+   }
+   if (["emitida", "emitido"].includes(e)) {
+      return `<span class="badge badge-purple">${escapeHtml(estado)}</span>`;
+   }
+   if (["vencida", "vencido"].includes(e)) {
+      return `<span class="badge badge-amber">${escapeHtml(estado)}</span>`;
+   }
+   return `<span class="badge badge-crimson">${escapeHtml(estado)}</span>`;
+}
+
+function renderStars(val) {
+   const n = Math.max(0, Math.min(5, Math.round(Number(val) || 0)));
+   return `${"★".repeat(n)}${"☆".repeat(5 - n)}`;
+}
+
 async function renderLayout(activeKey, onActorChange) {
    ensureFavicon();
+   let isAuthenticated = false;
+   try {
+      const me = await apiFetch("/api/auth/me");
+      if (me && me.authenticated && me.actor) {
+         isAuthenticated = true;
+         setActiveActor(me.actor);
+      } else {
+         localStorage.removeItem("rv_actor");
+      }
+   } catch (_) {}
+
    const currentActor = getActiveActor();
    const items = navItemsForActor(currentActor);
    const roleLabel = (currentActor && currentActor.role) || "Usuario";
    const actorLabel = (currentActor && currentActor.label) || "Sesión activa";
+
+   const authControlsHtml = isAuthenticated
+      ? `
+          <div class="rv-actor-box" title="${escapeHtml(actorLabel)}">
+            <span class="rv-actor-name">${escapeHtml(actorLabel)}</span>
+            <span class="rv-actor-role">${escapeHtml(roleLabel)} · Sesión activa</span>
+          </div>
+          <a href="/views/perfil-actores.html" class="btn btn-secondary btn-sm">Mi perfil</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="rv-logout-btn">Cerrar sesión</button>
+        `
+      : `
+          <div class="rv-actor-box">
+            <span class="rv-actor-name" style="color:var(--ink-muted);">Sin sesión abierta</span>
+            <span class="rv-actor-role">Modo visitante invitado</span>
+          </div>
+          <a href="/views/login.html" class="btn btn-primary btn-sm">Iniciar sesión</a>
+          <a href="/views/registro.html" class="btn btn-secondary btn-sm">Registrarse</a>
+        `;
 
    const navHtml = `
     <header class="rv-navbar">
@@ -413,22 +460,14 @@ async function renderLayout(activeKey, onActorChange) {
         <nav class="rv-nav-links">
           ${renderNavLinks(items, activeKey)}
         </nav>
-        <div class="rv-nav-right">
+      </div>
+      <div class="rv-nav-subbar">
+        <div class="rv-nav-subbar-inner">
           <div class="rv-db-pill" id="rv-db-pill" title="Estado de la plataforma">
             <span class="rv-dot" id="rv-db-dot"></span>
             <span id="rv-db-label">Conectando...</span>
           </div>
-          <div class="rv-actor-box" title="${escapeHtml(actorLabel)}">
-            <span class="rv-actor-name">${escapeHtml(actorLabel)}</span>
-            <span class="rv-actor-role">${escapeHtml(roleLabel)}</span>
-          </div>
-          <select class="rv-actor-select" id="rv-actor-select" title="Cambiar perfil activo">
-            ${DEFAULT_ACTORS.map(
-               (a) =>
-                  `<option value="${a.key}" ${a.key === currentActor.key ? "selected" : ""}>${a.label}</option>`,
-            ).join("")}
-          </select>
-          <button type="button" class="btn btn-secondary btn-sm" id="rv-logout-btn">Salir</button>
+          ${authControlsHtml}
         </div>
       </div>
     </header>
@@ -436,6 +475,11 @@ async function renderLayout(activeKey, onActorChange) {
 
    const host = document.getElementById("rv-navbar-host");
    if (host) host.innerHTML = navHtml;
+
+   const heroLoginBtn = document.getElementById("hero-login-btn");
+   if (heroLoginBtn && isAuthenticated) {
+      heroLoginBtn.style.display = "none";
+   }
 
    document.querySelectorAll(".rv-nav-dd-btn").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
@@ -457,23 +501,12 @@ async function renderLayout(activeKey, onActorChange) {
 
    const logout = document.getElementById("rv-logout-btn");
    if (logout) {
-      logout.addEventListener("click", () => {
+      logout.addEventListener("click", async () => {
+         try {
+            await apiFetch("/api/auth/logout", { method: "POST" });
+         } catch (_) {}
          localStorage.removeItem("rv_actor");
          window.location.href = "/views/login.html";
-      });
-   }
-
-   const select = document.getElementById("rv-actor-select");
-   if (select) {
-      select.addEventListener("change", () => {
-         if (select.dataset.synced === "1") return; // lo maneja syncRealActors
-         const chosen =
-            DEFAULT_ACTORS.find((a) => a.key === select.value) ||
-            DEFAULT_ACTORS[0];
-         setActiveActor(chosen);
-         showToast(`Sesión activa: ${chosen.label}`, "info");
-         if (typeof onActorChange === "function") onActorChange(chosen);
-         window.location.reload();
       });
    }
 
@@ -484,7 +517,6 @@ async function renderLayout(activeKey, onActorChange) {
       if (health.connected) {
          if (dot) dot.classList.add("online");
          if (label) label.textContent = "En línea";
-         syncRealActors();
       } else {
          if (dot) dot.classList.add("offline");
          if (label) label.textContent = "Sin conexión";
@@ -537,6 +569,15 @@ async function syncRealActors() {
             label: `${i.denomOf} · Institución`,
             idUsuario: i.idUsuario,
             rifI: i.rifI,
+         }),
+      );
+      (actores.comercios || []).forEach((c) =>
+         list.push({
+            key: `com-${c.idUsuario}`,
+            role: "Comercio",
+            label: `${c.razonSocial} · Comercio`,
+            idUsuario: c.idUsuario,
+            rifJ: c.rifJ,
          }),
       );
       (actores.otros || []).forEach((o) =>

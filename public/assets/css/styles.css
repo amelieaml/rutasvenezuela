@@ -226,6 +226,22 @@ h3,
    gap: 10px;
 }
 
+.rv-nav-subbar {
+   border-top: 1px solid var(--border);
+   background: rgba(250, 248, 252, 0.92);
+}
+
+.rv-nav-subbar-inner {
+   max-width: 1360px;
+   margin: 0 auto;
+   padding: 8px 24px;
+   display: flex;
+   align-items: center;
+   justify-content: flex-end;
+   gap: 12px;
+   flex-wrap: wrap;
+}
+
 .rv-db-pill {
    display: inline-flex;
    align-items: center;
@@ -449,6 +465,16 @@ article.rv-card:hover {
    display: grid;
    grid-template-columns: repeat(3, minmax(0, 1fr));
    gap: 20px;
+   align-items: stretch;
+}
+
+.rv-grid-2 > .rv-card + .rv-card,
+.rv-grid-3 > .rv-card + .rv-card {
+   margin-top: 0;
+}
+
+.rv-grid-3 > .rv-card {
+   height: 100%;
 }
 
 .rv-grid-sidebar {

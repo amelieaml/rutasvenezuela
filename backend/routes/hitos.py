@@ -313,13 +313,13 @@ def get_ficha_hito():
         key,
     )
 
-    # Valoraciones directas del hito en Evaluacion (M3)
+    # Valoraciones: consulta defensiva compatible con el esquema real de Evaluacion (M3)
     valoraciones = {"promedio": None, "seguridadPromedio": None, "total": 0, "items": []}
     try:
         val_rows = db.query(
             """
-            SELECT ROUND(AVG(e.calificacion), 2) AS "promedio",
-                   ROUND(AVG(e.indiceSeguridad), 2) AS "seguridadPromedio",
+            SELECT AVG(e.calificacion) AS "promedio",
+                   AVG(e.indiceSeguridad) AS "seguridadPromedio",
                    COUNT(*) AS "total"
             FROM Evaluacion e
             WHERE e.nombreH = :nombreH AND e.nombreP = :nombreP
@@ -335,16 +335,15 @@ def get_ficha_hito():
             if total > 0:
                 items = db.query(
                     """
-                    SELECT e.codResena AS "codResena",
-                           e.calificacion AS "calificacion",
+                    SELECT e.calificacion AS "calificacion",
                            e.indiceSeguridad AS "seguridad",
                            e.comentario AS "opinion",
-                           TO_CHAR(e.fechaEmision, 'YYYY-MM-DD') AS "fecha",
-                           e.docIdentidad AS "docIdentidad"
+                           TO_CHAR(e.fechaEmision, 'YYYY-MM-DD') AS "fecha"
                     FROM Evaluacion e
                     WHERE e.nombreH = :nombreH AND e.nombreP = :nombreP
                       AND e.nombreMH = :nombreM AND e.nombreEH = :nombreE
-                    ORDER BY e.fechaEmision DESC, e.codResena DESC FETCH FIRST 15 ROWS ONLY
+                    ORDER BY e.fechaEmision DESC, e.codResena DESC
+                    FETCH FIRST 10 ROWS ONLY
                     """,
                     key,
                 )

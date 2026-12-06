@@ -1,410 +1,526 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Experiencias Promocionales · Rutas Venezuela</title>
-  <link rel="stylesheet" href="/assets/css/styles.css" />
-</head>
-<body>
-  <main class="rv-container">
-    <div class="rv-card-header mb-3" style="align-items:flex-end;">
-      <div>
-        <span class="badge badge-gold">Módulo 3 · Experiencias promocionales</span>
-        <h1 style="font-size: 1.85rem; color: var(--brand-deep); margin-top: 6px;">Experiencias y promociones</h1>
-        <p style="font-size: 0.9rem; color: var(--ink-muted);">
-          Explora experiencias turísticas vinculadas a rutas, valida códigos promocionales, canjea cupos o gestiona ofertas (RF-30, RF-35, RF-37, RF-39, RF-46).
-        </p>
-      </div>
-      <div class="flex-row">
-        <button id="btn-retirar-vencidas" class="btn btn-secondary btn-sm">Retirar vencidas sin canjes</button>
-      </div>
-    </div>
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Experiencias promocionales y paquetes · RutasVenezuela</title>
+      <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+      <link rel="stylesheet" href="/assets/css/styles.css" />
+   </head>
+   <body>
+      <div id="rv-navbar-host"></div>
 
-    <div class="rv-grid-2 mb-4" style="align-items:start;">
-      <!-- VALIDAR CODIGO PROMO -->
-      <section class="rv-card">
-        <h2 class="rv-card-title mb-2">Validar código promocional</h2>
-        <form id="promo-form" class="flex-row" style="align-items:flex-end;">
-          <div class="rv-field" style="flex:1;">
-            <label for="promo-codigo">Código promocional</label>
-            <input id="promo-codigo" placeholder="Ej. AVILA-2026" required />
-          </div>
-          <button type="submit" class="btn btn-primary btn-sm">Validar</button>
-        </form>
-        <div id="promo-result" class="mt-3"></div>
-      </section>
+      <main class="rv-container">
+         <div class="rv-breadcrumb">
+            <a href="/index.html">Inicio</a> <span>/</span>
+            <span>Servicios</span> <span>/</span>
+            <span>Experiencias y promociones</span>
+         </div>
 
-      <!-- FILTRO CATALOGO -->
-      <section class="rv-card">
-        <h2 class="rv-card-title mb-2">Filtrar catálogo</h2>
-        <div class="rv-grid-2">
-          <div class="rv-field">
-            <label for="f-search">Buscar por título, código, ruta o comercio</label>
-            <input id="f-search" placeholder="Ej. Café, Avila, Posada..." />
-          </div>
-          <div class="rv-field">
-            <label for="f-vigentes">Vigencia</label>
-            <select id="f-vigentes">
-              <option value="S">Solo vigentes</option>
-              <option value="N">Todas (incluye vencidas)</option>
-            </select>
-          </div>
-        </div>
-        <button id="btn-filtrar" class="btn btn-secondary btn-sm mt-3">Actualizar catálogo</button>
-      </section>
-    </div>
-
-    <!-- CATALOGO -->
-    <section class="rv-card mb-4">
-      <div class="rv-card-header">
-        <h2 class="rv-card-title">Catálogo de experiencias (<span id="exp-count">0</span>)</h2>
-        <span id="actor-canje-info" style="font-size:0.84rem; color:var(--ink-muted);"></span>
-      </div>
-      <div id="exp-list" class="rv-grid-2 mt-3"></div>
-    </section>
-
-    <!-- CREAR / EDITAR EXPERIENCIA -->
-    <section class="rv-card" id="sec-gestion-exp">
-      <div class="rv-card-header">
-        <h2 class="rv-card-title" id="exp-form-title">Publicar nueva experiencia promocional</h2>
-        <button type="button" id="btn-cancel-edit" class="btn btn-secondary btn-sm" style="display:none;">Cancelar edición</button>
-      </div>
-      <form id="exp-form" class="mt-3">
-        <div class="rv-grid-3">
-          <div class="rv-field">
-            <label for="e-titulo">Título *</label>
-            <input id="e-titulo" required placeholder="Ej. Café y Mirador del Ávila" />
-          </div>
-          <div class="rv-field">
-            <label for="e-fact">Fecha activación *</label>
-            <input id="e-fact" type="date" required />
-          </div>
-          <div class="rv-field">
-            <label for="e-fven">Fecha vencimiento *</label>
-            <input id="e-fven" type="date" required />
-          </div>
-          <div class="rv-field">
-            <label for="e-precio">Precio total (Bs.) *</label>
-            <input id="e-precio" type="number" step="0.01" min="0.01" value="100" required />
-          </div>
-          <div class="rv-field">
-            <label for="e-desc">Descuento (%) *</label>
-            <input id="e-desc" type="number" step="0.01" min="0" max="100" value="15" required />
-          </div>
-          <div class="rv-field">
-            <label for="e-cupo">Cupo máximo *</label>
-            <input id="e-cupo" type="number" min="1" value="20" required />
-          </div>
-          <div class="rv-field">
-            <label for="e-codigo">Código promocional *</label>
-            <input id="e-codigo" required placeholder="Ej. PROMO-AVILA-15" />
-          </div>
-          <div class="rv-field">
-            <label for="e-ruta">Ruta vinculada *</label>
-            <select id="e-ruta" required></select>
-          </div>
-          <div class="rv-field">
-            <label for="e-guia">Guía aliado *</label>
-            <select id="e-guia" required></select>
-          </div>
-          <div class="rv-field">
-            <label for="e-comercio">Comercio aliado *</label>
-            <select id="e-comercio" required></select>
-          </div>
-          <div class="rv-field" style="grid-column: span 2;">
-            <label for="e-descripcion">Descripción</label>
-            <input id="e-descripcion" placeholder="Detalles del paquete, degustación o recorrido guiado" />
-          </div>
-        </div>
-
-        <div class="rv-alert rv-alert-info mt-3" id="calc-preview">
-          Precio final con descuento: <strong>Bs. 85.00</strong> · Ahorro: <strong>Bs. 15.00</strong>
-        </div>
-
-        <div class="mt-3" id="hitos-picker-wrap">
-          <label style="font-size:0.84rem; font-weight:700; display:block; margin-bottom:6px;">Hitos incluidos (opcional)</label>
-          <div id="e-hitos-checks" class="flex-row" style="gap:8px; flex-wrap:wrap;"></div>
-        </div>
-
-        <button type="submit" class="btn btn-primary mt-4" id="btn-save-exp">Crear experiencia</button>
-      </form>
-    </section>
-  </main>
-
-  <script src="/assets/js/app.js"></script>
-  <script>
-    let editingKey = null;
-    let rutasCat = [];
-    let guiasCat = [];
-    let comerciosCat = [];
-    let hitosCat = [];
-
-    function updateCalcPreview() {
-      const precio = Number(document.getElementById('e-precio').value || 0);
-      const desc = Number(document.getElementById('e-desc').value || 0);
-      const finalP = precio * (1 - desc / 100);
-      const ahorro = precio - finalP;
-      document.getElementById('calc-preview').innerHTML =
-        `Precio final con descuento: <strong>Bs. ${finalP.toFixed(2)}</strong> · Ahorro por participante: <strong>Bs. ${ahorro.toFixed(2)}</strong>`;
-    }
-
-    ['e-precio', 'e-desc'].forEach((id) => {
-      document.getElementById(id).addEventListener('input', updateCalcPreview);
-    });
-
-    async function loadCatalogs() {
-      const [rutas, guias, actores, hitos] = await Promise.all([
-        apiFetch('/api/rutas'),
-        apiFetch('/api/catalogos/guias'),
-        apiFetch('/api/catalogos/actores'),
-        apiFetch('/api/catalogos/hitos/detalle'),
-      ]);
-      rutasCat = rutas || [];
-      guiasCat = guias || [];
-      comerciosCat = (actores && actores.comercios) || [];
-      hitosCat = hitos || [];
-
-      document.getElementById('e-ruta').innerHTML = rutasCat
-        .map((r) => `<option value="${escapeHtml(r.nombreR)}|||${escapeHtml(r.nombreM)}|||${escapeHtml(r.nombreE)}">${escapeHtml(r.nombreR)} (${escapeHtml(r.nombreM)})</option>`)
-        .join('');
-
-      document.getElementById('e-guia').innerHTML = guiasCat
-        .map((g) => `<option value="${escapeHtml(g.codLicencia)}|||${escapeHtml(g.nroRegistro)}">${escapeHtml(g.codLicencia)} · ${escapeHtml(g.nroRegistro)} (${escapeHtml(g.zona || 'Sin zona')})</option>`)
-        .join('');
-
-      document.getElementById('e-comercio').innerHTML = comerciosCat
-        .map((c) => `<option value="${escapeHtml(c.rifJ)}">${escapeHtml(c.razonSocial)} (${escapeHtml(c.rifJ)})</option>`)
-        .join('');
-
-      document.getElementById('e-hitos-checks').innerHTML = hitosCat.slice(0, 18).map((h, i) => `
-        <label style="display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border:1px solid var(--border); border-radius:999px; font-size:0.8rem; background:#fff;">
-          <input type="checkbox" class="chk-hito-exp" value="${i}" />
-          <span>${escapeHtml(h.nombreH)}</span>
-        </label>
-      `).join('');
-
-      const actor = getActiveActor();
-      if (actor.role === 'Comercio' && actor.rifJ) {
-        document.getElementById('e-comercio').value = actor.rifJ;
-      }
-      if (actor.role === 'Guia' && actor.codLicencia && actor.nroRegistro) {
-        document.getElementById('e-guia').value = `${actor.codLicencia}|||${actor.nroRegistro}`;
-      }
-    }
-
-    async function loadExperiencias() {
-      const search = document.getElementById('f-search').value.trim();
-      const vig = document.getElementById('f-vigentes').value;
-      const qs = new URLSearchParams();
-      if (vig === 'S') qs.set('soloVigentes', 'S');
-      if (search) qs.set('search', search);
-
-      const list = await apiFetch(`/api/experiencias?${qs.toString()}`);
-      document.getElementById('exp-count').textContent = list.length;
-
-      const actor = getActiveActor();
-      document.getElementById('actor-canje-info').textContent =
-        actor.role === 'Visitante'
-          ? `Canjeando como: ${actor.docIdentidadVis || 'V-28111222'}`
-          : 'Cambia al rol Visitante para canjear experiencias directamente';
-
-      const container = document.getElementById('exp-list');
-      if (!list.length) {
-        container.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No hay experiencias que coincidan con el filtro actual.</div>';
-        return;
-      }
-
-      container.innerHTML = list.map((e) => {
-        const vigBadge = e.vigente === 'S'
-          ? '<span class="badge badge-emerald">Vigente</span>'
-          : '<span class="badge badge-crimson">Vencida / Inactiva</span>';
-        const canCanjear = e.vigente === 'S' && Number(e.cupoRestante) > 0;
-        return `
-          <div style="border:1px solid var(--border); border-radius:14px; padding:16px; background:#fff; display:flex; flex-direction:column; gap:8px;">
-            <div class="flex-row" style="justify-content:space-between;">
-              <strong>${escapeHtml(e.titulo)}</strong>
-              ${vigBadge}
+         <section class="rv-hero">
+            <div class="rv-hero-row">
+               <div>
+                  <h1>Experiencias promocionales y paquetes</h1>
+                  <p>
+                     Descubre paquetes combinados con comercios y guías certificados, valida códigos
+                     promocionales con cálculo de descuento en tiempo real y canjea tu cupo.
+                  </p>
+               </div>
+               <div class="rv-hero-actions">
+                  <button type="button" class="btn btn-accent" id="btn-hero-crear">+ Crear experiencia</button>
+                  <button type="button" class="btn btn-ghost-light" id="btn-retirar-vencidas">Retirar vencidas</button>
+               </div>
             </div>
-            <div style="font-size:0.84rem; color:var(--ink-soft);">${escapeHtml(e.descripcion || 'Sin descripción adicional.')}</div>
-            <div style="font-size:0.82rem; color:var(--ink-muted);">
-              <strong>Comercio:</strong> ${escapeHtml(e.comercio)} · <strong>Guía:</strong> ${escapeHtml(e.codLicencia)}<br/>
-              <strong>Ruta:</strong> ${escapeHtml(e.nombreR)} (${escapeHtml(e.nombreM)})<br/>
-              <strong>Vigencia:</strong> ${escapeHtml(e.fechaActivacion)} al ${escapeHtml(e.fechaVencimiento)}<br/>
-              <strong>Código:</strong> <span class="mono">${escapeHtml(e.codPromocional)}</span>
-              ${e.hitosIncluidos ? `<br/><strong>Hitos:</strong> ${escapeHtml(e.hitosIncluidos)}` : ''}
+         </section>
+
+         <div class="rv-tabs">
+            <button type="button" class="rv-tab active" id="tab-explorar">Explorar y canjear</button>
+            <button type="button" class="rv-tab" id="tab-gestion">Administrar experiencias</button>
+         </div>
+
+         <!-- ==================== TAB 1: EXPLORAR Y VALIDAR (RF-35, RF-46) ==================== -->
+         <div id="panel-explorar">
+            <section class="rv-card mb-3">
+               <div class="rv-card-header">
+                  <div>
+                     <h2 class="rv-card-title">Calculadora y validador de código promocional</h2>
+                     <p style="font-size: 0.84rem; color: var(--ink-muted)">
+                        Verifica la vigencia, cupo restante y precio final con descuento aplicado (RF-46).
+                     </p>
+                  </div>
+               </div>
+               <form id="form-validar-codigo" class="rv-form-grid" style="align-items: end">
+                  <div class="rv-field">
+                     <label for="val-codigo">Código promocional *</label>
+                     <input id="val-codigo" class="rv-input mono" placeholder="Ej. CARACAS20" required />
+                  </div>
+                  <div class="rv-field">
+                     <label for="val-cantidad">Participantes a cotizar</label>
+                     <input type="number" min="1" value="1" id="val-cantidad" class="rv-input" />
+                  </div>
+                  <div>
+                     <button type="submit" class="btn btn-primary" style="width: 100%">Validar y calcular</button>
+                  </div>
+               </form>
+               <div id="val-resultado" class="mt-3"></div>
+            </section>
+
+            <section class="rv-card mb-3">
+               <div class="flex-row" style="justify-content: space-between">
+                  <div class="flex-row" style="flex: 1">
+                     <input id="exp-search" class="rv-input" style="max-width: 280px" placeholder="Buscar por título, código, comercio o ruta..." />
+                     <select id="exp-filter-ruta" class="rv-select" style="max-width: 260px">
+                        <option value="">Todas las rutas</option>
+                     </select>
+                     <label style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer">
+                        <input type="checkbox" id="exp-solo-vigentes" checked /> Solo vigentes
+                     </label>
+                  </div>
+                  <span class="badge badge-purple" id="exp-count">0 experiencias</span>
+               </div>
+            </section>
+
+            <div class="rv-grid-2" id="exp-cards-grid">
+               <div class="rv-card empty-state" style="grid-column: 1/-1">Cargando experiencias...</div>
             </div>
-            <div class="flex-row" style="justify-content:space-between; margin-top:4px;">
-              <div>
-                <span class="badge badge-gold">Bs. ${Number(e.precioFinal).toFixed(2)} (${Number(e.descuento)}% dto.)</span>
-                <span class="badge badge-teal">Cupos: ${e.cupoRestante}/${e.cupoMaxParticipantes}</span>
-              </div>
-              <div class="flex-row" style="gap:6px;">
-                <button class="btn btn-primary btn-sm" ${canCanjear ? '' : 'disabled'} onclick="canjearExp('${escapeHtml(e.titulo).replace(/'/g, "\\'")}', '${escapeHtml(e.fechaActivacion)}')">Canjear</button>
-                <button class="btn btn-secondary btn-sm" onclick="prepararEdicion('${escapeHtml(e.titulo).replace(/'/g, "\\'")}', '${escapeHtml(e.fechaActivacion)}')">Editar</button>
-                ${e.vigente === 'S' ? `<button class="btn btn-danger btn-sm" onclick="desactivarExp('${escapeHtml(e.titulo).replace(/'/g, "\\'")}', '${escapeHtml(e.fechaActivacion)}')">Desactivar</button>` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+         </div>
 
-      window.__expCache = list;
-    }
+         <!-- ==================== TAB 2: ADMINISTRAR (RF-30, RF-37, RF-39) ==================== -->
+         <div id="panel-gestion" class="rv-grid-split" style="display: none">
+            <section class="rv-card">
+               <div class="rv-card-header">
+                  <h2 class="rv-card-title">Catálogo de experiencias</h2>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-nueva-exp">Limpiar formulario</button>
+               </div>
+               <div class="rv-table-wrap">
+                  <table class="rv-table">
+                     <thead>
+                        <tr>
+                           <th>Experiencia</th>
+                           <th>Vigencia</th>
+                           <th>Precio / Desc.</th>
+                           <th>Cupo</th>
+                           <th>Estado</th>
+                           <th style="width: 170px">Acciones</th>
+                        </tr>
+                     </thead>
+                     <tbody id="exp-admin-tbody"></tbody>
+                  </table>
+               </div>
+            </section>
 
-    window.canjearExp = async (titulo, fechaActivacion) => {
-      const actor = getActiveActor();
-      const docIdentidad = actor.docIdentidadVis || 'V-28111222';
-      try {
-        const res = await apiFetch('/api/experiencias/canjear', {
-          method: 'POST',
-          body: JSON.stringify({ docIdentidad, titulo, fechaActivacion }),
-        });
-        showToast(res.message, 'success');
-        await loadExperiencias();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    };
+            <aside class="rv-card">
+               <h2 class="rv-card-title mb-3" id="exp-form-title">Nueva experiencia promocional</h2>
+               <form id="form-exp" style="display: flex; flex-direction: column; gap: 11px">
+                  <div class="rv-field">
+                     <label for="e-titulo">Título *</label>
+                     <input id="e-titulo" class="rv-input" required placeholder="Ej. Tour Gastronómico Centro" />
+                  </div>
+                  <div class="rv-cols-2">
+                     <div class="rv-field">
+                        <label for="e-inicio">Fecha activación *</label>
+                        <input type="date" id="e-inicio" class="rv-input" required />
+                     </div>
+                     <div class="rv-field">
+                        <label for="e-fin">Fecha vencimiento *</label>
+                        <input type="date" id="e-fin" class="rv-input" required />
+                     </div>
+                  </div>
+                  <div class="rv-cols-3">
+                     <div class="rv-field">
+                        <label for="e-precio">Precio (Bs.) *</label>
+                        <input type="number" step="0.01" min="0" id="e-precio" class="rv-input" value="100" required />
+                     </div>
+                     <div class="rv-field">
+                        <label for="e-desc">Descuento (%) *</label>
+                        <input type="number" step="0.01" min="0" max="100" id="e-desc" class="rv-input" value="15" required />
+                     </div>
+                     <div class="rv-field">
+                        <label for="e-cupo">Cupo máx. *</label>
+                        <input type="number" min="1" id="e-cupo" class="rv-input" value="20" required />
+                     </div>
+                  </div>
+                  <div class="rv-field">
+                     <label for="e-codigo">Código promocional único *</label>
+                     <input id="e-codigo" class="rv-input mono" required placeholder="Ej. PROMO2026" />
+                  </div>
+                  <div class="rv-cols-2" id="e-vinculos-1">
+                     <div class="rv-field">
+                        <label for="e-comercio">Comercio aliado *</label>
+                        <select id="e-comercio" class="rv-select" required></select>
+                     </div>
+                     <div class="rv-field">
+                        <label for="e-guia">Guía asignado *</label>
+                        <select id="e-guia" class="rv-select" required></select>
+                     </div>
+                  </div>
+                  <div class="rv-field" id="e-vinculos-2">
+                     <label for="e-ruta">Ruta vinculada *</label>
+                     <select id="e-ruta" class="rv-select" required></select>
+                  </div>
+                  <div class="rv-field">
+                     <label>Hitos incluidos (opcional)</label>
+                     <div id="e-hitos-checks" style="max-height: 130px; overflow: auto; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sand); display: flex; flex-direction: column; gap: 5px"></div>
+                  </div>
+                  <div class="rv-field">
+                     <label for="e-descripcion">Descripción</label>
+                     <textarea id="e-descripcion" class="rv-textarea" placeholder="Detalle del paquete y servicios incluidos..."></textarea>
+                  </div>
+                  <div class="flex-row mt-2" style="justify-content: flex-end">
+                     <button type="button" class="btn btn-secondary" id="btn-e-cancelar">Cancelar</button>
+                     <button type="submit" class="btn btn-primary" id="btn-e-guardar">Guardar experiencia</button>
+                  </div>
+               </form>
+            </aside>
+         </div>
+      </main>
 
-    window.desactivarExp = async (titulo, fechaActivacion) => {
-      try {
-        const res = await apiFetch('/api/experiencias/desactivar', {
-          method: 'PATCH',
-          body: JSON.stringify({ titulo, fechaActivacion }),
-        });
-        showToast(res.message, 'success');
-        await loadExperiencias();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    };
+      <script src="/assets/js/app.js"></script>
+      <script>
+         let allExperiencias = [];
+         let rutasCatalog = [];
+         let hitosCatalog = [];
+         let guiasCatalog = [];
+         let comerciosCatalog = [];
+         let editMode = false;
 
-    window.prepararEdicion = (titulo, fechaActivacion) => {
-      const e = (window.__expCache || []).find((x) => x.titulo === titulo && x.fechaActivacion === fechaActivacion);
-      if (!e) return;
-      editingKey = { titulo: e.titulo, fechaActivacion: e.fechaActivacion };
-      document.getElementById('exp-form-title').textContent = `Editando experiencia: ${e.titulo}`;
-      document.getElementById('btn-cancel-edit').style.display = 'inline-flex';
-      document.getElementById('btn-save-exp').textContent = 'Guardar cambios';
-      document.getElementById('e-titulo').value = e.titulo;
-      document.getElementById('e-titulo').disabled = true;
-      document.getElementById('e-fact').value = e.fechaActivacion;
-      document.getElementById('e-fact').disabled = true;
-      document.getElementById('e-fven').value = e.fechaVencimiento;
-      document.getElementById('e-precio').value = e.precioTotal;
-      document.getElementById('e-desc').value = e.descuento;
-      document.getElementById('e-cupo').value = e.cupoMaxParticipantes;
-      document.getElementById('e-codigo').value = e.codPromocional;
-      document.getElementById('e-descripcion').value = e.descripcion || '';
-      document.getElementById('hitos-picker-wrap').style.display = 'none';
-      updateCalcPreview();
-      document.getElementById('sec-gestion-exp').scrollIntoView({ behavior: 'smooth' });
-    };
+         function switchTab(tab) {
+            const isExp = tab === "explorar";
+            document.getElementById("tab-explorar").classList.toggle("active", isExp);
+            document.getElementById("tab-gestion").classList.toggle("active", !isExp);
+            document.getElementById("panel-explorar").style.display = isExp ? "block" : "none";
+            document.getElementById("panel-gestion").style.display = isExp ? "none" : "grid";
+         }
 
-    function resetExpForm() {
-      editingKey = null;
-      document.getElementById('exp-form').reset();
-      document.getElementById('e-titulo').disabled = false;
-      document.getElementById('e-fact').disabled = false;
-      document.getElementById('exp-form-title').textContent = 'Publicar nueva experiencia promocional';
-      document.getElementById('btn-cancel-edit').style.display = 'none';
-      document.getElementById('btn-save-exp').textContent = 'Crear experiencia';
-      document.getElementById('hitos-picker-wrap').style.display = 'block';
-      updateCalcPreview();
-    }
-    document.getElementById('btn-cancel-edit').addEventListener('click', resetExpForm);
+         document.getElementById("tab-explorar").onclick = () => switchTab("explorar");
+         document.getElementById("tab-gestion").onclick = () => switchTab("gestion");
+         document.getElementById("btn-hero-crear").onclick = () => {
+            resetExpForm();
+            switchTab("gestion");
+         };
 
-    document.getElementById('exp-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        if (editingKey) {
-          const res = await apiFetch('/api/experiencias', {
-            method: 'PUT',
-            body: JSON.stringify({
-              titulo: editingKey.titulo,
-              fechaActivacion: editingKey.fechaActivacion,
-              descripcion: document.getElementById('e-descripcion').value.trim(),
-              fechaVencimiento: document.getElementById('e-fven').value,
-              precioTotal: document.getElementById('e-precio').value,
-              descuento: document.getElementById('e-desc').value,
-              cupoMaxParticipantes: document.getElementById('e-cupo').value,
-              codPromocional: document.getElementById('e-codigo').value.trim(),
-            }),
-          });
-          showToast(res.message, 'success');
-          resetExpForm();
-        } else {
-          const [nombreR, nombreM, nombreE] = document.getElementById('e-ruta').value.split('|||');
-          const [codLicencia, nroRegistro] = document.getElementById('e-guia').value.split('|||');
-          const rifJ = document.getElementById('e-comercio').value;
-          const hitos = [...document.querySelectorAll('.chk-hito-exp:checked')].map((c) => hitosCat[Number(c.value)]).filter(Boolean);
+         async function loadCatalogos() {
+            try {
+               const [rutas, hitos, actores] = await Promise.all([
+                  apiFetch("/api/rutas"),
+                  apiFetch("/api/catalogos/hitos"),
+                  apiFetch("/api/actores"),
+               ]);
+               rutasCatalog = rutas;
+               hitosCatalog = hitos;
+               guiasCatalog = actores.guias || [];
+               comerciosCatalog = actores.comercios || [];
 
-          const res = await apiFetch('/api/experiencias', {
-            method: 'POST',
-            body: JSON.stringify({
-              titulo: document.getElementById('e-titulo').value.trim(),
-              fechaActivacion: document.getElementById('e-fact').value,
-              fechaVencimiento: document.getElementById('e-fven').value,
-              descripcion: document.getElementById('e-descripcion').value.trim(),
-              precioTotal: document.getElementById('e-precio').value,
-              descuento: document.getElementById('e-desc').value,
-              cupoMaxParticipantes: document.getElementById('e-cupo').value,
-              codPromocional: document.getElementById('e-codigo').value.trim(),
-              codLicencia, nroRegistro, rifJ, nombreR, nombreM, nombreE, hitos,
-            }),
-          });
-          showToast(res.message, 'success');
-          resetExpForm();
-        }
-        await loadExperiencias();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
+               document.getElementById("exp-filter-ruta").innerHTML =
+                  '<option value="">Todas las rutas</option>' +
+                  rutas.map((r, i) => `<option value="${i}">${escapeHtml(r.nombreR)} (${escapeHtml(r.nombreM)})</option>`).join("");
 
-    document.getElementById('promo-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const box = document.getElementById('promo-result');
-      const code = document.getElementById('promo-codigo').value.trim();
-      try {
-        const res = await apiFetch(`/api/experiencias/validar-codigo?codigo=${encodeURIComponent(code)}`);
-        box.innerHTML = `
-          <div class="rv-alert ${res.valido ? 'rv-alert-info' : 'rv-alert-warning'}">
-            <strong>${escapeHtml(res.titulo)}</strong> · ${res.valido ? 'Código válido y disponible' : 'Vencido o sin cupos'}<br/>
-            Precio final: Bs. ${Number(res.precioFinal).toFixed(2)} (${res.descuento}% dto.) · Cupos restantes: ${res.cupoRestante}/${res.cupoMaxParticipantes}
-          </div>
-        `;
-      } catch (err) {
-        box.innerHTML = `<div class="rv-alert rv-alert-danger">${escapeHtml(err.message)}</div>`;
-      }
-    });
+               document.getElementById("e-ruta").innerHTML =
+                  rutas.map((r, i) => `<option value="${i}">${escapeHtml(r.nombreR)} · ${escapeHtml(r.nombreM)}</option>`).join("");
 
-    document.getElementById('btn-retirar-vencidas').addEventListener('click', async () => {
-      try {
-        const res = await apiFetch('/api/experiencias/retirar-vencidas', { method: 'POST' });
-        showToast(res.message, 'success');
-        await loadExperiencias();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
+               document.getElementById("e-guia").innerHTML = guiasCatalog.length
+                  ? guiasCatalog.map((g, i) => `<option value="${i}">${escapeHtml(g.codLicencia)} (${escapeHtml(g.nroRegistro)}) · ${escapeHtml(g.zona)}</option>`).join("")
+                  : '<option value="">Sin guías registrados</option>';
 
-    document.getElementById('btn-filtrar').addEventListener('click', loadExperiencias);
+               document.getElementById("e-comercio").innerHTML = comerciosCatalog.length
+                  ? comerciosCatalog.map((c) => `<option value="${escapeHtml(c.rifJ)}">${escapeHtml(c.razonSocial)} (${escapeHtml(c.rifJ)})</option>`).join("")
+                  : '<option value="">Sin comercios registrados</option>';
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      renderLayout('experiencias');
-      const today = new Date().toISOString().slice(0, 10);
-      document.getElementById('e-fact').value = today;
-      document.getElementById('e-fven').value = today;
-      updateCalcPreview();
-      try {
-        await loadCatalogs();
-        await loadExperiencias();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
-  </script>
-</body>
+               document.getElementById("e-hitos-checks").innerHTML = hitosCatalog
+                  .map((h, i) => `
+                     <label style="display:flex; align-items:center; gap:7px; font-size:0.83rem; cursor:pointer;">
+                        <input type="checkbox" class="e-hito-chk" value="${i}" />
+                        <span>${escapeHtml(h.nombreH)} <small style="color:var(--ink-muted);">(${escapeHtml(h.nombreP)})</small></span>
+                     </label>
+                  `).join("");
+            } catch (_) {}
+         }
+
+         async function loadExperiencias() {
+            try {
+               allExperiencias = await apiFetch("/api/experiencias");
+               renderExplorar();
+               renderAdminTable();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         }
+
+         function renderExplorar() {
+            const q = document.getElementById("exp-search").value.trim().toLowerCase();
+            const rIdx = document.getElementById("exp-filter-ruta").value;
+            const soloVig = document.getElementById("exp-solo-vigentes").checked;
+            const targetRuta = rIdx !== "" ? rutasCatalog[Number(rIdx)] : null;
+
+            const filtered = allExperiencias.filter((ex) => {
+               if (soloVig && ex.vigente !== "S") return false;
+               if (targetRuta && (ex.nombreR !== targetRuta.nombreR || ex.nombreM !== targetRuta.nombreM)) return false;
+               if (q) {
+                  const hay = `${ex.titulo} ${ex.descripcion || ""} ${ex.codPromocional} ${ex.razonSocial} ${ex.nombreR}`.toLowerCase();
+                  if (!hay.includes(q)) return false;
+               }
+               return true;
+            });
+
+            document.getElementById("exp-count").textContent = `${filtered.length} experiencias`;
+            const grid = document.getElementById("exp-cards-grid");
+            if (!filtered.length) {
+               grid.innerHTML = '<div class="rv-card empty-state" style="grid-column:1/-1;">No hay experiencias que coincidan con los filtros.</div>';
+               return;
+            }
+
+            grid.innerHTML = filtered.map((ex) => {
+               const pct = ex.cupoMaxParticipantes > 0 ? Math.min(100, Math.round((ex.cupoUsado / ex.cupoMaxParticipantes) * 100)) : 0;
+               const agotado = ex.cupoRestante <= 0;
+               return `
+                  <article class="rv-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+                     <div>
+                        <div class="flex-row" style="justify-content:space-between;">
+                           <span class="badge ${ex.vigente === "S" ? "badge-emerald" : "badge-neutral"}">${ex.vigente === "S" ? "Vigente" : "No vigente"}</span>
+                           <span class="badge badge-coral">-${Number(ex.descuento).toFixed(0)}% DTO</span>
+                        </div>
+                        <h3 class="mt-2" style="color:var(--brand-deep);">${escapeHtml(ex.titulo)}</h3>
+                        <p style="font-size:0.86rem; color:var(--ink-muted); margin-top:4px;">${escapeHtml(ex.descripcion || "Experiencia turística guiada con comercio aliado.")}</p>
+
+                        <div class="flex-row mt-2" style="align-items:baseline;">
+                           <span style="font-size:1.35rem; font-weight:800; color:var(--brand-deep);">Bs. ${Number(ex.precioFinal).toFixed(2)}</span>
+                           <span style="font-size:0.86rem; color:var(--ink-muted); text-decoration:line-through;">Bs. ${Number(ex.precioTotal).toFixed(2)}</span>
+                           <span class="badge badge-purple mono" style="margin-left:auto;">${escapeHtml(ex.codPromocional)}</span>
+                        </div>
+
+                        <div style="font-size:0.82rem; color:var(--ink-muted); margin-top:10px; display:flex; flex-direction:column; gap:3px;">
+                           <div><strong>Comercio:</strong> ${escapeHtml(ex.razonSocial)} · <strong>Guía:</strong> ${escapeHtml(ex.codLicencia)}</div>
+                           <div><strong>Ruta:</strong> ${escapeHtml(ex.nombreR)} (${escapeHtml(ex.nombreM)})</div>
+                           <div><strong>Vigencia:</strong> ${escapeHtml(ex.fechaActivacion)} al ${escapeHtml(ex.fechaVencimiento)}</div>
+                           ${ex.hitosIncluidos ? `<div><strong>Hitos:</strong> ${escapeHtml(ex.hitosIncluidos)}</div>` : ""}
+                        </div>
+
+                        <div class="mt-2">
+                           <div class="flex-row" style="justify-content:space-between; font-size:0.78rem; color:var(--ink-muted);">
+                              <span>Cupo ocupado: ${ex.cupoUsado} / ${ex.cupoMaxParticipantes}</span>
+                              <strong>${ex.cupoRestante} disponible(s)</strong>
+                           </div>
+                           <div style="height:8px; background:var(--bg-soft); border-radius:999px; overflow:hidden; margin-top:4px;">
+                              <div style="height:100%; width:${pct}%; background:linear-gradient(90deg, var(--brand-deep), var(--brand-bright));"></div>
+                           </div>
+                        </div>
+                     </div>
+
+                     <div class="flex-row" style="justify-content:flex-end; border-top:1px solid var(--border); padding-top:12px;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="cotizarCodigo('${escapeHtml(ex.codPromocional)}')">Cotizar código</button>
+                        <button type="button" class="btn btn-primary btn-sm" ${ex.vigente !== "S" || agotado ? "disabled" : ""} onclick="canjearExp('${escapeHtml(ex.titulo)}', '${escapeHtml(ex.fechaActivacion)}')">
+                           ${agotado ? "Agotado" : "Canjear cupo"}
+                        </button>
+                     </div>
+                  </article>
+               `;
+            }).join("");
+         }
+
+         function renderAdminTable() {
+            const tbody = document.getElementById("exp-admin-tbody");
+            if (!allExperiencias.length) {
+               tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Aún no hay experiencias creadas.</td></tr>';
+               return;
+            }
+            tbody.innerHTML = allExperiencias.map((ex, idx) => `
+               <tr>
+                  <td>
+                     <strong>${escapeHtml(ex.titulo)}</strong>
+                     <div class="mono" style="font-size:0.76rem; color:var(--ink-muted);">${escapeHtml(ex.codPromocional)} · ${escapeHtml(ex.razonSocial)}</div>
+                  </td>
+                  <td style="font-size:0.8rem;">${escapeHtml(ex.fechaActivacion)}<br/>al ${escapeHtml(ex.fechaVencimiento)}</td>
+                  <td>
+                     <strong>Bs. ${Number(ex.precioFinal).toFixed(2)}</strong>
+                     <div style="font-size:0.76rem; color:var(--ink-muted);">Base ${Number(ex.precioTotal).toFixed(2)} (-${Number(ex.descuento).toFixed(0)}%)</div>
+                  </td>
+                  <td>${ex.cupoUsado}/${ex.cupoMaxParticipantes}</td>
+                  <td>${ex.vigente === "S" ? '<span class="badge badge-emerald">Vigente</span>' : (ex.vencida === "S" ? '<span class="badge badge-crimson">Vencida</span>' : '<span class="badge badge-neutral">Programada</span>')}</td>
+                  <td>
+                     <div class="rv-actions-cell">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="editarExp(${idx})">Editar</button>
+                        ${ex.vigente === "S" ? `<button type="button" class="btn btn-danger btn-sm" onclick="desactivarExp('${escapeHtml(ex.titulo)}', '${escapeHtml(ex.fechaActivacion)}')">Desactivar</button>` : ""}
+                     </div>
+                  </td>
+               </tr>
+            `).join("");
+         }
+
+         window.cotizarCodigo = (cod) => {
+            document.getElementById("val-codigo").value = cod;
+            document.getElementById("form-validar-codigo").dispatchEvent(new Event("submit"));
+            window.scrollTo({ top: 0, behavior: "smooth" });
+         };
+
+         window.canjearExp = async (titulo, fechaActivacion) => {
+            const actor = getActiveActor();
+            if (actor.role !== "Visitante" || !actor.docIdentidadVis) {
+               showToast("Selecciona un perfil de Visitante en la barra superior para canjear experiencias.", "error");
+               return;
+            }
+            try {
+               const res = await apiFetch("/api/experiencias/canjear", {
+                  method: "POST",
+                  body: JSON.stringify({ docIdentidad: actor.docIdentidadVis, titulo, fechaActivacion }),
+               });
+               showToast(res.message, "success");
+               await loadExperiencias();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         window.desactivarExp = async (titulo, fechaActivacion) => {
+            try {
+               const res = await apiFetch("/api/experiencias/desactivar", {
+                  method: "PATCH",
+                  body: JSON.stringify({ titulo, fechaActivacion }),
+               });
+               showToast(res.message, "success");
+               await loadExperiencias();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         window.editarExp = (idx) => {
+            const ex = allExperiencias[idx];
+            if (!ex) return;
+            editMode = true;
+            document.getElementById("exp-form-title").textContent = "Editar experiencia";
+            document.getElementById("e-titulo").value = ex.titulo;
+            document.getElementById("e-titulo").readOnly = true;
+            document.getElementById("e-inicio").value = ex.fechaActivacion;
+            document.getElementById("e-inicio").readOnly = true;
+            document.getElementById("e-fin").value = ex.fechaVencimiento;
+            document.getElementById("e-precio").value = ex.precioTotal;
+            document.getElementById("e-desc").value = ex.descuento;
+            document.getElementById("e-cupo").value = ex.cupoMaxParticipantes;
+            document.getElementById("e-codigo").value = ex.codPromocional;
+            document.getElementById("e-descripcion").value = ex.descripcion || "";
+            document.getElementById("e-vinculos-1").style.display = "none";
+            document.getElementById("e-vinculos-2").style.display = "none";
+            const incl = (ex.hitosIncluidos || "").split(",").map((s) => s.trim()).filter(Boolean);
+            document.querySelectorAll(".e-hito-chk").forEach((chk) => {
+               const h = hitosCatalog[Number(chk.value)];
+               chk.checked = Boolean(h && incl.includes(h.nombreH));
+            });
+         };
+
+         function resetExpForm() {
+            editMode = false;
+            document.getElementById("exp-form-title").textContent = "Nueva experiencia promocional";
+            document.getElementById("form-exp").reset();
+            document.getElementById("e-titulo").readOnly = false;
+            document.getElementById("e-inicio").readOnly = false;
+            document.getElementById("e-vinculos-1").style.display = "grid";
+            document.getElementById("e-vinculos-2").style.display = "flex";
+            const today = new Date().toISOString().slice(0, 10);
+            const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+            document.getElementById("e-inicio").value = today;
+            document.getElementById("e-fin").value = nextMonth;
+         }
+
+         document.getElementById("form-validar-codigo").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const cod = document.getElementById("val-codigo").value.trim();
+            const cant = Math.max(1, Number(document.getElementById("val-cantidad").value) || 1);
+            const box = document.getElementById("val-resultado");
+            try {
+               const res = await apiFetch(`/api/experiencias/validar-codigo?codigo=${encodeURIComponent(cod)}`);
+               const totalSin = Number(res.precioTotal) * cant;
+               const totalCon = Number(res.precioFinal) * cant;
+               const ahorroTotal = totalSin - totalCon;
+               box.innerHTML = `
+                  <div class="rv-alert ${res.valido ? "rv-alert-info" : "rv-alert-warning"}" style="justify-content:space-between; flex-wrap:wrap;">
+                     <div>
+                        <strong>${escapeHtml(res.titulo)}</strong> · ${escapeHtml(res.message)}<br/>
+                        <small>Comercio: ${escapeHtml(res.razonSocial)} · Cupo restante: <strong>${res.cupoRestante}</strong>/${res.cupoMaxParticipantes} · Descuento: ${res.descuento}%</small>
+                        <div class="mt-2" style="font-size:0.92rem;">
+                           Total para ${cant} persona(s): <strong>Bs. ${totalCon.toFixed(2)}</strong>
+                           <span style="color:var(--ink-muted); text-decoration:line-through;">Bs. ${totalSin.toFixed(2)}</span>
+                           <span class="badge badge-emerald">Ahorras Bs. ${ahorroTotal.toFixed(2)}</span>
+                        </div>
+                     </div>
+                     ${res.valido ? `<button type="button" class="btn btn-primary btn-sm" onclick="canjearExp('${escapeHtml(res.titulo)}', '${escapeHtml(res.fechaActivacion)}')">Canjear ahora</button>` : ""}
+                  </div>
+               `;
+            } catch (err) {
+               box.innerHTML = `<div class="rv-alert rv-alert-danger"><div>${escapeHtml(err.message)}</div></div>`;
+            }
+         });
+
+         document.getElementById("form-exp").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const hitos = [];
+            document.querySelectorAll(".e-hito-chk:checked").forEach((chk) => {
+               const h = hitosCatalog[Number(chk.value)];
+               if (h) hitos.push({ nombreH: h.nombreH, nombreP: h.nombreP, nombreM: h.nombreM, nombreE: h.nombreE });
+            });
+
+            const payload = {
+               titulo: document.getElementById("e-titulo").value.trim(),
+               fechaActivacion: document.getElementById("e-inicio").value,
+               fechaVencimiento: document.getElementById("e-fin").value,
+               precioTotal: document.getElementById("e-precio").value,
+               descuento: document.getElementById("e-desc").value,
+               cupoMaxParticipantes: document.getElementById("e-cupo").value,
+               codPromocional: document.getElementById("e-codigo").value.trim(),
+               descripcion: document.getElementById("e-descripcion").value.trim(),
+               hitos,
+            };
+
+            if (!editMode) {
+               const guia = guiasCatalog[Number(document.getElementById("e-guia").value)];
+               const ruta = rutasCatalog[Number(document.getElementById("e-ruta").value)];
+               const rifJ = document.getElementById("e-comercio").value;
+               if (!guia || !ruta || !rifJ) {
+                  showToast("Debes seleccionar un comercio, un guía y una ruta válidos.", "error");
+                  return;
+               }
+               payload.rifJ = rifJ;
+               payload.codLicencia = guia.codLicencia;
+               payload.nroRegistro = guia.nroRegistro;
+               payload.nombreR = ruta.nombreR;
+               payload.nombreM = ruta.nombreM;
+               payload.nombreE = ruta.nombreE;
+            }
+
+            try {
+               const res = await apiFetch("/api/experiencias", {
+                  method: editMode ? "PUT" : "POST",
+                  body: JSON.stringify(payload),
+               });
+               showToast(res.message, "success");
+               resetExpForm();
+               await loadExperiencias();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         });
+
+         document.getElementById("btn-retirar-vencidas").onclick = async () => {
+            try {
+               const res = await apiFetch("/api/experiencias/vencidas", { method: "DELETE" });
+               showToast(res.message, "success");
+               await loadExperiencias();
+            } catch (err) {
+               showToast(err.message, "error");
+            }
+         };
+
+         document.getElementById("btn-nueva-exp").onclick = resetExpForm;
+         document.getElementById("btn-e-cancelar").onclick = resetExpForm;
+         document.getElementById("exp-search").addEventListener("input", renderExplorar);
+         document.getElementById("exp-filter-ruta").addEventListener("change", renderExplorar);
+         document.getElementById("exp-solo-vigentes").addEventListener("change", renderExplorar);
+
+         (async () => {
+            await renderLayout("experiencias");
+            resetExpForm();
+            await loadCatalogos();
+            await loadExperiencias();
+         })();
+      </script>
+   </body>
 </html>
