@@ -1,24 +1,5 @@
 # RutasVenezuela — Plataforma de Gestión Turística
 
----
-
-## Tabla de Contenidos
-
-1. [Arquitectura General](#arquitectura-general)
-2. [Requerimientos Mínimos](#requerimientos-mínimos)
-3. [Estructura del Proyecto](#estructura-del-proyecto)
-4. [Guía Paso a Paso de Despliegue y Ejecución](#guía-paso-a-paso-de-despliegue-y-ejecución)
-   - [Paso 1: Preparar el proyecto](#paso-1-preparar-el-proyecto)
-   - [Paso 2: Configurar Oracle Database y cargar los scripts SQL](#paso-2-configurar-oracle-database-y-cargar-los-scripts-sql)
-   - [Paso 3: Configurar variables de entorno (`.env`)](#paso-3-configurar-variables-de-entorno-env)
-   - [Paso 4: Crear el entorno virtual Python e instalar dependencias](#paso-4-crear-el-entorno-virtual-python-e-instalar-dependencias)
-   - [Paso 5: Verificar el motor de reportes JasperReports](#paso-5-verificar-el-motor-de-reportes-jasperreports)
-   - [Paso 6: Ejecutar la aplicación](#paso-6-ejecutar-la-aplicación)
-5. [Cuentas de Prueba y Matriz de Roles](#cuentas-de-prueba-y-matriz-de-roles)
-6. [Verificación Rápida y Solución de Problemas](#verificación-rápida-y-solución-de-problemas)
-
----
-
 ## Arquitectura General
 
 - **Frontend (`public/`)**: Aplicación web multipanel en HTML5, CSS3 y JavaScript (sin frameworks de compilación), con soporte de visualización 3D/RA.
