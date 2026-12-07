@@ -1,6 +1,4 @@
-# RutasVenezuela — Plataforma de Gestión Turística, Patrimonial y Movilidad
-
-**RutasVenezuela** es una aplicación web integral construida con **Python (Flask)**, **Oracle Database**, **JavaScript/HTML5/CSS3** y **JasperReports** para gestionar hitos patrimoniales, rutas turísticas fijas y dinámicas, movilidad y accesibilidad, experiencias y pasaporte cultural, realidad aumentada, reportes ejecutivos (`RP-01` a `RP-10`) y control de seguridad y auditoría por roles.
+# RutasVenezuela — Plataforma de Gestión Turística
 
 ---
 
@@ -31,17 +29,15 @@
 ---
 
 ### Software Requerido
-1. **Oracle Database 21c Express Edition (`XE`)** o superior, con la Pluggable Database **`XEPDB1`** activa y el listener escuchando en el puerto `1521` (por defecto `localhost:1521/XEPDB1`).
-   - Se recomienda contar con **SQL\*Plus**, **SQLcl** o **Oracle SQL Developer** para ejecutar los scripts `.sql`.
+1. **Oracle Database 21c Express Edition** o superior, con la Pluggable Database **`XEPDB1`** activa y el listener escuchando en el puerto `1521`.
 2. **Python 3.11 o superior**.
    - Dependencias Python requeridas:
      - `Flask >= 3.1.3`
      - `oracledb >= 26.2.0`
      - `python-dotenv >= 1.2.4`
      - `Werkzeug >= 3.1.9`
-3. **Java JDK / JRE 8 o superior** *(necesario únicamente para ejecutar/compilar los reportes JasperReports; probado con el JDK de Oracle 21c XE y con OpenJDK 17 Temurin)*.
-   - *Nota*: Los `.jar` de JasperReports 6.21.3 y los archivos `.jasper` compilados ya vienen incluidos en el repositorio, por lo que **no hace falta instalar Maven** salvo que se modifiquen plantillas o se desee regenerar `reports/lib/`.
-4. **Navegador web moderno**: Google Chrome, Microsoft Edge o Mozilla Firefox actualizado (con soporte ES6 y WebGL para el Visor RA).
+3. **Java JDK / JRE 8 o superior**.
+4. **Navegador web moderno**.
 
 ---
 
@@ -83,7 +79,7 @@ C:\rutasvenezuela\
 
 ### Paso 1: Preparar el proyecto
 
-Ubica el proyecto en su directorio raíz (por ejemplo `C:\rutasvenezuela`) y abre una terminal **PowerShell** dentro de dicha carpeta:
+Clona el repositorio en su directorio raíz (por ejemplo `C:\rutasvenezuela`) y abre una terminal **PowerShell** dentro de dicha carpeta:
 
 ```powershell
 cd C:\rutasvenezuela
@@ -105,7 +101,7 @@ sqlplus system/<PASSWORD_ADMIN>@localhost:1521/XEPDB1 @db\tests\create_user.sql
 Esto crea el usuario `rutas` (contraseña por defecto en el script: `Admin2805`)
 
 #### 2.2. Crear tablas, triggers, procedimientos, funciones y datos de prueba
-El script maestro [db/ejecutar_todo.sql](file:///C:/rutasvenezuela/db/ejecutar_todo.sql) utiliza rutas relativas (`@@m1/...`, `@@m2/...`, `@@m3/...`, `@@tests/datos.sql`). Por eso es importante **ubicarse dentro de la carpeta `db\`** antes de lanzar SQL\*Plus:
+Ejecuta el script [db/ejecutar_todo.sql](file:///C:/rutasvenezuela/db/ejecutar_todo.sql) utiliza rutas relativas (`@@m1/...`, `@@m2/...`, `@@m3/...`, `@@tests/datos.sql`). Por eso es importante **ubicarse dentro de la carpeta `db\`** antes de lanzar SQL\*Plus:
 
 ```powershell
 Push-Location C:\rutasvenezuela\db
@@ -116,20 +112,15 @@ Pop-Location
 > **Nota:** Al finalizar `ejecutar_todo.sql`, el paso 5 ejecuta una consulta sobre `user_objects WHERE status <> 'VALID'`. Debe devolver cero filas inválidas (*no rows selected*).
 
 #### 2.3. Cargar el módulo de seguridad (Roles, Vistas y Auditoría)
-Ejecuta el script aditivo [db/seguridad/01_seguridad_simple.sql](file:///C:/rutasvenezuela/db/seguridad/01_seguridad_simple.sql) conectado como `rutas`:
+Ejecuta el script [db/seguridad/01_seguridad_simple.sql](file:///C:/rutasvenezuela/db/seguridad/01_seguridad_simple.sql) conectado como `rutas`:
 
 ```powershell
 sqlplus rutas/Admin2805@localhost:1521/XEPDB1 @db\seguridad\01_seguridad_simple.sql
 ```
 
-Este script crea sin alterar los scripts base (`m1`, `m2`, `m3`, `tests`):
-- **Tabla y triggers de auditoría**: `AUDITORIA_SEGURIDAD`, procedimiento `sp_registrar_auditoria` y triggers sobre `Hito`, `Incidencia`, `Experiencia` y `CredencialAcceso`.
-- **Vistas de seguridad (enmascaramiento/ocultación de columnas sensibles)**: `V_SEG_USUARIOS`, `V_SEG_VISITANTES_PUBLICO`, `V_SEG_COMERCIOS_PUBLICO`, `V_SEG_GUIAS_PUBLICO`, `V_SEG_INCIDENCIAS_PUBLICO`, `V_SEG_HITOS_DISPONIBLES`.
-- **Roles DCL y privilegios `GRANT`/`REVOKE`**: `rol_publico`, `rol_visitante`, `rol_guia`, `rol_comercio` y `rol_institucion`.
-
 ---
 
-### Paso 3: Configurar variables de entorno (`.env`)
+### Paso 3: Configurar variables de entorno
 
 Crea un archivo llamado `.env` en la raíz `C:\rutasvenezuela\.env` con los datos de conexión a Oracle:
 
@@ -137,15 +128,6 @@ Crea un archivo llamado `.env` en la raíz `C:\rutasvenezuela\.env` con los dato
 DB_USER=rutas
 DB_PASSWORD=Admin2805
 DB_CONNECT_STRING=localhost:1521/XEPDB1
-
-# Opcionales
-PORT=3000
-FLASK_SECRET_KEY=cambia-esta-clave-en-produccion
-```
-
-> **Importante:** Si cambiaste la contraseña o el servicio de Oracle (por ejemplo, otro puerto o PDB), ajusta `DB_USER`, `DB_PASSWORD` y `DB_CONNECT_STRING`. El archivo `.env` ya está excluido en `.gitignore`.
-
----
 
 ### Paso 4: Crear el entorno virtual Python e instalar dependencias
 
@@ -182,12 +164,6 @@ Solo necesitas ejecutar [reports/runner/setup_jasper.ps1](file:///C:/rutasvenezu
 .\reports\runner\setup_jasper.ps1
 ```
 
-Si modificas alguna plantilla `.jrxml` en `reports/jrxml/`, puedes recompilar todas las plantillas ejecutando:
-
-```powershell
-java -cp "reports\runner\classes;reports\lib\*" JasperRunner compile reports\jrxml reports\jasper
-```
-
 ---
 
 ### Paso 6: Ejecutar la aplicación
@@ -221,23 +197,3 @@ Si cargaste [db/tests/datos.sql](file:///C:/rutasvenezuela/db/tests/datos.sql), 
 | **Comercio** | `J-30123456-7` *(o `J-40987654-3`, `J-50112233-9`)* | `PassCom#01` *(o `#02`, `#03`)* | Gestión de sus propias experiencias turísticas y validación/canje de credenciales de acceso | `RP-07`, `RP-08` |
 | **Institución** | `G-20000111-1` *(o `G-20000222-2`)* | `PassInst#01` *(o `#02`)* | Administración completa: territorio, hitos, anclajes RA, vías, paradas, rutas fijas, incidencias, **auditoría de seguridad** y todos los reportes | `RP-01` a `RP-10` y Mapa de Afluencia |
 
----
-
-## Verificación Rápida y Solución de Problemas
-
-### Endpoints de diagnóstico
-- **Estado de Oracle**: `GET http://localhost:3000/api/health` (con `?retry=1` fuerza reconexión del pool).
-- **Estado de JasperReports** *(requiere sesión de Institución, Comercio o Guía)*: `GET http://localhost:3000/api/jasper/status`.
-
-### Problemas comunes
-1. **Error `ORA-01017` o `DPY-6005` al iniciar / consultar `/api/health`**:
-   - Verifica que el servicio de Oracle Database XE y el listener estén corriendo.
-   - Confirma que `DB_USER`, `DB_PASSWORD` y `DB_CONNECT_STRING` en `.env` coinciden con la PDB `XEPDB1`.
-   - Si modificaste `.env` mientras el servidor estaba encendido, recarga `/api/health?retry=1` o reinicia `python app.py`.
-2. **Error al ejecutar `ejecutar_todo.sql` (`SP2-0310: unable to open file`)**:
-   - Asegúrate de ejecutar `sqlplus` posicionado **dentro de `C:\rutasvenezuela\db`**, ya que los comandos `@@` resuelven rutas relativas al directorio actual.
-3. **Los reportes PDF/HTML fallan o indican que falta Java**:
-   - Ejecuta `java -version` en PowerShell para confirmar que Java 8+ está instalado y accesible en el `PATH` (o en la ruta de Oracle XE JDK).
-   - Comprueba que existan los archivos `.jasper` en `reports/jasper/` y los `.jar` en `reports/lib/`.
-4. **El puerto `3000` ya está en uso**:
-   - Define otro puerto en `.env`, por ejemplo `PORT=3001`, y reinicia `python app.py`.
