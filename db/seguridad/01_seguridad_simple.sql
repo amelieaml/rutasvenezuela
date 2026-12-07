@@ -141,9 +141,7 @@ BEGIN
 END;
 /
 
--- -------------------------------------------------------------------------
--- 2. VISTAS POR SEGURIDAD (Pag. 1, 7 y 8: ocultar columnas sensibles)
--- -------------------------------------------------------------------------
+-- 2. VISTAS POR SEGURIDAD
 
 -- Oculta Usuario.contrasena (solo muestra id)
 CREATE OR REPLACE VIEW V_SEG_USUARIOS AS
@@ -216,9 +214,6 @@ FROM Hito
 WHERE estadoOperativo = 'disponible';
 /
 
--- -------------------------------------------------------------------------
--- 3. ROLES RBAC Y PRIVILEGIOS DCL (GRANT / REVOKE - Pag. 7 y 8)
--- -------------------------------------------------------------------------
 DECLARE
   PROCEDURE ensure_role(p_name VARCHAR2) IS
   BEGIN
@@ -326,7 +321,7 @@ GRANT SELECT, INSERT ON Incidencia TO rol_institucion;
 GRANT UPDATE (nivelSeveridad, estadoOperativo, fechaVerificacion, rifIVerifica, fechaCierre, rifICierra, fechaNuevaProrroga, justificacionProrroga) ON Incidencia TO rol_institucion;
 GRANT SELECT ON AUDITORIA_SEGURIDAD TO rol_institucion;
 
--- 3.6 Privilegios EXECUTE sobre Stored Procedures y Functions por rol (Pag. 7)
+-- 3.6 Privilegios EXECUTE sobre Stored Procedures y Functions por rol
 BEGIN
   FOR obj IN (
     SELECT object_name FROM user_objects
@@ -358,6 +353,5 @@ BEGIN
 END;
 /
 
--- Ejemplo de REVOKE para garantizar minimo privilegio (ningun visitante/guia/comercio puede consultar AUDITORIA_SEGURIDAD)
 GRANT SELECT ON AUDITORIA_SEGURIDAD TO rol_guia;
 REVOKE SELECT ON AUDITORIA_SEGURIDAD FROM rol_guia;
