@@ -123,7 +123,7 @@
                   <div class="rv-cols-2">
                      <div class="rv-field">
                         <label for="rv-doc">Cédula o pasaporte *</label>
-                        <input id="rv-doc" class="rv-input mono" required placeholder="Ej. V-25123456" />
+                        <input id="rv-doc" class="rv-input mono" required maxlength="10" pattern="[VvEePp]-[0-9]{8}" title="Usa V-, E- o P- seguido de 8 dígitos, por ejemplo V-12345678." placeholder="Ej. V-25123456" />
                      </div>
                      <div class="rv-field">
                         <label for="rv-gsang">Grupo sanguíneo</label>
@@ -150,8 +150,8 @@
             } else if (tipo === "guia") {
                box.innerHTML = `
                   <div class="rv-cols-2">
-                     <div class="rv-field"><label for="rg-lic">Código de licencia (RTN) *</label><input id="rg-lic" class="rv-input mono" required placeholder="Ej. LIC-101" /></div>
-                     <div class="rv-field"><label for="rg-reg">Número de registro *</label><input id="rg-reg" class="rv-input mono" required placeholder="Ej. REG-101" /></div>
+                     <div class="rv-field"><label for="rg-lic">Código de licencia *</label><input id="rg-lic" class="rv-input mono" required maxlength="7" pattern="[Ll][Ii][Cc]-[0-9]{3}" title="Usa LIC- seguido de exactamente 3 dígitos, por ejemplo LIC-123." placeholder="Ej. LIC-123" /></div>
+                     <div class="rv-field"><label for="rg-reg">Número de registro *</label><input id="rg-reg" class="rv-input mono" required maxlength="8" pattern="[Rr][Tt][Nn]-[0-9]{4}" title="Usa RTN- seguido de exactamente 4 dígitos, por ejemplo RTN-1234." placeholder="Ej. RTN-1234" /></div>
                   </div>
                   <div class="rv-field"><label for="rg-acred">Acreditación *</label><input id="rg-acred" class="rv-input" required placeholder="Ej. Guía Nacional Mintur" /></div>
                   <div class="rv-cols-3">
@@ -167,7 +167,7 @@
             } else if (tipo === "comercio") {
                box.innerHTML = `
                   <div class="rv-cols-2">
-                     <div class="rv-field"><label for="rc-rif">RIF del comercio *</label><input id="rc-rif" class="rv-input mono" required placeholder="Ej. J-30999888-1" /></div>
+                     <div class="rv-field"><label for="rc-rif">RIF del comercio *</label><input id="rc-rif" class="rv-input mono" required maxlength="11" pattern="[Jj]-[0-9]{9}" title="Usa J- seguido de exactamente 9 dígitos, por ejemplo J-123456789." placeholder="Ej. J-123456789" /></div>
                      <div class="rv-field"><label for="rc-cat">Categoría *</label><input id="rc-cat" class="rv-input" required placeholder="Ej. Gastronomía / Hospedaje" /></div>
                   </div>
                   <div class="rv-field"><label for="rc-razon">Razón social única *</label><input id="rc-razon" class="rv-input" required placeholder="Ej. Posada Colonial Caracas C.A." /></div>
@@ -182,7 +182,7 @@
                `;
             } else {
                box.innerHTML = `
-                  <div class="rv-field"><label for="ri-rif">RIF institucional *</label><input id="ri-rif" class="rv-input mono" required placeholder="Ej. G-20000888-1" /></div>
+                  <div class="rv-field"><label for="ri-rif">RIF institucional *</label><input id="ri-rif" class="rv-input mono" required maxlength="11" pattern="[Gg]-[0-9]{9}" title="Usa G- seguido de exactamente 9 dígitos, por ejemplo G-123456789." placeholder="Ej. G-123456789" /></div>
                   <div class="rv-field"><label for="ri-denom">Denominación oficial única *</label><input id="ri-denom" class="rv-input" required placeholder="Ej. Corporación de Turismo Regional" /></div>
                   <div class="rv-cols-2">
                      <div class="rv-field"><label for="ri-nivel">Nivel territorial *</label><input id="ri-nivel" class="rv-input" required placeholder="Nacional / Estadal / Municipal" /></div>

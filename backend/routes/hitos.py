@@ -469,6 +469,25 @@ def actualizar_hito():
     elev_val = parse_float(body.get("elevacion"), "elevacion")
     lat_val = parse_float(body.get("latitud"), "latitud")
     lon_val = parse_float(body.get("longitud"), "longitud")
+    horarios_nuevos = None
+    if "horarios" in body:
+        if not isinstance(body["horarios"], list):
+            raise InvalidPayload("Los horarios deben enviarse como una lista.")
+        horarios_nuevos = {}
+        for horario in body["horarios"]:
+            if not isinstance(horario, dict):
+                raise InvalidPayload("Cada horario debe ser un objeto con dia, horaApertura y horaCierre.")
+            dia = horario.get("dia")
+            apertura = horario.get("horaApertura")
+            cierre = horario.get("horaCierre")
+            if not all(isinstance(value, str) for value in (dia, apertura, cierre)):
+                raise InvalidPayload("Cada horario debe incluir día, hora de apertura y hora de cierre.")
+            dia, apertura, cierre = dia.strip(), apertura.strip(), cierre.strip()
+            if not dia or not apertura or not cierre:
+                raise InvalidPayload("Cada horario debe incluir día, hora de apertura y hora de cierre.")
+            if dia in horarios_nuevos:
+                raise InvalidPayload(f"Solo puede registrar un horario por día ({dia}).")
+            horarios_nuevos[dia] = {"horaApertura": apertura, "horaCierre": cierre}
 
     key = {
         "nombreH": (body.get("nombreH") or "").strip(),
@@ -533,26 +552,63 @@ def actualizar_hito():
                         {**key, "nombreC": cat},
                     )
 
-            if "horarios" in body and isinstance(body["horarios"], list):
+            cur.execute(
+                "SELECT libreAcceso FROM Hito "
+                "WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                "AND nombreM = :nombreM AND nombreE = :nombreE",
+                key,
+            )
+            libre_acceso = cur.fetchone()[0]
+
+            if libre_acceso == "S":
+                if horarios_nuevos:
+                    raise InvalidPayload("Un hito de libre acceso no debe tener horarios.")
                 cur.execute(
                     "DELETE FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
                     "AND nombreM = :nombreM AND nombreE = :nombreE",
                     key,
                 )
-                for h in body["horarios"]:
-                    if not isinstance(h, dict):
-                        raise InvalidPayload("Cada horario debe ser un objeto con dia, horaApertura y horaCierre.")
-                    if h.get("dia") and h.get("horaApertura") and h.get("horaCierre"):
+            elif horarios_nuevos is not None:
+                if not horarios_nuevos:
+                    raise InvalidPayload("Todo hito que no es de libre acceso debe mantener al menos un horario.")
+
+                cur.execute(
+                    "SELECT dia FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                    "AND nombreM = :nombreM AND nombreE = :nombreE",
+                    key,
+                )
+                horarios_actuales = {row[0] for row in cur.fetchall()}
+
+                for dia, horario in horarios_nuevos.items():
+                    binds = {**key, "dia": dia, **horario}
+                    if dia in horarios_actuales:
+                        cur.execute(
+                            "UPDATE Horario SET horaApertura = :horaApertura, horaCierre = :horaCierre "
+                            "WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                            "AND nombreM = :nombreM AND nombreE = :nombreE AND dia = :dia",
+                            binds,
+                        )
+                    else:
                         cur.execute(
                             "INSERT INTO Horario (dia, horaApertura, horaCierre, nombreH, nombreP, nombreM, nombreE) "
                             "VALUES (:dia, :horaApertura, :horaCierre, :nombreH, :nombreP, :nombreM, :nombreE)",
-                            {
-                                **key,
-                                "dia": h["dia"],
-                                "horaApertura": h["horaApertura"],
-                                "horaCierre": h["horaCierre"],
-                            },
+                            binds,
                         )
+
+                for dia in horarios_actuales.difference(horarios_nuevos):
+                    cur.execute(
+                        "DELETE FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                        "AND nombreM = :nombreM AND nombreE = :nombreE AND dia = :dia",
+                        {**key, "dia": dia},
+                    )
+            elif libre_acceso == "N":
+                cur.execute(
+                    "SELECT COUNT(*) FROM Horario WHERE nombreH = :nombreH AND nombreP = :nombreP "
+                    "AND nombreM = :nombreM AND nombreE = :nombreE",
+                    key,
+                )
+                if cur.fetchone()[0] == 0:
+                    raise InvalidPayload("Todo hito que no es de libre acceso debe mantener al menos un horario.")
 
     return jsonify({"message": "Hito actualizado correctamente."})
 

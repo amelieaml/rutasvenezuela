@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request
 from backend.db import db
 from backend.validation import parse_date
 
-bp = Blueprint("reportes_sistema", __name__, url_prefix="/api/reportes")
+bp = Blueprint("reportes_sistema", __name__, url_prefix="/api/reportes-sistema")
 
 
 # RP-04: Incidencias por severidad, zona y tiempo de resolucion (M2)

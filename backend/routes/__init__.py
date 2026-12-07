@@ -13,6 +13,7 @@ from .evaluaciones import bp as evaluaciones_bp
 from .auth import bp as auth_bp
 from .jasper_reports import bp as jasper_reports_bp, reportes_bp
 from .seguridad import bp as seguridad_bp
+from .reportes_sistema import bp as reportes_sistema_bp
 
 ALL_BLUEPRINTS = [
     catalogos_bp,
@@ -31,4 +32,5 @@ ALL_BLUEPRINTS = [
     jasper_reports_bp,
     reportes_bp,
     seguridad_bp,
+    reportes_sistema_bp,
 ]

@@ -80,7 +80,11 @@ def _allowed_roles(path: str, method: str) -> set[str] | None:
     if path.startswith("/api/seguridad/auditoria"):
         return {"Institucion"}
 
-    if path.startswith("/api/jasper/") or path.startswith("/api/reportes/"):
+    if (
+        path.startswith("/api/jasper/")
+        or path.startswith("/api/reportes/")
+        or path.startswith("/api/reportes-sistema/")
+    ):
         rp = path.rstrip("/").rsplit("/", 1)[-1].lower()
         if path.startswith("/api/jasper/status"):
             return {"Institucion", "Comercio", "Guia"}

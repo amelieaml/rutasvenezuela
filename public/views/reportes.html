@@ -692,8 +692,13 @@
         } else if (key === "rp10") {
           const r = document.getElementById("rp10-ruta").value;
           const h = document.getElementById("rp10-hito").value;
-          if (r) qs.set("ruta", r);
-          if (h) qs.set("hito", h);
+          if (r) {
+            qs.set("tipo", "Ruta");
+            qs.set("ruta", r);
+          } else if (h) {
+            qs.set("tipo", "Hito");
+            qs.set("hito", h);
+          }
         }
         return qs;
       }
@@ -897,7 +902,7 @@
       }
 
       async function loadRp07() {
-        const rows = await apiFetch("/api/reportes/rp07?" + getFilterParams("rp07").toString());
+        const rows = await apiFetch("/api/reportes-sistema/rp07?" + getFilterParams("rp07").toString());
         state.rp07.all = rows;
         state.rp07.rows = [...rows];
         state.rp07.page = 1;
@@ -912,7 +917,7 @@
       }
 
       async function loadRp08() {
-        const data = await apiFetch("/api/reportes/rp08?" + getFilterParams("rp08").toString());
+        const data = await apiFetch("/api/reportes-sistema/rp08?" + getFilterParams("rp08").toString());
         const porMes = data.porMes || [];
         state.rp08.all = porMes;
         state.rp08.rows = [...porMes];
@@ -927,7 +932,7 @@
       }
 
       async function loadRp09() {
-        const rows = await apiFetch("/api/reportes/rp09?" + getFilterParams("rp09").toString());
+        const rows = await apiFetch("/api/reportes-sistema/rp09?" + getFilterParams("rp09").toString());
         state.rp09.all = rows;
         state.rp09.rows = [...rows];
         state.rp09.page = 1;
@@ -940,7 +945,7 @@
       }
 
       async function loadRp10() {
-        const rows = await apiFetch("/api/reportes/rp10?" + getFilterParams("rp10").toString());
+        const rows = await apiFetch("/api/reportes-sistema/rp10?" + getFilterParams("rp10").toString());
         state.rp10.all = rows;
         state.rp10.rows = [...rows];
         state.rp10.page = 1;
@@ -973,8 +978,18 @@
       document.getElementById("rp08-estado").onchange = loadRp08;
       document.getElementById("rp08-mes").onchange = loadRp08;
       document.getElementById("rp09-esp").oninput = loadRp09;
-      document.getElementById("rp10-ruta").onchange = loadRp10;
-      document.getElementById("rp10-hito").onchange = loadRp10;
+      document.getElementById("rp10-ruta").onchange = () => {
+        if (document.getElementById("rp10-ruta").value) {
+          document.getElementById("rp10-hito").value = "";
+        }
+        loadRp10();
+      };
+      document.getElementById("rp10-hito").onchange = () => {
+        if (document.getElementById("rp10-hito").value) {
+          document.getElementById("rp10-ruta").value = "";
+        }
+        loadRp10();
+      };
 
       const ROLE_REPORTS = {
         Institucion: ["rp01", "rp02", "rp03", "rp04", "rp05", "rp06", "rp07", "rp08", "rp09", "rp10"],

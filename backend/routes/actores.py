@@ -3,7 +3,16 @@ import oracledb
 from backend.authz import current_actor, log_audit
 from backend.db import OracleDatabaseError, db
 from backend.security import hash_password, verify_password
-from backend.validation import InvalidPayload, parse_float, parse_int
+from backend.validation import (
+    InvalidPayload,
+    parse_float,
+    parse_int,
+    validate_cod_licencia,
+    validate_doc_identidad,
+    validate_nro_registro,
+    validate_rif_comercio,
+    validate_rif_institucion,
+)
 
 bp = Blueprint("actores", __name__, url_prefix="/api/actores")
 
@@ -331,7 +340,7 @@ def _build_visitor_badges(stats: dict) -> list[dict]:
 
 
 def create_visitante_actor(body: dict) -> dict:
-    doc = _require_str(body, "docIdentidad", "docIdentidad")
+    doc = validate_doc_identidad(_require_str(body, "docIdentidad", "docIdentidad"))
     nombres = _require_str(body, "nombres", "nombres")
     apellidos = _require_str(body, "apellidos", "apellidos")
     contrasena = _require_str(body, "contrasena", "contrasena")
@@ -618,8 +627,8 @@ def perfil_guia(cod_licencia: str, nro_registro: str):
 
 
 def create_guia_actor(body: dict) -> dict:
-    cod_lic = _require_str(body, "codLicencia", "codLicencia")
-    nro_reg = _require_str(body, "nroRegistro", "nroRegistro")
+    cod_lic = validate_cod_licencia(_require_str(body, "codLicencia", "codLicencia"))
+    nro_reg = validate_nro_registro(_require_str(body, "nroRegistro", "nroRegistro"))
     acred = _require_str(body, "acreditacion", "acreditacion")
     zona = _require_str(body, "zona", "zona")
     contrasena = _require_str(body, "contrasena", "contrasena")
@@ -793,7 +802,7 @@ def perfil_comercio(rif_j: str):
 
 
 def create_comercio_actor(body: dict) -> dict:
-    rif_j = _require_str(body, "rifJ", "rifJ")
+    rif_j = validate_rif_comercio(_require_str(body, "rifJ", "rifJ"))
     razon = _require_str(body, "razonSocial", "razonSocial")
     categoria = _require_str(body, "categoria", "categoria")
     horario = _require_str(body, "horario", "horario")
@@ -926,7 +935,7 @@ def perfil_institucion(rif_i: str):
 
 
 def create_institucion_actor(body: dict) -> dict:
-    rif_i = _require_str(body, "rifI", "rifI")
+    rif_i = validate_rif_institucion(_require_str(body, "rifI", "rifI"))
     denom = _require_str(body, "denomOf", "denomOf")
     nivel = _require_str(body, "nivelTerritorial", "nivelTerritorial")
     decreto = _require_str(body, "decretoAP", "decretoAP")

@@ -17,7 +17,7 @@
             <span>Gestión de hitos</span>
          </div>
 
-         <div class="rv-grid-split">
+         <div class="rv-grid-split" id="admin-hitos-layout">
             <section class="rv-card">
                <div class="rv-card-header">
                   <h1 class="rv-card-title" style="font-size: 1.5rem">
@@ -27,8 +27,10 @@
                      type="button"
                      class="btn btn-primary btn-sm"
                      id="btn-nuevo-hito"
+                     aria-controls="hito-form-panel"
+                     aria-expanded="true"
                   >
-                     Nuevo hito
+                     Cerrar formulario
                   </button>
                </div>
 
@@ -146,7 +148,7 @@
                </div>
             </section>
 
-            <aside class="rv-card">
+            <aside class="rv-card" id="hito-form-panel">
                <h2 class="rv-card-title mb-3" id="h-form-title">Nuevo hito</h2>
 
                <form
@@ -299,6 +301,16 @@
          let sortCol = "nombreH";
          let sortAsc = true;
          let page = 1;
+
+         function setHitoFormVisible(visible) {
+            const panel = document.getElementById("hito-form-panel");
+            const button = document.getElementById("btn-nuevo-hito");
+            panel.hidden = !visible;
+            button.setAttribute("aria-expanded", String(visible));
+            button.textContent = visible ? "Cerrar formulario" : "Nuevo hito";
+            document.getElementById("admin-hitos-layout").style.gridTemplateColumns =
+               visible ? "" : "minmax(0, 1fr)";
+         }
 
          function badgeHito(estado) {
             const e = (estado || "").toLowerCase();
@@ -500,6 +512,7 @@
          };
 
          window.editHito = async (h) => {
+            setHitoFormVisible(true);
             editKey = {
                nombreH: h.nombreH,
                nombreP: h.nombreP,
@@ -584,7 +597,9 @@
             document.getElementById("h-horario-box").style.display = e.target.value === "N" ? "block" : "none";
          };
          document.getElementById("btn-add-horario").onclick = () => addHorarioRow();
-         document.getElementById("btn-nuevo-hito").onclick = resetHitoForm;
+         document.getElementById("btn-nuevo-hito").onclick = () => {
+            setHitoFormVisible(document.getElementById("hito-form-panel").hidden);
+         };
          document.getElementById("btn-h-filtros").onclick = () => {
             const s = document.getElementById("h-filter-estado");
             const open = s.style.display === "none";
