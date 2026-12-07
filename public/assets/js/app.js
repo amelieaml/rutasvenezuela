@@ -173,6 +173,13 @@ const NAV_ITEMS = [
       group: "Administración",
    },
    {
+      key: "auditoria-seguridad",
+      label: "Seguridad y auditoría",
+      href: "/views/auditoria-seguridad.html",
+      roles: ["Institucion"],
+      group: "Administración",
+   },
+   {
       key: "reportes",
       label: "Reportes",
       href: "/views/reportes.html",
@@ -223,6 +230,10 @@ function renderNavLinks(items, activeKey) {
 }
 
 function guardPage(allowedRoles) {
+   if (!window.__rvAuthenticated) {
+      window.location.replace("/views/login.html");
+      return false;
+   }
    const actor = getActiveActor();
    const role = (actor && actor.role) || "";
    if (allowedRoles && !allowedRoles.includes(role)) {
@@ -421,8 +432,17 @@ async function renderLayout(activeKey, onActorChange) {
       }
    } catch (_) {}
 
+   window.__rvAuthenticated = isAuthenticated;
+   const publicKeys = new Set(["inicio", "login", "registro"]);
+   if (!isAuthenticated && !publicKeys.has(activeKey)) {
+      window.location.replace("/index.html");
+      return;
+   }
+
    const currentActor = getActiveActor();
-   const items = navItemsForActor(currentActor);
+   const items = isAuthenticated
+      ? navItemsForActor(currentActor)
+      : [{ key: "inicio", label: "Inicio", href: "/index.html" }];
    const roleLabel = (currentActor && currentActor.role) || "Usuario";
    const actorLabel = (currentActor && currentActor.label) || "Sesión activa";
 

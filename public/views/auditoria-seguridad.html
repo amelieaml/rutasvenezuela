@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Seguridad y Auditoría · RutasVenezuela</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="stylesheet" href="/assets/css/styles.css" />
+  </head>
+  <body>
+    <div id="rv-navbar-host"></div>
+
+    <main class="rv-container">
+      <div class="rv-breadcrumb">
+        <a href="/index.html">Inicio</a> <span>/</span>
+        <span>Administración</span> <span>/</span>
+        <span>Seguridad y auditoría</span>
+      </div>
+
+      <div class="rv-card-header mb-3">
+        <div>
+          <h1 class="rv-card-title" style="font-size: 1.85rem">Seguridad y Auditoría</h1>
+          <p style="color: var(--ink-muted); font-size: 0.9rem;">
+            Control de acceso basado en roles, vistas de privacidad y registro de acciones del sistema.
+          </p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-refrescar-aud">Actualizar registros</button>
+      </div>
+
+      <section class="rv-grid-3 mb-3">
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="sec-kpi-total">0</div>
+          <div class="rv-stat-label">Eventos auditados recientes</div>
+        </div>
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="sec-kpi-denegados" style="color: var(--crimson)">0</div>
+          <div class="rv-stat-label">Accesos denegados (401 / 403)</div>
+        </div>
+        <div class="rv-stat-card">
+          <div class="rv-stat-value" id="sec-kpi-vistas">0</div>
+          <div class="rv-stat-label">Vistas de seguridad activas</div>
+        </div>
+      </section>
+
+      <section class="rv-card mb-3">
+        <h2 class="rv-card-title mb-2">Esquema de permisos en Oracle</h2>
+        <div class="rv-cols-2" style="gap: 12px">
+          <div class="rv-card" style="padding: 12px 14px; background: var(--bg-sand)">
+            <small style="color: var(--ink-muted)">Roles configurados (CREATE ROLE / GRANT)</small>
+            <div class="mono" style="font-size: 0.82rem; margin-top: 4px" id="ctx-roles">--</div>
+          </div>
+          <div class="rv-card" style="padding: 12px 14px; background: var(--bg-sand)">
+            <small style="color: var(--ink-muted)">Vistas creadas por seguridad (CREATE VIEW)</small>
+            <div class="mono" style="font-size: 0.82rem; margin-top: 4px" id="ctx-vistas">--</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rv-card">
+        <div class="rv-card-header">
+          <h2 class="rv-card-title">Registro de Auditoría (Audit Trail)</h2>
+          <div class="flex-row" style="gap: 8px; flex-wrap: wrap">
+            <select id="aud-evento" class="rv-select" style="max-width: 190px">
+              <option value="">Evento: Todos</option>
+              <option value="LOGIN_OK">LOGIN_OK</option>
+              <option value="LOGIN_FAIL">LOGIN_FAIL</option>
+              <option value="REGISTRO">REGISTRO</option>
+              <option value="LOGOUT">LOGOUT</option>
+              <option value="ACCESO_DENEGADO">ACCESO_DENEGADO</option>
+              <option value="EXPORT_PDF">EXPORT_PDF</option>
+              <option value="BD_INSERT">BD_INSERT</option>
+              <option value="BD_UPDATE">BD_UPDATE</option>
+              <option value="CUENTA_CREADA">CUENTA_CREADA</option>
+              <option value="CLAVE_ACTUALIZADA">CLAVE_ACTUALIZADA</option>
+            </select>
+            <select id="aud-resultado" class="rv-select" style="max-width: 170px">
+              <option value="">Resultado: Todos</option>
+              <option value="EXITO">EXITO</option>
+              <option value="DENEGADO">DENEGADO</option>
+              <option value="ERROR">ERROR</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rv-table-wrap">
+          <table class="rv-table">
+            <thead>
+              <tr>
+                <th>Fecha y hora</th>
+                <th>Actor / Rol</th>
+                <th>Evento</th>
+                <th>Recurso</th>
+                <th>Resultado</th>
+                <th>Detalle</th>
+                <th>IP</th>
+              </tr>
+            </thead>
+            <tbody id="aud-tbody">
+              <tr>
+                <td colspan="7" class="empty-state">Cargando registros de auditoría...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="/assets/js/app.js"></script>
+    <script>
+      function badgeResultado(res) {
+        if (res === "EXITO") return `<span class="badge badge-emerald">${rvIcon("check", 12)} EXITO</span>`;
+        if (res === "DENEGADO") return `<span class="badge badge-crimson">${rvIcon("lock", 12)} DENEGADO</span>`;
+        return `<span class="badge badge-amber">${escapeHtml(res)}</span>`;
+      }
+
+      async function loadSecurityData() {
+        const evento = document.getElementById("aud-evento").value;
+        const resultado = document.getElementById("aud-resultado").value;
+        const qs = new URLSearchParams();
+        if (evento) qs.set("evento", evento);
+        if (resultado) qs.set("resultado", resultado);
+
+        const aud = await apiFetch("/api/seguridad/auditoria?" + qs.toString());
+        const resumen = aud.resumen || {};
+
+        document.getElementById("sec-kpi-total").textContent = resumen.total ?? 0;
+        document.getElementById("sec-kpi-denegados").textContent = resumen.denegados ?? 0;
+        const vistas = resumen.vistasSeguridad || [];
+        const roles = resumen.rolesOracle || [];
+        document.getElementById("sec-kpi-vistas").textContent = vistas.length;
+        document.getElementById("ctx-roles").textContent = roles.length ? roles.join(", ") : "--";
+        document.getElementById("ctx-vistas").textContent = vistas.length ? vistas.join(", ") : "--";
+
+        const items = aud.items || [];
+        const tbody = document.getElementById("aud-tbody");
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay eventos registrados con estos filtros.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = items.map((r) => `
+          <tr>
+            <td class="mono" style="font-size:0.78rem; white-space:nowrap;">${escapeHtml(r.fechaHora)}</td>
+            <td>
+              <strong>${escapeHtml(r.rolActor || "PUBLICO")}</strong>
+              <div style="font-size:0.75rem; color:var(--ink-muted);">UID: ${r.idUsuario ?? "--"}</div>
+            </td>
+            <td class="mono" style="font-size:0.78rem;">${escapeHtml(r.evento)}</td>
+            <td class="mono" style="font-size:0.78rem;">${escapeHtml(r.recurso)}</td>
+            <td>${badgeResultado(r.resultado)}</td>
+            <td style="font-size:0.82rem;">${escapeHtml(r.detalle || "")}</td>
+            <td class="mono" style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(r.ipOrigen || "--")}</td>
+          </tr>
+        `).join("");
+      }
+
+      document.getElementById("aud-evento").onchange = () => loadSecurityData().catch((e) => showToast(e.message, "error"));
+      document.getElementById("aud-resultado").onchange = () => loadSecurityData().catch((e) => showToast(e.message, "error"));
+      document.getElementById("btn-refrescar-aud").onclick = () => loadSecurityData().catch((e) => showToast(e.message, "error"));
+
+      (async () => {
+        await renderLayout("auditoria-seguridad");
+        if (!guardPage(["Institucion"])) return;
+        try {
+          await loadSecurityData();
+        } catch (err) {
+          showToast(err.message, "error");
+        }
+      })();
+    </script>
+  </body>
+</html>

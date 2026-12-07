@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request
+from backend.authz import current_actor, log_audit
 from backend.db import db
 from backend.validation import InvalidPayload, parse_date, parse_float, parse_int
 
@@ -162,6 +163,17 @@ def crear_experiencia():
     cod_lic = _require_str(body, "codLicencia", "codLicencia")
     nro_reg = _require_str(body, "nroRegistro", "nroRegistro")
     rif_j = _require_str(body, "rifJ", "rifJ")
+
+    actor = current_actor() or {}
+    role = actor.get("role")
+    if role == "Comercio":
+        if rif_j != actor.get("rifJ"):
+            log_audit("ACCESO_DENEGADO", "/api/experiencias", "DENEGADO", "Intento de crear experiencia para otro comercio", nivel="S")
+            return jsonify({"statusCode": 403, "message": "Solo puedes crear experiencias para tu propio comercio."}), 403
+    elif role == "Guia":
+        if cod_lic != actor.get("codLicencia") or nro_reg != actor.get("nroRegistro"):
+            log_audit("ACCESO_DENEGADO", "/api/experiencias", "DENEGADO", "Intento de crear experiencia para otro guía", nivel="S")
+            return jsonify({"statusCode": 403, "message": "Solo puedes crear experiencias vinculadas a tu licencia de guía."}), 403
     nombre_r = _require_str(body, "nombreR", "nombreR")
     nombre_m = _require_str(body, "nombreM", "nombreM")
     nombre_e = _require_str(body, "nombreE", "nombreE")
@@ -251,9 +263,25 @@ def editar_experiencia():
     if dup and int(dup[0]["N"]) > 0:
         raise InvalidPayload("Ya existe otra experiencia con ese código promocional.")
 
+    actor = current_actor() or {}
+    role = actor.get("role")
     hitos = body.get("hitos") if "hitos" in body else None
     with db.transaction() as conn:
         with conn.cursor() as cur:
+            cur.execute(
+                "SELECT rifJ, codLicencia, nroRegistro FROM Experiencia WHERE titulo = :t AND TRUNC(fechaActivacion) = :fa",
+                {"t": titulo, "fa": fecha_act},
+            )
+            owner = cur.fetchone()
+            if not owner:
+                return jsonify({"statusCode": 404, "message": "Experiencia no encontrada."}), 404
+            if role == "Comercio" and owner[0] != actor.get("rifJ"):
+                log_audit("ACCESO_DENEGADO", "/api/experiencias", "DENEGADO", f"Edición no autorizada sobre {titulo}", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes modificar experiencias de tu propio comercio."}), 403
+            if role == "Guia" and (owner[1] != actor.get("codLicencia") or owner[2] != actor.get("nroRegistro")):
+                log_audit("ACCESO_DENEGADO", "/api/experiencias", "DENEGADO", f"Edición no autorizada sobre {titulo}", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes modificar experiencias vinculadas a tu licencia."}), 403
+
             cur.execute(
                 """
                 UPDATE Experiencia
@@ -276,8 +304,6 @@ def editar_experiencia():
                     "codPromocional": cod_promo,
                 },
             )
-            if cur.rowcount == 0:
-                return jsonify({"statusCode": 404, "message": "Experiencia no encontrada."}), 404
             if isinstance(hitos, list):
                 cur.execute(
                     "DELETE FROM incluye WHERE titulo = :titulo AND TRUNC(fechaActivacion) = :fechaActivacion",
@@ -303,11 +329,26 @@ def editar_experiencia():
 
 @bp.patch("/desactivar")
 def desactivar_experiencia():
+    actor = current_actor() or {}
+    role = actor.get("role")
     body = request.get_json(force=True) or {}
     titulo = _require_str(body, "titulo", "titulo")
     fecha_act = parse_date(body.get("fechaActivacion"), "fechaActivacion", required=True)
     with db.transaction() as conn:
         with conn.cursor() as cur:
+            cur.execute(
+                "SELECT rifJ, codLicencia, nroRegistro FROM Experiencia WHERE titulo = :t AND TRUNC(fechaActivacion) = :fa",
+                {"t": titulo, "fa": fecha_act},
+            )
+            owner = cur.fetchone()
+            if not owner:
+                return jsonify({"statusCode": 404, "message": "Experiencia no encontrada."}), 404
+            if role == "Comercio" and owner[0] != actor.get("rifJ"):
+                log_audit("ACCESO_DENEGADO", "/api/experiencias/desactivar", "DENEGADO", f"Desactivación ajena {titulo}", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes desactivar experiencias de tu comercio."}), 403
+            if role == "Guia" and (owner[1] != actor.get("codLicencia") or owner[2] != actor.get("nroRegistro")):
+                log_audit("ACCESO_DENEGADO", "/api/experiencias/desactivar", "DENEGADO", f"Desactivación ajena {titulo}", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes desactivar tus experiencias."}), 403
             cur.execute(
                 """
                 UPDATE Experiencia
@@ -316,15 +357,18 @@ def desactivar_experiencia():
                 """,
                 {"titulo": titulo, "fechaActivacion": fecha_act},
             )
-            if cur.rowcount == 0:
-                return jsonify({"statusCode": 404, "message": "Experiencia no encontrada."}), 404
     return jsonify({"message": "Experiencia desactivada correctamente."})
 
 
 @bp.post("/canjear")
 def canjear_experiencia():
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
-    doc = _require_str(body, "docIdentidad", "docIdentidad")
+    doc = (
+        actor.get("docIdentidadVis")
+        if actor.get("role") == "Visitante"
+        else _require_str(body, "docIdentidad", "docIdentidad")
+    )
     titulo = _require_str(body, "titulo", "titulo")
     fecha_act = parse_date(body.get("fechaActivacion"), "fechaActivacion", required=True)
 
@@ -365,23 +409,39 @@ def canjear_experiencia():
 
 @bp.delete("/vencidas")
 def retirar_vencidas():
+    actor = current_actor() or {}
+    role = actor.get("role")
+    owner_sql = ""
+    binds = {}
+    if role == "Comercio":
+        owner_sql = " AND ex.rifJ = :rifJ"
+        binds["rifJ"] = actor.get("rifJ")
+    elif role == "Guia":
+        owner_sql = " AND ex.codLicencia = :lic AND ex.nroRegistro = :reg"
+        binds["lic"] = actor.get("codLicencia")
+        binds["reg"] = actor.get("nroRegistro")
+
     with db.transaction() as conn:
         with conn.cursor() as cur:
             cur.execute(
-                """
+                f"""
                 SELECT COUNT(*) FROM Experiencia ex
                 WHERE TRUNC(ex.fechaVencimiento) < TRUNC(SYSDATE)
+                  {owner_sql}
                   AND EXISTS (SELECT 1 FROM canjea ca WHERE ca.titulo = ex.titulo AND ca.fechaActivacion = ex.fechaActivacion)
-                """
+                """,
+                binds,
             )
             con_canjes = int(cur.fetchone()[0])
 
             cur.execute(
-                """
+                f"""
                 DELETE FROM Experiencia ex
                 WHERE TRUNC(ex.fechaVencimiento) < TRUNC(SYSDATE)
+                  {owner_sql}
                   AND NOT EXISTS (SELECT 1 FROM canjea ca WHERE ca.titulo = ex.titulo AND ca.fechaActivacion = ex.fechaActivacion)
-                """
+                """,
+                binds,
             )
             eliminadas = int(cur.rowcount or 0)
 

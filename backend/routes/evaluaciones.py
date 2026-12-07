@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 import oracledb
+from backend.authz import current_actor, log_audit
 from backend.db import db
 from backend.validation import InvalidPayload, parse_int
 
@@ -107,7 +108,12 @@ def listar_evaluaciones():
 
 @bp.get("/elegibles")
 def objetivos_elegibles():
-    doc = (request.args.get("docIdentidad") or "").strip()
+    actor = current_actor() or {}
+    doc = (
+        actor.get("docIdentidadVis")
+        if actor.get("role") == "Visitante"
+        else (request.args.get("docIdentidad") or "").strip()
+    )
     if not doc:
         return jsonify({"rutas": [], "hitos": []})
 
@@ -149,8 +155,13 @@ def objetivos_elegibles():
 
 @bp.post("")
 def registrar_evaluacion():
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
-    doc = _require_str(body, "docIdentidad", "docIdentidad")
+    doc = (
+        actor.get("docIdentidadVis")
+        if actor.get("role") == "Visitante"
+        else _require_str(body, "docIdentidad", "docIdentidad")
+    )
     calif = parse_int(body.get("calificacion"), "calificacion", required=True)
     seg = parse_int(body.get("indiceSeguridad"), "indiceSeguridad", required=True)
     if not (1 <= calif <= 5) or not (1 <= seg <= 5):
@@ -262,8 +273,13 @@ def registrar_evaluacion():
 
 @bp.put("/<int:cod_resena>")
 def editar_evaluacion(cod_resena: int):
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
-    doc = _require_str(body, "docIdentidad", "docIdentidad")
+    doc = (
+        actor.get("docIdentidadVis")
+        if actor.get("role") == "Visitante"
+        else _require_str(body, "docIdentidad", "docIdentidad")
+    )
     calif = parse_int(body.get("calificacion"), "calificacion", required=True)
     seg = parse_int(body.get("indiceSeguridad"), "indiceSeguridad", required=True)
     if not (1 <= calif <= 5) or not (1 <= seg <= 5):
@@ -271,6 +287,13 @@ def editar_evaluacion(cod_resena: int):
 
     with db.transaction() as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT docIdentidad FROM Evaluacion WHERE codResena = :cod", {"cod": cod_resena})
+            owner_row = cur.fetchone()
+            if not owner_row:
+                return jsonify({"statusCode": 404, "message": "Evaluación no encontrada."}), 404
+            if actor.get("role") != "Institucion" and owner_row[0] != doc:
+                log_audit("ACCESO_DENEGADO", f"/api/evaluaciones/{cod_resena}", "DENEGADO", "Intento de editar reseña ajena", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes editar tus propias evaluaciones."}), 403
             cur.execute(
                 """
                 UPDATE Evaluacion
@@ -281,7 +304,7 @@ def editar_evaluacion(cod_resena: int):
                 """,
                 {
                     "codResena": cod_resena,
-                    "docIdentidad": doc,
+                    "docIdentidad": owner_row[0],
                     "calificacion": calif,
                     "indiceSeguridad": seg,
                     "comentario": (body.get("comentario") or "").strip() or None,
@@ -295,9 +318,15 @@ def editar_evaluacion(cod_resena: int):
 
 @bp.delete("/<int:cod_resena>")
 def eliminar_evaluacion(cod_resena: int):
+    actor = current_actor() or {}
     with db.transaction() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM Evaluacion WHERE codResena = :cod", {"cod": cod_resena})
-            if cur.rowcount == 0:
+            cur.execute("SELECT docIdentidad FROM Evaluacion WHERE codResena = :cod", {"cod": cod_resena})
+            owner_row = cur.fetchone()
+            if not owner_row:
                 return jsonify({"statusCode": 404, "message": "Evaluación no encontrada."}), 404
-    return jsonify({"message": "Evaluación eliminada por moderación."})
+            if actor.get("role") != "Institucion" and owner_row[0] != actor.get("docIdentidadVis"):
+                log_audit("ACCESO_DENEGADO", f"/api/evaluaciones/{cod_resena}", "DENEGADO", "Intento de eliminar reseña ajena", nivel="S")
+                return jsonify({"statusCode": 403, "message": "No tienes permisos para eliminar esta evaluación."}), 403
+            cur.execute("DELETE FROM Evaluacion WHERE codResena = :cod", {"cod": cod_resena})
+    return jsonify({"message": "Evaluación eliminada correctamente."})

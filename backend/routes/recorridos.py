@@ -1,5 +1,6 @@
 from flask import Blueprint, jsonify, request
 import oracledb
+from backend.authz import current_actor, log_audit
 from backend.db import db
 
 bp = Blueprint("recorridos", __name__, url_prefix="/api/recorridos")
@@ -7,7 +8,13 @@ bp = Blueprint("recorridos", __name__, url_prefix="/api/recorridos")
 
 @bp.get("")
 def listar():
+    actor = current_actor() or {}
+    role = actor.get("role")
     doc = request.args.get("docIdentidadVis")
+    if role == "Visitante":
+        doc = actor.get("docIdentidadVis")
+    elif role != "Institucion" and not doc:
+        return jsonify({"recorridos": [], "detalleActivo": None})
     where = "WHERE rec.docIdentidadVis = :docIdentidadVis" if doc else ""
     binds = {"docIdentidadVis": doc} if doc else {}
 
@@ -101,7 +108,13 @@ def listar():
 
 @bp.post("/iniciar")
 def iniciar():
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
+    doc = (
+        actor.get("docIdentidadVis")
+        if actor.get("role") == "Visitante"
+        else body.get("docIdentidadVis")
+    )
     with db.transaction() as conn:
         with conn.cursor() as cur:
             id_out = cur.var(oracledb.NUMBER)
@@ -121,7 +134,7 @@ def iniciar():
                     "nombreR": body.get("nombreR"),
                     "nombreM": body.get("nombreM"),
                     "nombreE": body.get("nombreE"),
-                    "docIdentidadVis": body.get("docIdentidadVis"),
+                    "docIdentidadVis": doc,
                     "idROut": id_out,
                 },
             )
@@ -131,8 +144,13 @@ def iniciar():
 
 @bp.post("/paso")
 def registrar_paso_hito():
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
-    doc = (body.get("docIdentidad") or body.get("docIdentidadVis") or "").strip()
+    doc = (
+        actor.get("docIdentidadVis")
+        if actor.get("role") == "Visitante"
+        else (body.get("docIdentidad") or body.get("docIdentidadVis") or "").strip()
+    )
     nombre_h = (body.get("nombreH") or "").strip()
     nombre_p = (body.get("nombreP") or "").strip()
     nombre_mh = (body.get("nombreMH") or body.get("nombreM") or "").strip()
@@ -162,5 +180,13 @@ def registrar_paso_hito():
 
 @bp.patch("/<int:id_r>/completar")
 def completar(id_r: int):
+    actor = current_actor() or {}
+    if actor.get("role") != "Institucion":
+        rows = db.query('SELECT docIdentidadVis AS "doc" FROM Recorrido WHERE idR = :idR', {"idR": id_r})
+        if not rows:
+            return jsonify({"statusCode": 404, "message": "Recorrido no encontrado."}), 404
+        if rows[0]["doc"] != actor.get("docIdentidadVis"):
+            log_audit("ACCESO_DENEGADO", f"/api/recorridos/{id_r}/completar", "DENEGADO", "Intento de completar recorrido ajeno", nivel="S")
+            return jsonify({"statusCode": 403, "message": "Solo puedes completar tus propios recorridos."}), 403
     db.execute("BEGIN sp_completar_recorrido(:idR); END;", {"idR": id_r})
     return jsonify({"message": "Recorrido completado exitosamente."})

@@ -1,6 +1,7 @@
 import re
 from datetime import datetime
 from flask import Blueprint, jsonify, request
+from backend.authz import current_actor, log_audit
 from backend.db import db
 from backend.validation import InvalidPayload, parse_date, parse_float, parse_int
 
@@ -26,11 +27,21 @@ def _require_str(body: dict, key: str, label: str) -> str:
 
 @bp.get("")
 def listar_credenciales():
+    actor = current_actor() or {}
+    role = actor.get("role")
     doc = (request.args.get("docIdentidad") or "").strip()
     estado = (request.args.get("estado") or "").strip()
     rif_j = (request.args.get("rifJ") or "").strip()
     cod_lic = (request.args.get("codLicencia") or "").strip()
     search = (request.args.get("search") or "").strip()
+
+    # Aislamiento a nivel de fila segun rol activo
+    if role == "Visitante":
+        doc = actor.get("docIdentidadVis") or "__NONE__"
+    elif role == "Comercio":
+        rif_j = actor.get("rifJ") or "__NONE__"
+    elif role == "Guia":
+        cod_lic = actor.get("codLicencia") or "__NONE__"
 
     conds = []
     binds = {}
@@ -133,6 +144,18 @@ def validar_credencial(cod_credencial: str):
         return jsonify({"autentica": False, "message": "Credencial no encontrada en el sistema."}), 404
 
     cred = rows[0]
+    actor = current_actor() or {}
+    role = actor.get("role")
+    if role == "Visitante" and cred.get("docIdentidad") != actor.get("docIdentidadVis"):
+        log_audit("ACCESO_DENEGADO", f"/api/credenciales/validar/{cod_credencial}", "DENEGADO", "Consulta de credencial ajena por visitante", nivel="S")
+        return jsonify({"statusCode": 403, "message": "Solo puedes consultar tus propias credenciales."}), 403
+    if role == "Comercio" and cred.get("rifJ") != actor.get("rifJ"):
+        log_audit("ACCESO_DENEGADO", f"/api/credenciales/validar/{cod_credencial}", "DENEGADO", "Validación de credencial de otro comercio", nivel="S")
+        return jsonify({"statusCode": 403, "message": "Esta credencial pertenece a otro comercio aliado."}), 403
+    if role == "Guia" and cred.get("codLicencia") != actor.get("codLicencia"):
+        log_audit("ACCESO_DENEGADO", f"/api/credenciales/validar/{cod_credencial}", "DENEGADO", "Validación de credencial de otro guía", nivel="S")
+        return jsonify({"statusCode": 403, "message": "Esta credencial está asignada a otro guía."}), 403
+
     horario_valido = True
     horario_detalle = "Sin restricción de horario"
 
@@ -172,8 +195,13 @@ def validar_credencial(cod_credencial: str):
 
 @bp.post("")
 def emitir_credencial():
+    actor = current_actor() or {}
     body = request.get_json(force=True) or {}
-    doc = _require_str(body, "docIdentidad", "docIdentidad")
+    doc = (
+        actor.get("docIdentidadVis")
+        if actor.get("role") == "Visitante"
+        else _require_str(body, "docIdentidad", "docIdentidad")
+    )
     fecha = parse_date(body.get("fecha"), "fecha", required=True)
     hora = _require_str(body, "hora", "hora")
     if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", hora):
@@ -240,12 +268,15 @@ def emitir_credencial():
 
 @bp.patch("/<cod_credencial>/canjear")
 def canjear_credencial(cod_credencial: str):
+    actor = current_actor() or {}
+    role = actor.get("role")
     with db.transaction() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
                 SELECT estado, TO_CHAR(fecha, 'YYYY-MM-DD'), hora,
-                       nombreH, nombreP, nombreMH, nombreEH
+                       nombreH, nombreP, nombreMH, nombreEH,
+                       rifJ, codLicencia
                 FROM CredencialAcceso
                 WHERE codCredencial = :cod
                 FOR UPDATE
@@ -256,7 +287,13 @@ def canjear_credencial(cod_credencial: str):
             if not row:
                 return jsonify({"statusCode": 404, "message": "Credencial no encontrada."}), 404
 
-            estado, fecha_str, hora, nombre_h, nombre_p, nombre_mh, nombre_eh = row
+            estado, fecha_str, hora, nombre_h, nombre_p, nombre_mh, nombre_eh, owner_rif, owner_lic = row
+            if role == "Comercio" and owner_rif != actor.get("rifJ"):
+                log_audit("ACCESO_DENEGADO", f"/api/credenciales/{cod_credencial}/canjear", "DENEGADO", "Intento de canje por otro comercio", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes canjear credenciales emitidas para tu comercio."}), 403
+            if role == "Guia" and owner_lic != actor.get("codLicencia"):
+                log_audit("ACCESO_DENEGADO", f"/api/credenciales/{cod_credencial}/canjear", "DENEGADO", "Intento de canje por otro guía", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes canjear credenciales asignadas a tu licencia."}), 403
             if estado.lower() not in ("emitida", "emitido"):
                 raise InvalidPayload(f"La credencial ya se encuentra en estado '{estado}' y no puede canjearse nuevamente.")
 
@@ -302,8 +339,27 @@ def canjear_credencial(cod_credencial: str):
 
 @bp.patch("/<cod_credencial>/cancelar")
 def cancelar_credencial(cod_credencial: str):
+    actor = current_actor() or {}
+    role = actor.get("role")
     with db.transaction() as conn:
         with conn.cursor() as cur:
+            cur.execute(
+                "SELECT docIdentidad, rifJ, codLicencia FROM CredencialAcceso WHERE codCredencial = :cod",
+                {"cod": cod_credencial},
+            )
+            owner = cur.fetchone()
+            if not owner:
+                return jsonify({"statusCode": 404, "message": "Credencial no encontrada."}), 404
+            doc_o, rif_o, lic_o = owner
+            if role == "Visitante" and doc_o != actor.get("docIdentidadVis"):
+                log_audit("ACCESO_DENEGADO", f"/api/credenciales/{cod_credencial}/cancelar", "DENEGADO", "Cancelación de credencial ajena", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes cancelar tus propias credenciales."}), 403
+            if role == "Comercio" and rif_o != actor.get("rifJ"):
+                log_audit("ACCESO_DENEGADO", f"/api/credenciales/{cod_credencial}/cancelar", "DENEGADO", "Cancelación de credencial de otro comercio", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes cancelar credenciales de tu comercio."}), 403
+            if role == "Guia" and lic_o != actor.get("codLicencia"):
+                log_audit("ACCESO_DENEGADO", f"/api/credenciales/{cod_credencial}/cancelar", "DENEGADO", "Cancelación de credencial de otro guía", nivel="S")
+                return jsonify({"statusCode": 403, "message": "Solo puedes cancelar credenciales de tu licencia."}), 403
             cur.execute(
                 """
                 UPDATE CredencialAcceso

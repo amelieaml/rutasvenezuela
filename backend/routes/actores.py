@@ -1,10 +1,46 @@
 from flask import Blueprint, jsonify, request
 import oracledb
+from backend.authz import current_actor, log_audit
 from backend.db import OracleDatabaseError, db
 from backend.security import hash_password, verify_password
 from backend.validation import InvalidPayload, parse_float, parse_int
 
 bp = Blueprint("actores", __name__, url_prefix="/api/actores")
+
+
+def _is_owner_or_inst(actor: dict | None, target_user_id) -> bool:
+    if not actor or not actor.get("idUsuario"):
+        return False
+    if actor.get("role") == "Institucion":
+        return True
+    try:
+        return int(actor["idUsuario"]) == int(target_user_id)
+    except Exception:
+        return False
+
+
+def _mask_visitante_row(row: dict, actor: dict | None) -> dict:
+    out = dict(row)
+    if not _is_owner_or_inst(actor, out.get("idUsuario")):
+        out["tlfEmergencia"] = "***PROTEGIDO***" if out.get("tlfEmergencia") else None
+        out["gSanguineo"] = "***" if out.get("gSanguineo") else None
+        out["datosSensiblesProtegidos"] = True
+    return out
+
+
+def _mask_comercio_row(row: dict, actor: dict | None) -> dict:
+    out = dict(row)
+    if not _is_owner_or_inst(actor, out.get("idUsuario")):
+        cta = str(out.get("cuentaBancariaI") or "")
+        out["cuentaBancariaI"] = f"****{cta[-4:]}" if len(cta) >= 4 else "****"
+        out["nroPSanitario"] = "***RESTRINGIDO***" if out.get("nroPSanitario") else None
+        out["datosSensiblesProtegidos"] = True
+    return out
+
+
+def _deny_owner(recurso: str, message: str):
+    log_audit("ACCESO_DENEGADO", recurso, "DENEGADO", message, nivel="S")
+    return jsonify({"statusCode": 403, "message": message}), 403
 
 VALID_BLOOD_TYPES = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"}
 
@@ -156,11 +192,12 @@ def listar_todos_actores():
             binds,
         )
 
+    actor = current_actor()
     return jsonify(
         {
-            "visitantes": visitantes,
+            "visitantes": [_mask_visitante_row(v, actor) for v in visitantes],
             "guias": guias,
-            "comercios": comercios,
+            "comercios": [_mask_comercio_row(c, actor) for c in comercios],
             "instituciones": instituciones,
         }
     )
@@ -263,10 +300,13 @@ def perfil_visitante(doc_identidad: str):
     stats = stats_rows[0] if stats_rows else {}
     insignias = _build_visitor_badges(stats)
 
+    actor = current_actor()
+    perfil_masked = _mask_visitante_row(rows[0], actor)
+    is_owner = _is_owner_or_inst(actor, rows[0].get("idUsuario"))
     return jsonify(
         {
-            "perfil": rows[0],
-            "historial": historial,
+            "perfil": perfil_masked,
+            "historial": historial if is_owner else [],
             "estadisticas": stats,
             "insignias": insignias,
         }
@@ -361,6 +401,10 @@ def registrar_visitante():
 
 @bp.put("/visitantes/<doc_identidad>")
 def actualizar_visitante(doc_identidad: str):
+    actor = current_actor() or {}
+    if actor.get("role") != "Institucion":
+        if actor.get("role") != "Visitante" or actor.get("docIdentidadVis") != doc_identidad:
+            return _deny_owner(f"/api/actores/visitantes/{doc_identidad}", "Solo puedes modificar tu propio perfil de visitante.")
     body = request.get_json(force=True) or {}
     nombres = _require_str(body, "nombres", "nombres")
     apellidos = _require_str(body, "apellidos", "apellidos")
@@ -653,6 +697,10 @@ def registrar_guia():
 
 @bp.put("/guias/<cod_licencia>/<nro_registro>")
 def actualizar_guia(cod_licencia: str, nro_registro: str):
+    actor = current_actor() or {}
+    if actor.get("role") != "Institucion":
+        if actor.get("role") != "Guia" or actor.get("codLicencia") != cod_licencia or actor.get("nroRegistro") != nro_registro:
+            return _deny_owner(f"/api/actores/guias/{cod_licencia}/{nro_registro}", "Solo puedes modificar tu propio perfil de guía.")
     body = request.get_json(force=True) or {}
     acred = _require_str(body, "acreditacion", "acreditacion")
     zona = _require_str(body, "zona", "zona")
@@ -741,7 +789,7 @@ def perfil_comercio(rif_j: str):
         if err.ora_code != "ORA-00942":
             raise
         experiencias = []
-    return jsonify({"perfil": rows[0], "experiencias": experiencias})
+    return jsonify({"perfil": _mask_comercio_row(rows[0], current_actor()), "experiencias": experiencias})
 
 
 def create_comercio_actor(body: dict) -> dict:
@@ -812,6 +860,10 @@ def registrar_comercio():
 
 @bp.put("/comercios/<rif_j>")
 def actualizar_comercio(rif_j: str):
+    actor = current_actor() or {}
+    if actor.get("role") != "Institucion":
+        if actor.get("role") != "Comercio" or actor.get("rifJ") != rif_j:
+            return _deny_owner(f"/api/actores/comercios/{rif_j}", "Solo puedes modificar tu propio perfil de comercio.")
     body = request.get_json(force=True) or {}
     razon = _require_str(body, "razonSocial", "razonSocial")
     categoria = _require_str(body, "categoria", "categoria")
@@ -929,6 +981,9 @@ def registrar_institucion():
 
 @bp.put("/instituciones/<rif_i>")
 def actualizar_institucion(rif_i: str):
+    actor = current_actor() or {}
+    if actor.get("role") != "Institucion" or actor.get("rifI") != rif_i:
+        return _deny_owner(f"/api/actores/instituciones/{rif_i}", "Solo la propia institución puede modificar su ficha.")
     body = request.get_json(force=True) or {}
     denom = _require_str(body, "denomOf", "denomOf")
     nivel = _require_str(body, "nivelTerritorial", "nivelTerritorial")
@@ -964,6 +1019,9 @@ def actualizar_institucion(rif_i: str):
 
 @bp.patch("/usuarios/<int:id_usuario>/contrasena")
 def cambiar_contrasena(id_usuario: int):
+    actor = current_actor() or {}
+    if not _is_owner_or_inst(actor, id_usuario):
+        return _deny_owner(f"/api/actores/usuarios/{id_usuario}/contrasena", "No tienes permiso para cambiar la contraseña de otra cuenta.")
     body = request.get_json(force=True) or {}
     actual = _require_str(body, "contrasenaActual", "contrasenaActual")
     nueva = _require_str(body, "contrasenaNueva", "contrasenaNueva")
@@ -1000,6 +1058,9 @@ def _count_if_table_exists(cur, sql: str, binds: dict) -> int:
 
 @bp.delete("/usuarios/<int:id_usuario>")
 def dar_baja_usuario(id_usuario: int):
+    actor = current_actor() or {}
+    if not _is_owner_or_inst(actor, id_usuario):
+        return _deny_owner(f"/api/actores/usuarios/{id_usuario}", "No tienes permiso para dar de baja otra cuenta.")
     with db.transaction() as conn:
         with conn.cursor() as cur:
             # Identificar el subtipo y verificar dependencias operativas antes de eliminar
